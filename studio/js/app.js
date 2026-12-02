@@ -67,8 +67,8 @@ function renderHeader() {
   parts.push(btn('', { icon: 'settings', iconOnly: true, kind: 'subtle', size: 'sm', title: t('settings.title'), onClick: () => openSettings() }));
   if (editing) {
     parts.push(h('span', { style: { width: '1px', height: '22px', background: 'var(--line-2)', margin: '0 2px' } }));
-    parts.push(btn(t('menu.export'), { icon: 'export', kind: 'ghost', size: 'sm', onClick: () => app.editor && app.editor.exportCurrent() }));
-    parts.push(btn(t('send.title'), { icon: 'send', kind: 'primary', onClick: () => app.editor && app.editor.send() }));
+    parts.push(btn(t('menu.export'), { icon: 'export', kind: 'ghost', size: 'sm', cls: 'hdr-export', tip: t('menu.export'), onClick: () => app.editor && app.editor.exportCurrent() }));
+    parts.push(btn(t('send.title'), { icon: 'send', kind: 'primary', cls: 'hdr-send', tip: t('send.title'), onClick: () => app.editor && app.editor.send() }));
   }
   mount(header, ...parts);
   header.hidden = route.name === 'welcome';

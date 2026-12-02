@@ -43,7 +43,7 @@ export function themeThumb(summary) {
     } catch { box.classList.remove('skeleton'); }
   };
   if (summary.hasThumb) {
-    const img = h('img', { alt: '', loading: 'lazy', decoding: 'async', src: api.thumbUrl(summary.name, summary.modified) });
+    const img = h('img', { alt: '', decoding: 'async', src: api.thumbUrl(summary.name, summary.modified) });
     img.addEventListener('load', () => done(img));
     img.addEventListener('error', fallback);
   } else {

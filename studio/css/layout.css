@@ -215,6 +215,24 @@ button.st:hover { background: var(--bg-3); color: var(--text); }
 .check-anim svg { width: 32px; height: 32px; }
 @keyframes pop { from { transform: scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
 
+/* ---------- compact header on small windows ---------- */
+#app { overflow: hidden; }
+.header { min-width: 0; }
+.crumbs { min-width: 0; flex: 0 1 auto; }
+.title-edit { min-width: 90px; max-width: min(320px, 28vw); }
+@media (max-width: 1180px) {
+  .brand .name { display: none; }
+  .hdr-export > span { display: none; }
+  .hdr-export { width: 34px; padding: 0; }
+}
+@media (max-width: 900px) {
+  .crumbs .btn, .crumbs > svg { display: none; }
+  .header .kbd { display: none; }
+  .hdr-send > span { display: none; }
+  .hdr-send { width: 34px; padding: 0; }
+  .header { gap: var(--s-2); padding: 0 var(--s-3); }
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 1280px) { :root { --panel-w: 348px; } }
 @media (max-width: 1060px) {
