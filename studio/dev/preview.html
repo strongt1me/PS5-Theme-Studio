@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Preview harness</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../css/preview.css">
+<style>
+  :root { color-scheme: dark; }
+  body { margin: 0; background: #0b0d12; color: #dde3f0; font: 13px/1.4 system-ui, "Segoe UI", sans-serif; }
+  header { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 10px 14px; background: #121722; border-bottom: 1px solid #232b3b; position: sticky; top: 0; z-index: 50; }
+  header label { display: inline-flex; align-items: center; gap: 6px; }
+  select, button, input { background: #1a2130; color: inherit; border: 1px solid #2c3750; border-radius: 6px; padding: 5px 9px; font: inherit; }
+  button { cursor: pointer; } button:hover { border-color: #5aa9ff; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 12px; }
+  main.one { grid-template-columns: 1fr; }
+  .pane { position: relative; aspect-ratio: 16 / 9; background: #000; border: 1px solid #232b3b; border-radius: 8px; overflow: hidden; }
+  .pane > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .cap { margin: 4px 2px 8px; color: #8d98b0; font-size: 12px; }
+  #out { font: 12px/1.5 ui-monospace, Consolas, monospace; color: #9fb4d8; padding: 0 14px 14px; white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header>
+  <label>Theme <select id="theme"></select></label>
+  <label>Scene <select id="scene"><option>home</option><option>hub</option><option>settings</option><option>trophies</option></select></label>
+  <label><input type="checkbox" id="compare"> Stock (compare)</label>
+  <label><input type="checkbox" id="safe"> Safe area</label>
+  <label><input type="checkbox" id="grid"> 8 px grid</label>
+  <label>Pin <select id="pin"><option value="">–</option></select></label>
+  <label><input type="checkbox" id="ref" checked> Reference</label>
+  <label>Blend <input type="range" id="blend" min="0" max="100" value="0" style="width:110px"></label>
+  <button id="perf">Run 200-update test</button>
+  <button id="reduce">Reduced motion: off</button>
+  <span id="hover" style="color:#ffd166"></span>
+</header>
+<main id="main">
+  <div><div class="pane" id="host"></div><div class="cap" id="cap1"></div></div>
+  <div id="refwrap"><div class="pane"><img id="refimg" alt=""></div><div class="cap" id="cap2"></div></div>
+</main>
+<div id="out"></div>
+<script type="module" src="harness.js"></script>
+</body>
+</html>

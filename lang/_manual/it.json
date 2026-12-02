@@ -1,0 +1,43 @@
+{
+ "_note": "hand-written entries added after the translation chunks were made; merged on top of lang/it.json by build_editor.py",
+ "strings": {
+  "· PS5 theme editor": "· Editor di temi PS5",
+  "This is a modified version of ZhiThemes (PS5 Theme Creator edition: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.": "Questa è una versione modificata di ZhiThemes (edizione PS5 Theme Creator: editor multilingue). Non è l’originale. Progetto originale: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.",
+  "Drop games here": "Trascina qui i giochi",
+  "Frames per second": "Fotogrammi al secondo",
+  "From this PS5. Click one to use it.": "Da questa PS5. Clicca su uno per usarlo.",
+  "Game in the folder": "Gioco nella cartella",
+  "Length (s)": "Durata (s)",
+  "Loading the games from the PS5...": "Caricamento dei giochi dalla PS5...",
+  "Main list": "Elenco principale",
+  "Make avatar": "Crea avatar",
+  "No games yet: open the Home on the PS5, then Refresh games.": "Ancora nessun gioco: apri la Home sulla PS5, poi premi «Aggiorna giochi».",
+  "No log files yet.": "Ancora nessun file di log.",
+  "No themes found on the PS5.": "Nessun tema trovato sulla PS5.",
+  "Nothing found on motionbgs.com: try another name (in English), or a character.": "Nessun risultato su motionbgs.com: prova un altro nome (in inglese) o un personaggio.",
+  "PS5 icons": "Icone PS5",
+  "Page with side bar": "Pagina con barra laterale",
+  "Pause": "Pausa",
+  "Start (s)": "Inizio (s)",
+  "This version crashed on this PS5 before.": "Questa versione si è già bloccata su questa PS5.",
+  "Try again": "Riprova",
+  "Turn on": "Attiva",
+  "Use": "Usa",
+  "Use this theme (the Home reloads)": "Usa questo tema (la Home si ricarica)",
+  "Delete this theme and its files from the PS5": "Elimina questo tema e i suoi file dalla PS5",
+  "ZhiThemes restarts on the PS5; this page reloads by itself when the new version answers.": "ZhiThemes si riavvia sulla PS5; questa pagina si ricarica da sola quando risponde la nuova versione.",
+  "Zoom": "Zoom",
+  "motionbgs.com: animated backgrounds 16:9": "motionbgs.com: sfondi animati 16:9",
+  "old field": "campo vecchio",
+  "real PS5 position": "posizione reale su PS5",
+  "⚠ Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper": "⚠ Non può essere attivo insieme a «Sfondo PS5 semplice» (vince quello): disattivalo per usare il wallpaper.",
+  "Apps in the Media row": "App nella riga Media",
+  "Experimental, not tested on a console: how many apps the Media row shows, 1 to 30; 0 = as the PS5. The system tiles stay; with a higher number the row is filled from every installed media app": "Sperimentale, non testato su una console: quante app mostra la riga Media, da 1 a 30; 0 = come la PS5. I riquadri di sistema restano; con un numero più alto la riga viene riempita con tutte le app multimediali installate",
+  "As the PS5": "Come la PS5"
+ },
+ "templates": {
+  "New: copy of {0}": "Nuovo: copia di {0}",
+  "reloads {0}": "ricaricamenti {0}",
+  "{0} (yours)": "{0} (tuo)"
+ }
+}

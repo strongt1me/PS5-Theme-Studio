@@ -1,0 +1,36 @@
+{
+  "product": "PS5 Theme Studio",
+  "author": "strongt1me",
+  "version": "1.0.0",
+  "year": 2026,
+  "credits": [
+    {
+      "name": "ZhiThemes",
+      "by": "Zhi",
+      "role": "credit.zhi",
+      "license": "GPL-3.0",
+      "url": "https://github.com/itsRealZhi/ZhiThemes"
+    },
+    {
+      "name": "OnionHEN",
+      "by": "aydencharles",
+      "role": "credit.onion",
+      "license": "GPL-3.0",
+      "url": "https://github.com/aydencharles/onionHEN"
+    },
+    {
+      "name": "AniketosHEN",
+      "by": "xS3Cx",
+      "role": "credit.aniketos",
+      "license": "GPL-3.0",
+      "url": "https://git.etawen.dev/Alex0/AniketosHEN"
+    },
+    {
+      "name": "ps5-payload-sdk",
+      "by": "John Törnblom",
+      "role": "credit.sdk",
+      "license": "GPL-3.0",
+      "url": "https://github.com/ps5-payload-dev/sdk"
+    }
+  ]
+}

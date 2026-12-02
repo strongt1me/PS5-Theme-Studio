@@ -1,0 +1,69 @@
+# PS5 Theme Studio
+
+A friendly studio for **PS5 custom themes**. Design your home screen with a live preview and send it to your console in one click.
+
+by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English, Deutsch, Español, Français, Italiano
+
+> This project is a modified version of [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes) by Zhi (GPL-3.0). The theme engine, the payload and the `.ztheme` format are Zhi's work and are built on [OnionHEN](https://github.com/aydencharles/onionHEN). The Studio adds a new editor in front of them. It is **not** the original ZhiThemes. See [Credits](#credits-and-license).
+
+## What it does
+
+- **Live preview** of the real PS5 home screen: tiles, focus frame, tabs, clock, game page, Settings and Trophies. Click an element to edit it. Hold `V` to compare with the stock look.
+- **Simple by default.** About 100 settings in seven plain areas (Style, Background, Tiles, Top bar, Text, Effects, Screens) plus *Declutter*. One accent colour and one roundness slider restyle everything at once.
+- **Tiles per area.** Show up to 20 games in the Games row (and, experimentally, up to 30 apps in the Media row) so you never need to open the Library.
+- **Quick-access tabs:** recently played, favourites and never played, next to Games and Media.
+- **Presets** to start from: Clean, Neon, Retro, Minimal, Library and Offline console.
+- **Wallpapers** from images (with a cropper to 1920 × 1080) or MP4 video. Colours can be picked from your wallpaper.
+- **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
+- **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
+- **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.
+- **Command palette** (`Ctrl K`) jumps to any command or setting.
+
+## Quick start
+
+1. Install Python 3 (standard library only).
+2. Double-click **`Start-Studio.bat`**. The Studio opens in its own window (`http://127.0.0.1:4444`).
+3. Create a theme, pick a preset, adjust, done. Your themes live in `data/`.
+4. Export a `.ztheme`, or press **Send to PS5**.
+
+### Sending to your PS5
+
+Your PS5 needs a jailbreak that runs ELF payloads and the ZhiThemes payload running (firmware 9.00 to 13.60, as supported by ZhiThemes). Then:
+
+1. *Settings > PS5 connection*: enter the console's IP address, or use **Search network**.
+2. **Send to PS5** in the editor. The theme is installed and activated.
+
+Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/Themes/`) and install it from *Options > ZhiThemes*. The Studio only talks to addresses on your own network.
+
+## For developers
+
+```
+studio/      the Studio (static ES modules, no build step)
+  js/          app, views, ui kit, preview renderer, schema, presets, health check
+  i18n/        UI texts per language
+  data/        fields.json: metadata of every theme field (generated)
+app/         server.py (local server + REST API), theme.js (engine), classic editor
+lang/        language packs of the classic editor
+tools/       extract_fields.py, build_editor.py, language tools, tests helpers
+build/       build_elf.ps1 / .sh: builds the PS5 payload (WSL + ps5-payload-sdk)
+tests/       python -I -m unittest discover -s tests
+```
+
+- The server listens on `127.0.0.1` only and checks Host and Origin headers. The REST API is under `/api/v1`.
+- `python -I -X utf8 tools/extract_fields.py` regenerates `studio/data/fields.json` from the engine.
+- Texts: `studio/i18n/<code>.json`; check with `python -I -X utf8 tools/check_studio_i18n.py`.
+- Building the payload: `build/build_elf.ps1` (needs WSL2 with clang 18, cmake, ninja, the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) with its curl/openssl/zlib libraries, and the ZhiThemes 0.1.1-alpha sources in `upstream/`). Machine-specific paths go into `build/local.env` (`PS5_PAYLOAD_SDK`, `ZT_UPSTREAM`). The payload embeds the classic editor; the Studio runs on your PC.
+
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console.
+
+## Credits and license
+
+- **ZhiThemes** by Zhi, the engine, the payload and the `.ztheme` format: <https://github.com/itsRealZhi/ZhiThemes> (GPL-3.0 with an attribution term, see [NOTICE](NOTICE)).
+- **OnionHEN** by aydencharles and contributors: <https://github.com/aydencharles/onionHEN>.
+- **AniketosHEN** by xS3Cx and contributors: <https://git.etawen.dev/Alex0/AniketosHEN>.
+- **ps5-payload-sdk** by John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
+- Studio, preview, local server and tooling by **strongt1me**.
+
+Licensed under the **GPL-3.0** ([LICENSE](LICENSE)). The attribution "ZhiThemes by Zhi" must stay in the editor, logs and documentation, and modified versions must say so ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Fonts, pictures and videos in themes belong to their authors.
+
+Not affiliated with or endorsed by Sony Interactive Entertainment. "PlayStation" and "PS5" are trademarks of their owners. Use at your own risk.

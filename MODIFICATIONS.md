@@ -1,0 +1,40 @@
+# Modifications
+
+**PS5 Theme Studio** is a *modified version* of **ZhiThemes by Zhi**
+(<https://github.com/itsRealZhi/ZhiThemes>, GPL-3.0 with the additional attribution term in
+[NOTICE](NOTICE)). It is **not** the original ZhiThemes and is not endorsed by its author.
+ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-3.0).
+
+Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
+pages, the payload start notification, the log headers and the documentation.
+
+## What was added or changed
+
+**PS5 Theme Studio** (`studio/`, new, by strongt1me)
+- A new editor in front of the unchanged `.ztheme` format: simple settings in plain language, live preview of the
+  Home, Game page, Settings and Trophies, presets, undo/redo, theme check, command palette, backups.
+- Sends themes to a PS5 over the local network (`/api/v1/ps5/*` in the local server).
+- Languages: English, Deutsch, Español, Français, Italiano.
+- `studio/data/fields.json` is generated from the engine by `tools/extract_fields.py` (568 fields with ranges,
+  defaults and conditions), so the Advanced view covers every field.
+
+**Local server** (`app/server.py`, replaces `theme/editor_mock_server.py`)
+- Stores themes on disk in the format the payload uses; `.ztheme` export/import follow `zt_theme_json.cpp` and
+  `zt_install.cpp`. Listens on 127.0.0.1 only, checks Host and Origin, limits ZIP entries and sizes.
+- Serves the Studio at `/`, the original ZhiThemes editor at `/classic`, and a REST API under `/api/v1`.
+- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/studio/`.
+
+**Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)
+- Multilingual interface (language layer `app/src/i18n.js`, packs in `lang/`); "Modified version" badge;
+  the external Google Fonts request was removed.
+
+**Theme engine** (`app/theme.js`)
+- New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Not tested on a real console.
+  Everything else in the engine is unchanged.
+
+**Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
+- Embeds the multilingual classic editor and the engine above.
+- Version `0.1.1-alpha+creator`; the start notification, log headers and editor say "modified: PS5 Theme Creator edition".
+- The payload's self-update is switched off, so an upstream ELF cannot replace this build.
+
+Not changed: the `.ztheme` format and the payload sources otherwise.

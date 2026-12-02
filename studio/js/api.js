@@ -1,0 +1,85 @@
+// REST client for the local Studio server (/api/v1). Same-origin only.
+
+const BASE = '/api/v1';
+const enc = encodeURIComponent;
+
+export class ApiError extends Error {
+  constructor(message, status, code) { super(message); this.status = status; this.code = code || 'error'; }
+}
+
+async function parse(res) {
+  const type = res.headers.get('content-type') || '';
+  const body = type.includes('json') ? await res.json().catch(() => null) : null;
+  if (!res.ok) throw new ApiError((body && body.error) || `HTTP ${res.status}`, res.status, body && body.code);
+  return body;
+}
+
+async function req(method, path, { json, body, headers, signal } = {}) {
+  const h = { ...(headers || {}) };
+  let payload = body;
+  if (json !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(json); }
+  let res;
+  try { res = await fetch(BASE + path, { method, headers: h, body: payload, signal }); }
+  catch (e) { throw new ApiError('Server not reachable', 0, 'offline'); }
+  return parse(res);
+}
+
+const get = (p, o) => req('GET', p, o);
+
+/** upload with progress (XHR) */
+function upload(path, file, onProgress, signal) {
+  return new Promise((resolve, reject) => {
+    const x = new XMLHttpRequest();
+    x.open('POST', BASE + path);
+    x.responseType = 'json';
+    x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total, e.loaded, e.total); };
+    x.onload = () => (x.status >= 200 && x.status < 300 ? resolve(x.response) : reject(new ApiError((x.response && x.response.error) || `HTTP ${x.status}`, x.status, x.response && x.response.code)));
+    x.onerror = () => reject(new ApiError('Server not reachable', 0, 'offline'));
+    x.onabort = () => reject(new ApiError('Cancelled', 0, 'aborted'));
+    if (signal) signal.addEventListener('abort', () => x.abort());
+    x.send(file);
+  });
+}
+
+export const api = {
+  info: () => get('/info'),
+
+  themes: () => get('/themes'),
+  theme: n => get(`/themes/${enc(n)}`),
+  createTheme: payload => req('POST', '/themes', { json: payload }),
+  saveTheme: (n, payload) => req('PUT', `/themes/${enc(n)}`, { json: payload }),
+  duplicate: (n, to) => req('POST', `/themes/${enc(n)}/duplicate`, { json: { to } }),
+  rename: (n, to) => req('POST', `/themes/${enc(n)}/rename`, { json: { to } }),
+  remove: n => req('DELETE', `/themes/${enc(n)}`),
+  packUrl: n => `${BASE}/themes/${enc(n)}/pack`,
+  async packBlob(n) {
+    const r = await fetch(`${BASE}/themes/${enc(n)}/pack`);
+    if (!r.ok) throw new ApiError('Export failed', r.status);
+    return r.blob();
+  },
+  importPack: (blob, replace) => req('POST', `/import${replace ? `?replace=${enc(replace)}` : ''}`, { body: blob, headers: { 'Content-Type': 'application/octet-stream' } }),
+
+  assetUrl: (n, kind, file, v) => `${BASE}/themes/${enc(n)}/assets/${kind}/${enc(file)}${v ? `?v=${v}` : ''}`,
+  uploadAsset: (n, kind, file, onProgress, signal) => upload(`/themes/${enc(n)}/assets/${kind}?filename=${enc(file.name)}`, file, onProgress, signal),
+  deleteAsset: (n, kind, file) => req('DELETE', `/themes/${enc(n)}/assets/${kind}/${enc(file)}`),
+
+  thumbUrl: (n, v) => `${BASE}/themes/${enc(n)}/thumb${v ? `?v=${v}` : ''}`,
+  putThumb: (n, blob) => req('PUT', `/themes/${enc(n)}/thumb`, { body: blob, headers: { 'Content-Type': blob.type || 'image/png' } }),
+
+  prefs: () => get('/prefs'),
+  savePrefs: p => req('PUT', '/prefs', { json: p }),
+
+  backupUrl: () => `${BASE}/backup`,
+  restore: blob => req('POST', '/restore', { body: blob, headers: { 'Content-Type': 'application/octet-stream' } }),
+
+  ps5: () => get('/ps5'),
+  savePs5: cfg => req('PUT', '/ps5', { json: cfg }),
+  ps5Test: () => req('POST', '/ps5/test', { json: {} }),
+  ps5Send: (theme, activate = true) => req('POST', '/ps5/send', { json: { theme, activate } }),
+  ps5Themes: () => get('/ps5/themes'),
+  ps5Use: name => req('POST', '/ps5/use', { json: { name } }),
+  ps5Discover: () => req('POST', '/ps5/discover', { json: {} }),
+
+  examples: () => get('/examples'),
+  importExample: name => req('POST', `/examples/${enc(name)}/import`, { json: {} }),
+};

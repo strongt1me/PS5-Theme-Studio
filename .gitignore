@@ -1,0 +1,26 @@
+# your themes and local state
+data/
+
+# build output (binaries are attached to releases, not committed)
+release/
+build/*.log
+build/work/
+build/local.env
+
+# generated / temporary
+__pycache__/
+*.pyc
+*.tmp
+.cache/
+lang/_parts/
+
+# reference material and sample themes carry third-party media (see CREDITS.md); not redistributed here
+themes_examples/
+studio/assets/ref/
+studio/dev/samples/
+
+# editor / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

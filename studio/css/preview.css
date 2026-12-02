@@ -1,0 +1,112 @@
+/* PS5 Theme Studio — live preview of the PS5 Home (see js/preview/index.js).
+   The stage is 1920x1080 logical px, scaled with a transform; nothing here depends on the Studio's own theme. */
+
+.pv-root { position: relative; width: 100%; height: 100%; overflow: hidden; background: #05070b; contain: layout paint; user-select: none; -webkit-user-select: none; touch-action: none;
+  --pv-stock: "SST","Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif; --pv-fam-n: var(--pv-stock); --pv-fam-b: var(--pv-stock); --pv-fam-i: var(--pv-stock); --pv-fam-bi: var(--pv-stock); --pv-fam-e: var(--pv-stock); --pv-w-b: 700; --pv-w-bi: 700; }
+.pv-viewport { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; transform-origin: 0 0; will-change: transform; }
+.pv-stage { position: absolute; inset: 0; overflow: hidden; color: #fff; font-family: var(--pv-fam-n); font-size: 28px; line-height: 1.2; background: #000; }
+.pv-scene { position: absolute; inset: 0; }
+.pv-scene[hidden], .pv-ui[hidden] { display: none; }
+.pv-ui { position: absolute; inset: 0; pointer-events: none; }
+
+.pv-fn { font-family: var(--pv-fam-n); }
+.pv-fb { font-family: var(--pv-fam-b); font-weight: var(--pv-w-b); }
+.pv-fi { font-family: var(--pv-fam-i); font-style: italic; }
+.pv-fbi { font-family: var(--pv-fam-bi); font-weight: var(--pv-w-bi); font-style: italic; }
+.pv-fe { font-family: var(--pv-fam-e); }
+
+/* layers */
+.pv-l { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; }
+.pv-base { pointer-events: auto; background: #0b0e15; }
+.pv-baseart { position: absolute; inset: -80px; background-size: cover; background-position: center; filter: blur(46px) saturate(1.15); transition: opacity .25s; }
+.pv-wallbox { pointer-events: auto; overflow: hidden; }
+.pv-wall { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; object-fit: cover; display: block; -webkit-user-drag: none; }
+.pv-overlay { object-fit: fill; }
+.pv-box { position: absolute; pointer-events: none; }
+.pv-grad { top: auto; bottom: 0; height: 600px; }
+.pv-particles { image-rendering: auto; }
+
+/* top bar */
+.pv-top { z-index: 5; }
+.pv-tabs { position: absolute; display: flex; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; line-height: 1; }
+.pv-tabgroup { position: relative; display: inline-flex; align-items: center; height: var(--grp-h, 72px); padding: 0 var(--grp-pad, 16px); }
+.pv-tabgroup::before { content: ''; position: absolute; inset: 0; border-radius: var(--grp-r, 36px); background: var(--grp-bg, transparent); }
+.pv-tabgroup > * { position: relative; }
+.pv-gico { display: inline-flex; opacity: var(--grp-iop, 1); }
+.pv-gico.pv-gl { margin-right: var(--grp-ig, 16px); }
+.pv-gico.pv-gr { margin-left: var(--grp-ig, 16px); }
+.pv-tab { display: inline-flex; align-items: center; padding: 8px; opacity: var(--tab-inop, .6); box-sizing: border-box; }
+.pv-tab + .pv-tab { margin-left: var(--tab-gap, 64px); }
+.pv-tab.pv-fn { font-weight: var(--tab-w, 400); }
+.pv-tab.sel { opacity: 1; }
+.pv-tab.sel.pv-fn { font-weight: var(--sel-w, 500); }
+.pv-tab.sel.pill { padding: var(--pill-py, 6px) var(--pill-px, 24px); background: var(--pill-bg, rgba(255,255,255,.18)); border-radius: var(--pill-r, 30px); border: var(--pill-bw, 0px) solid var(--pill-bc, #fff); color: var(--pill-tc, inherit); }
+.pv-ico { position: absolute; display: flex; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; overflow: visible; }
+.pv-ico svg, .pv-ico img { display: block; flex: none; }
+.pv-clock { position: absolute; display: flex; align-items: center; justify-content: flex-end; white-space: nowrap; pointer-events: auto; cursor: pointer; font-variant-numeric: tabular-nums; }
+.pv-ownclock { position: absolute; pointer-events: auto; cursor: pointer; line-height: 1.3; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.pv-user { position: absolute; display: flex; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; z-index: 5; }
+.pv-dot { flex: none; border-radius: 50%; display: inline-block; }
+
+/* row */
+.pv-row { z-index: 2; }
+.pv-tile { position: absolute; pointer-events: auto; cursor: pointer; transition: none; }
+.pv-tileart { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; background-size: cover; background-position: center; background-color: #1a2030; }
+.pv-tileart svg { display: block; width: 100%; height: 100%; }
+.pv-focusframe { position: absolute; pointer-events: auto; cursor: pointer; box-sizing: border-box; }
+.pv-focusring { position: absolute; inset: 0; box-sizing: border-box; pointer-events: none; }
+@property --pv-a { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@keyframes pv-spin { to { --pv-a: 360deg; } }
+.pv-focusring.rainbow { background: conic-gradient(from var(--pv-a), #ff3b3b, #ffd23b, #3bff6a, #3be8ff, #6a3bff, #ff3bd2, #ff3b3b) border-box;
+  -webkit-mask: linear-gradient(#000 0 0) padding-box, linear-gradient(#000 0 0) border-box; -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) padding-box exclude, linear-gradient(#000 0 0) border-box;
+  mask-composite: exclude; animation: pv-spin 6s linear infinite; }
+.pv-focusring.rainbow.still { animation: none; }
+.pv-reduced .pv-focusring.rainbow { animation: none; }
+
+/* texts */
+.pv-name { position: absolute; display: flex; align-items: center; gap: 10px; white-space: nowrap; pointer-events: auto; cursor: pointer; z-index: 3; }
+.pv-chip { flex: none; font: 700 .55em/1 system-ui, sans-serif; letter-spacing: .5px; padding: 3px 7px; border-radius: 4px; color: #000; }
+.pv-fake { position: absolute; display: flex; align-items: center; pointer-events: none; z-index: 3; line-height: 1.15; }
+.pv-fake > span { pointer-events: auto; cursor: pointer; }
+.pv-fakebg { position: relative; display: inline-block; }
+.pv-fakebg > i { position: absolute; inset: 0; }
+.pv-fakebg > span { position: relative; }
+.pv-hubtitle { position: absolute; display: flex; align-items: center; pointer-events: none; z-index: 3; white-space: nowrap; }
+.pv-hubtitle > span { pointer-events: auto; cursor: pointer; }
+.pv-hubbtns { position: absolute; display: flex; align-items: center; gap: 16px; pointer-events: auto; cursor: pointer; z-index: 3; }
+.pv-play { display: inline-grid; place-items: center; min-width: 334px; height: 72px; border-radius: 36px; font-size: 30px; background: var(--btn-bg, rgba(255,255,255,.16)); color: var(--btn-fg, #fff); }
+.pv-more { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; font-size: 30px; background: var(--btn-bg, rgba(255,255,255,.16)); color: var(--btn-fg, #fff); }
+.pv-hubtroph { position: absolute; width: 530px; height: 140px; box-sizing: border-box; padding: 24px; background: rgba(20,22,28,.85); font-size: 28px; pointer-events: auto; cursor: pointer; z-index: 3; align-items: flex-start; }
+.pv-logo { position: absolute; display: flex; pointer-events: auto; cursor: pointer; z-index: 3; }
+.pv-logo b { font: 900 64px/1 Impact, system-ui, sans-serif; letter-spacing: 4px; color: #fff; border: 3px dashed rgba(255,255,255,.55); padding: 12px 20px; }
+.pv-playinfo { position: absolute; z-index: 4; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.pv-playinfo > i { position: absolute; inset: 0; }
+.pv-playinfo > span { position: relative; }
+.pv-faketroph { position: absolute; z-index: 4; pointer-events: auto; cursor: pointer; white-space: nowrap; }
+.pv-trbg { position: absolute; inset: 0; }
+.pv-tr { display: inline-flex; align-items: center; gap: .3em; }
+.pv-tr > span { display: inline-block; border-radius: 50%; }
+.pv-trbar { display: flex; align-items: center; gap: .6em; margin-bottom: .5em; }
+.pv-trbar > span { display: block; flex: 1; min-width: 4em; height: .22em; border-radius: 4px; background: rgba(255,255,255,.25); }
+.pv-trbar > span > i { display: block; width: 1%; min-width: .5em; height: 100%; border-radius: 4px; }
+.pv-footer { position: absolute; z-index: 4; align-items: center; white-space: nowrap; pointer-events: auto; cursor: pointer; }
+.pv-deco { position: absolute; z-index: 4; align-items: center; justify-content: center; pointer-events: auto; cursor: pointer; }
+.pv-deco > * { max-width: 100%; max-height: 100%; }
+
+/* other scenes */
+.pv-hub, .pv-set, .pv-trophy { z-index: 1; }
+.pv-set .pv-side { position: absolute; left: 0; top: 0; bottom: 0; width: 520px; padding: 150px 40px 40px; box-sizing: border-box; }
+.pv-set .pv-row-item, .pv-trophy .pv-row-item { position: absolute; display: flex; align-items: center; gap: 24px; box-sizing: border-box; padding: 0 32px; pointer-events: auto; cursor: pointer; }
+.pv-switch { position: relative; width: 84px; height: 44px; border-radius: 22px; margin-left: auto; flex: none; }
+.pv-switch > i { position: absolute; top: 4px; width: 36px; height: 36px; border-radius: 50%; }
+
+/* overlays (outside the scaled stage, in host pixels) */
+.pv-hl { position: absolute; pointer-events: none; border: 2px solid #5aa9ff; border-radius: 8px; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 18px rgba(90,169,255,.45); z-index: 20; display: none; box-sizing: border-box; }
+.pv-hl > b { position: absolute; left: -2px; top: -26px; padding: 3px 9px; border-radius: 6px; background: #5aa9ff; color: #04162b; font: 600 12px/1.2 system-ui, "Segoe UI", sans-serif; white-space: nowrap; }
+.pv-hl.low > b { top: auto; bottom: -26px; }
+.pv-hl.pinned { border-style: solid; border-color: #ffd166; box-shadow: 0 0 0 1px rgba(0,0,0,.45), 0 0 18px rgba(255,209,102,.45); }
+.pv-hl.pinned > b { background: #ffd166; color: #2a1c00; }
+.pv-guides { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; pointer-events: none; z-index: 15; }
+.pv-guides .safe { position: absolute; left: 96px; top: 54px; right: 96px; bottom: 54px; border: 3px dashed rgba(255, 214, 102, .85); box-shadow: 0 0 0 9999px rgba(0,0,0,.18); box-sizing: border-box; }
+.pv-guides .grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px), linear-gradient(rgba(255,255,255,.2) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.2) 1px, transparent 1px); background-size: 8px 8px, 8px 8px, 64px 64px, 64px 64px; }
+.pv-compare { position: absolute; right: 10px; top: 10px; z-index: 21; padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,.65); color: #fff; font: 600 12px/1.2 system-ui, "Segoe UI", sans-serif; display: none; pointer-events: none; }

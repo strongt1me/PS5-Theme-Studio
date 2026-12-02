@@ -1,0 +1,118 @@
+/* PS5 Theme Studio — design tokens. One source of truth for colour, type, space, motion. */
+:root {
+  color-scheme: dark;
+
+  /* surfaces */
+  --bg-0: #06080d;
+  --bg-1: #0b0f17;
+  --bg-2: #111724;
+  --bg-3: #182032;
+  --bg-4: #212b42;
+  --scrim: rgba(3, 5, 10, .62);
+  --glass: rgba(14, 19, 30, .72);
+
+  /* lines */
+  --line: rgba(255, 255, 255, .065);
+  --line-2: rgba(255, 255, 255, .12);
+  --line-3: rgba(255, 255, 255, .2);
+
+  /* text */
+  --text: #eef1f8;
+  --text-2: #aab3c7;
+  --text-3: #8993aa;
+  --text-inv: #07101f;
+
+  /* brand + status */
+  --accent-h: 218;
+  --accent: hsl(var(--accent-h) 100% 66%);
+  --accent-2: hsl(calc(var(--accent-h) + 52) 92% 68%);
+  --accent-strong: hsl(var(--accent-h) 100% 58%);
+  --accent-soft: hsl(var(--accent-h) 100% 66% / .14);
+  --accent-line: hsl(var(--accent-h) 100% 66% / .5);
+  --ok: #3ddc97;
+  --warn: #ffc857;
+  --err: #ff6b7a;
+  --info: #6cb6ff;
+
+  /* shape */
+  --r-xs: 6px;
+  --r-sm: 9px;
+  --r-md: 13px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  /* elevation */
+  --sh-1: 0 1px 2px rgba(0, 0, 0, .35);
+  --sh-2: 0 6px 18px rgba(0, 0, 0, .38), 0 1px 2px rgba(0, 0, 0, .4);
+  --sh-3: 0 22px 60px rgba(0, 0, 0, .55), 0 2px 6px rgba(0, 0, 0, .4);
+  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent);
+
+  /* type */
+  --font: "Segoe UI Variable Text", "Segoe UI", Inter, "SF Pro Text", system-ui, -apple-system, Roboto, sans-serif;
+  --font-display: "Segoe UI Variable Display", "Segoe UI", Inter, "SF Pro Display", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "SF Mono", Consolas, ui-monospace, monospace;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 19px;
+  --fs-2xl: 28px;
+  --fs-3xl: 40px;
+
+  /* space (4px grid) */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-8: 32px;
+  --s-10: 40px;
+  --s-12: 48px;
+
+  /* layout */
+  --header-h: 54px;
+  --status-h: 34px;
+  --rail-w: 76px;
+  --panel-w: 392px;
+
+  /* motion */
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --ease-in: cubic-bezier(.4, 0, 1, 1);
+  --t-1: 110ms;
+  --t-2: 200ms;
+  --t-3: 340ms;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg-0: #e9edf5;
+  --bg-1: #f4f6fb;
+  --bg-2: #ffffff;
+  --bg-3: #eef1f8;
+  --bg-4: #e1e6f1;
+  --scrim: rgba(20, 28, 48, .35);
+  --glass: rgba(255, 255, 255, .8);
+  --line: rgba(16, 24, 48, .08);
+  --line-2: rgba(16, 24, 48, .14);
+  --line-3: rgba(16, 24, 48, .24);
+  --text: #0f1626;
+  --text-2: #4a5570;
+  --text-3: #7b869f;
+  --text-inv: #ffffff;
+  --accent: hsl(var(--accent-h) 90% 50%);
+  --accent-2: hsl(calc(var(--accent-h) + 52) 80% 52%);
+  --accent-strong: hsl(var(--accent-h) 90% 44%);
+  --accent-soft: hsl(var(--accent-h) 90% 50% / .12);
+  --accent-line: hsl(var(--accent-h) 90% 50% / .5);
+  --sh-1: 0 1px 2px rgba(20, 30, 60, .12);
+  --sh-2: 0 6px 18px rgba(20, 30, 60, .14), 0 1px 2px rgba(20, 30, 60, .12);
+  --sh-3: 0 22px 60px rgba(20, 30, 60, .22), 0 2px 6px rgba(20, 30, 60, .14);
+  --ring: 0 0 0 2px var(--bg-1), 0 0 0 4px var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --t-1: 1ms; --t-2: 1ms; --t-3: 1ms; }
+}
+:root[data-motion="off"] { --t-1: 1ms; --t-2: 1ms; --t-3: 1ms; }
