@@ -4,7 +4,7 @@ import { h, cx, formatBytes, timeAgo, slugName } from '../util.js';
 import { icon, logoMark } from '../icons.js';
 import { t, LANGS, lang, setLang, fmtDate } from '../i18n.js';
 import { api, ApiError } from '../api.js';
-import { app, emit, setPrefs, refreshPs5, loadThemes, go } from '../state.js';
+import { app, emit, on, setPrefs, refreshPs5, loadThemes, go } from '../state.js';
 import { openDialog, btn, toast, popover } from '../ui/kit.js';
 import { checkTheme, worst } from '../health.js';
 import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
@@ -88,9 +88,9 @@ export async function openSend(name, session) {
   const body = h('div', { class: 'col', style: { gap: '16px' } });
   let phase = 'ready'; // ready | sending | done | error
   let activate = true;
+  let editing = false; // connection editor open: do not redraw over it
   let dlg;
   const sendBtn = { label: t('send.send'), kind: 'primary', icon: 'send', close: false, onClick: () => run() };
-  const unsub = [];
 
   function conn() {
     const s = app.ps5.status, i = app.ps5.info || {};
@@ -121,6 +121,7 @@ export async function openSend(name, session) {
   }
 
   function render() {
+    editing = false;
     if (phase === 'sending') {
       body.replaceChildren(summary(), h('div', { class: 'col', style: { gap: '9px', padding: '14px 16px', borderRadius: 'var(--r-md)', background: 'var(--accent-soft)' } },
         h('div', { class: 'row' }, h('span', { class: 'spinner' }), h('b', { class: 'grow' }, t('send.sending', { name }))),
@@ -136,6 +137,7 @@ export async function openSend(name, session) {
 
   function editConn() {
     const ed = ps5Editor({ onChange: () => { render(); } });
+    editing = true;
     body.replaceChildren(h('b', null, t('send.change')), ed.el, h('div', { class: 'row' }, btn(t('common.back'), { size: 'sm', onClick: () => { phase = 'ready'; render(); } })));
   }
 
@@ -159,8 +161,10 @@ export async function openSend(name, session) {
     foot.replaceChildren(...list.map(a => btn(a.label, { kind: a.kind, onClick: () => dlg.close(true) })));
   };
   render();
-  refreshPs5().then(render);
-  unsub.push(() => {});
+  // Follow the connection status while the dialog is open (a check may already be running).
+  const off = on('ps5', () => { if (!editing && (phase === 'ready' || phase === 'error')) render(); });
+  dlg.result.then(off);
+  refreshPs5();
   return dlg.result;
 }
 
