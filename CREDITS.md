@@ -14,6 +14,11 @@
 - **[SteamGridDB](https://www.steamgriddb.com/)**: optional cover/background search in the editor (with your own API key, stored only on your PS5).
 - **[motionbgs.com](https://motionbgs.com/)**: the editor can search its live wallpapers (made by fans) for animated game backgrounds. The search and the download go from your PS5 to the site when you ask; ZhiThemes ships and keeps none of its videos.
 
+## PS5 Theme Studio
+
+- **Home Hider** by [Euphoric-Dev](https://github.com/Euphoric-Dev/HomeHider) (GPL-3.0): its notes on tile pictures (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Studio's Covers view. No code was copied.
+- **[SteamGridDB](https://www.steamgriddb.com/)**: the Studio's optional artwork search uses your own API key, which stays on your PC.
+
 ## Pictures and icons
 
 - **Empty tab picture** (`theme/particles/ui_empty_box.png`): "box open" by Royyan Wijaya from [Noun Project](https://thenounproject.com/) (CC BY 3.0).

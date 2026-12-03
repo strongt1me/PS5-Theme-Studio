@@ -14,6 +14,9 @@ pages, the payload start notification, the log headers and the documentation.
 - A new editor in front of the unchanged `.ztheme` format: simple settings in plain language, live preview of the
   Home, Game page, Settings and Trophies, presets, undo/redo, theme check, command palette, backups.
 - Sends themes to a PS5 over the local network (`/api/v1/ps5/*` in the local server).
+- A Covers view for the per-game pictures the engine already supports (square, vertical, Steam, background, logo): lists the
+  console's games and pictures, adds pictures from the PC (cropper) or SteamGridDB, and writes the choice into the active
+  theme with the same `GET`/`POST /theme.js` and `/reload` calls the original editor uses. The payload is unchanged.
 - Languages: English, Deutsch, Español, Français, Italiano.
 - `studio/data/fields.json` is generated from the engine by `tools/extract_fields.py` (568 fields with ranges,
   defaults and conditions), so the Advanced view covers every field.

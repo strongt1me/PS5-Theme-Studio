@@ -14,6 +14,7 @@ by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English
 - **Quick-access tabs:** recently played, favourites and never played, next to Games and Media.
 - **Presets** to start from: Clean, Neon, Retro, Minimal, Library and Offline console.
 - **Wallpapers** from images (with a cropper to 1920 × 1080) or MP4 video. Colours can be picked from your wallpaper.
+- **Covers per game.** Choose the square, vertical, Steam, background and logo picture of every game: add your own (with a cropper) or search SteamGridDB, see which one the Home Screen uses, and apply it to the console.
 - **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
 - **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
 - **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.
@@ -35,6 +36,16 @@ Your PS5 needs a jailbreak that runs ELF payloads and the ZhiThemes payload runn
 
 Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/Themes/`) and install it from *Options > ZhiThemes*. The Studio only talks to addresses on your own network.
 
+### Covers
+
+With the console connected, open **Covers** in the header:
+
+1. Pick a game, then a format (Square, Vertical, Steam, Background, Logo).
+2. Choose a picture, or add one with **Add picture** (or drag a file onto the panel). Pictures from your PC go through a cropper and are saved as PNG; **SteamGridDB** searches for artwork.
+3. Press **Apply to PS5**. The choice is written into the active theme on the console and the Home Screen reloads.
+
+Pictures live on the console (`customtile/` and `custombg/`), not inside a `.ztheme`, and every new picture gets a new number so the Home Screen never shows an old copy. The switches *Custom tiles*, *Backgrounds* and *Logos* turn the feature on. SteamGridDB needs your own free API key (steamgriddb.com, Preferences, API); it is kept on this PC only, never in a theme or backup.
+
 ## For developers
 
 ```
@@ -54,7 +65,7 @@ tests/       python -I -m unittest discover -s tests
 - Texts: `studio/i18n/<code>.json`; check with `python -I -X utf8 tools/check_studio_i18n.py`.
 - Building the payload: `build/build_elf.ps1` (needs WSL2 with clang 18, cmake, ninja, the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) with its curl/openssl/zlib libraries, and the ZhiThemes 0.1.1-alpha sources in `upstream/`). Machine-specific paths go into `build/local.env` (`PS5_PAYLOAD_SDK`, `ZT_UPSTREAM`). The payload embeds the classic editor; the Studio runs on your PC.
 
-The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console.
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. The same goes for sending themes and for the Covers view: both were tested against a stand-in console on the PC only.
 
 ## Credits and license
 
@@ -62,6 +73,8 @@ The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition t
 - **OnionHEN** by aydencharles and contributors: <https://github.com/aydencharles/onionHEN>.
 - **AniketosHEN** by xS3Cx and contributors: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** by John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
+- **SteamGridDB**: <https://www.steamgriddb.com/> for the optional artwork search (your own API key).
+- **Home Hider** by Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Its notes on picture handling (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Covers view. No code was copied.
 - Studio, preview, local server and tooling by **strongt1me**.
 
 Licensed under the **GPL-3.0** ([LICENSE](LICENSE)). The attribution "ZhiThemes by Zhi" must stay in the editor, logs and documentation, and modified versions must say so ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Fonts, pictures and videos in themes belong to their authors.

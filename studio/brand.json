@@ -31,6 +31,20 @@
       "role": "credit.sdk",
       "license": "GPL-3.0",
       "url": "https://github.com/ps5-payload-dev/sdk"
+    },
+    {
+      "name": "Home Hider",
+      "by": "Euphoric-Dev",
+      "role": "credit.homehider",
+      "license": "GPL-3.0",
+      "url": "https://github.com/Euphoric-Dev/HomeHider"
+    },
+    {
+      "name": "SteamGridDB",
+      "by": "SteamGridDB",
+      "role": "credit.sgdb",
+      "license": "steamgriddb.com",
+      "url": "https://www.steamgriddb.com/"
     }
   ]
 }

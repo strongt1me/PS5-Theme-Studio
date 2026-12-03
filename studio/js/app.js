@@ -11,6 +11,7 @@ import { openPalette } from './ui/palette.js';
 import { renderLibrary } from './views/library.js';
 import { renderEditor } from './views/editor.js';
 import { renderWelcome } from './views/welcome.js';
+import { renderCovers } from './views/covers.js';
 import { openSettings, openAbout, openNewTheme, importFiles, openSend } from './views/dialogs.js';
 import { PRESETS } from './presets.js';
 import { CATEGORIES } from './schema.js';
@@ -59,8 +60,18 @@ function renderHeader() {
     });
     parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), input));
   }
+  if (route.name === 'covers') {
+    parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), h('span', { class: 'crumb-title' }, t('covers.title'))));
+  }
   parts.push(h('div', { class: 'grow' }), ps5Pill());
-  const search = h('button', { class: 'btn subtle sm', type: 'button', onClick: () => palette(), 'data-tip': t('palette.title') }, icon('search'), h('span', { class: 'kbd' }, 'Ctrl K'));
+  if (route.name === 'library' || route.name === 'covers') {
+    const here = route.name === 'covers';
+    const cb = btn(t('covers.title'), { icon: 'image', kind: here ? '' : 'subtle', size: 'sm', cls: `hdr-covers${here ? ' toggled' : ''}`, tip: t('covers.tip'), onClick: () => go('/covers') });
+    cb.setAttribute('aria-label', t('covers.title'));
+    if (here) cb.setAttribute('aria-current', 'page');
+    parts.push(cb);
+  }
+  const search =h('button', { class: 'btn subtle sm', type: 'button', onClick: () => palette(), 'data-tip': t('palette.title') }, icon('search'), h('span', { class: 'kbd' }, 'Ctrl K'));
   parts.push(search);
   const langBtn = h('button', { class: 'btn subtle sm', type: 'button', 'aria-label': t('settings.language'), onClick: () => menu(langBtn, LANGS.map(l => ({ label: l.native, check: lang() === l.code, onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); } })), { align: 'end' }) }, icon('globe'), lang().toUpperCase());
   parts.push(langBtn);
@@ -86,10 +97,11 @@ async function renderRoute() {
   root.classList.toggle('no-status', route.name !== 'edit');
   root.classList.toggle('no-header', route.name === 'welcome');
   status.hidden = route.name !== 'edit';
-  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : app.brand.product;
+  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' ? `${t('covers.title')} · ${app.brand.product}` : app.brand.product;
   try {
     if (route.name === 'edit') cleanup = await renderEditor(view, status, route.theme);
     else if (route.name === 'welcome') cleanup = renderWelcome(view);
+    else if (route.name === 'covers') { view.classList.add('scroll'); cleanup = renderCovers(view); }
     else { view.classList.add('scroll'); cleanup = renderLibrary(view); }
   } catch (e) { console.error(e); view.append(h('div', { class: 'empty' }, h('h3', null, t('error.title')), h('p', null, String(e.message || e)))); }
   renderHeader();
@@ -100,6 +112,7 @@ function commands() {
   const c = [];
   const ed = app.editor;
   c.push({ id: 'library', label: t('cmd.library'), icon: 'library', run: () => go('/') });
+  c.push({ id: 'covers', label: t('cmd.covers'), icon: 'image', run: () => go('/covers') });
   c.push({ id: 'new', label: t('library.new'), icon: 'plus', run: () => openNewTheme() });
   c.push({ id: 'import', label: t('library.import'), icon: 'import', run: async () => { const i = h('input', { type: 'file', accept: '.ztheme,.zip', multiple: true }); i.onchange = () => importFiles(i.files); i.click(); } });
   if (ed) {

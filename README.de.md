@@ -14,6 +14,7 @@ von **strongt1me** · [English](README.md) · Deutsch · Oberfläche: Deutsch, E
 - **Schnellzugriff-Tabs:** zuletzt gespielt, Favoriten und nie gespielt neben Spiele und Medien.
 - **Vorlagen** zum Starten: Klar, Neon, Retro, Minimal, Bibliothek und Offline-Konsole.
 - **Wallpaper** aus Bildern (mit Zuschnitt auf 1920 × 1080) oder MP4-Video. Farben lassen sich aus dem Wallpaper aufnehmen.
+- **Cover pro Spiel.** Wähle für jedes Spiel das quadratische, hochkante, Steam-, Hintergrund- und Logo-Bild: eigene Bilder (mit Zuschnitt) oder SteamGridDB-Suche, mit Anzeige, welches der Startbildschirm gerade nutzt, und Übernahme auf die Konsole.
 - **An PS5 senden** übers Netzwerk. Das Studio findet die Konsole, prüft das Theme und installiert es.
 - **Gefahrlos ausprobieren:** Rückgängig/Wiederholen mit Verlauf, Autospeichern, Theme-Prüfung vor dem Senden, Zurücksetzen pro Einstellung, Backups.
 - **Erweitert** hält alle über 560 Felder der Theme-Engine durchsuchbar bereit. Der Original-ZhiThemes-Editor bleibt unter `/classic` erreichbar.
@@ -35,9 +36,19 @@ Deine PS5 braucht einen Jailbreak, der ELF-Payloads ausführt, und die laufende 
 
 Ohne Verbindung kopierst du die exportierte `.ztheme` auf einen USB-Stick (`ZhiThemes/Themes/`) und installierst sie über *Optionen > ZhiThemes*. Das Studio spricht nur mit Adressen in deinem eigenen Netzwerk.
 
+### Cover
+
+Bei verbundener Konsole öffnest du **Cover** in der Kopfleiste:
+
+1. Spiel wählen, dann ein Format (Quadrat, Hochformat, Steam, Hintergrund, Logo).
+2. Ein Bild auswählen oder mit **Bild hinzufügen** (oder per Ziehen auf das Feld) ein neues anlegen. Bilder vom PC laufen durch einen Zuschnitt und werden als PNG gespeichert, **SteamGridDB** sucht Artwork.
+3. **An PS5 übernehmen** drücken. Die Auswahl wird in das aktive Theme auf der Konsole geschrieben und der Startbildschirm lädt neu.
+
+Die Bilder liegen auf der Konsole (`customtile/` und `custombg/`), nicht in einer `.ztheme`, und jedes neue Bild bekommt eine neue Nummer, damit der Startbildschirm nie eine alte Kopie zeigt. Die Schalter *Eigene Kacheln*, *Hintergründe* und *Logos* schalten die Funktion ein. SteamGridDB braucht deinen eigenen kostenlosen API-Schlüssel (steamgriddb.com, Preferences, API). Er bleibt nur auf diesem PC, nie in einem Theme oder Backup.
+
 ## Für Entwickler
 
-Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet.
+Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet. Das gilt auch für das Senden von Themes und die Cover-Ansicht: beides wurde nur gegen eine Test-Konsole auf dem PC geprüft.
 
 ## Credits und Lizenz
 
@@ -45,6 +56,8 @@ Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server l
 - **OnionHEN** von aydencharles und Mitwirkenden: <https://github.com/aydencharles/onionHEN>.
 - **AniketosHEN** von xS3Cx und Mitwirkenden: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** von John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
+- **SteamGridDB**: <https://www.steamgriddb.com/> für die optionale Artwork-Suche (dein eigener API-Schlüssel).
+- **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein. Es wurde kein Code übernommen.
 - Studio, Vorschau, lokaler Server und Werkzeuge von **strongt1me**.
 
 Lizenz: **GPL-3.0** ([LICENSE](LICENSE)). Die Nennung „ZhiThemes by Zhi“ muss in Editor, Logs und Dokumentation erhalten bleiben, und geänderte Versionen müssen sich als solche kennzeichnen ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Schriften, Bilder und Videos in Themes gehören ihren Urhebern.

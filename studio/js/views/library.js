@@ -85,6 +85,11 @@ export function renderLibrary(root) {
     h('div', { class: 'section-title' }, h('h2', null, t('library.presets')), h('span', null, t('library.presets.sub'))),
     h('div', { class: 'grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))' } }, PRESETS.map(presetCard)));
 
+  const covers = h('div', { class: 'cv-promo' },
+    h('div', { class: 'art' }, icon('image')),
+    h('div', { class: 'grow' }, h('h3', null, t('covers.promo.title')), h('p', null, t('covers.promo.text'))),
+    btn(t('covers.promo.open'), { icon: 'image', onClick: () => go('/covers') }));
+
   function draw() {
     const q = query.trim().toLowerCase();
     const list = app.themes.filter(x => !q || (x.title || x.name).toLowerCase().includes(q) || x.name.toLowerCase().includes(q)).sort((a, b) => b.modified - a.modified);
@@ -94,7 +99,7 @@ export function renderLibrary(root) {
   search.addEventListener('input', () => { query = search.value; draw(); });
   draw();
   const off = on('themes', draw);
-  mount(root, h('div', { class: 'lib fade-in' }, head, grid, presets));
+  mount(root, h('div', { class: 'lib fade-in' }, head, grid, covers, presets));
   return () => off();
 }
 

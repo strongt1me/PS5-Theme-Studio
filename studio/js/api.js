@@ -80,6 +80,22 @@ export const api = {
   ps5Use: name => req('POST', '/ps5/use', { json: { name } }),
   ps5Discover: () => req('POST', '/ps5/discover', { json: {} }),
 
+  // covers: the games of the console and the pictures they use (kind: 'tile' | 'bg')
+  ps5Games: () => get('/ps5/games'),
+  ps5IconUrl: path => `${BASE}/ps5/icon?p=${enc(path)}`,
+  covers: () => get('/ps5/covers'),
+  coverUrl: (kind, name) => `${BASE}/ps5/covers/file?kind=${kind}&name=${enc(name)}`,
+  uploadCover: (kind, name, blob, onProgress, signal) => upload(`/ps5/covers/file?kind=${kind}&name=${enc(name)}`, blob, onProgress, signal),
+  deleteCover: (kind, name) => req('DELETE', `/ps5/covers/file?kind=${kind}&name=${enc(name)}`),
+  saveCoverSettings: patch => req('PUT', '/ps5/covers/settings', { json: patch }),
+
+  // SteamGridDB through the local server (the API key stays on this PC)
+  sgdb: () => get('/sgdb'),
+  sgdbKey: key => req('PUT', '/sgdb/key', { json: { key } }),
+  sgdbSearch: q => get(`/sgdb/search?q=${enc(q)}`),
+  sgdbGrids: (id, fmt, page = 0) => get(`/sgdb/grids?id=${enc(id)}&fmt=${fmt}${page ? `&page=${page}` : ''}`),
+  sgdbImgUrl: url => `${BASE}/sgdb/img?u=${enc(url)}`,
+
   examples: () => get('/examples'),
   importExample: name => req('POST', `/examples/${enc(name)}/import`, { json: {} }),
 };

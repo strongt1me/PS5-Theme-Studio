@@ -349,6 +349,13 @@ class Protection(ApiCase):
         self.assertEqual(self.call('DELETE', '/api/v1/themes/X', headers={'Origin': 'http://evil.example'})[0], 403)
         self.assertIn('X', self.names())
 
+    def test_a_refused_request_with_a_body_still_gets_its_answer(self):
+        # the body is read away before the 403, so the client sees the answer and not a reset connection
+        for _ in range(25):
+            self.assertEqual(self.call('POST', '/api/v1/themes', b'x' * 100000, {'Origin': 'http://evil.example'})[0], 403)
+            self.assertEqual(self.call('POST', '/api/v1/themes', b'{}', {'Origin': 'null'})[0], 403)
+        self.assertNotIn('X', self.names())
+
     def test_error_format(self):
         self.err('GET', '/api/v1/nope', None, 404, 'not-found')
         self.err('GET', '/api/v1/themes/Nope', None, 404, 'not-found')

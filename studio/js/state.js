@@ -78,5 +78,6 @@ export function parseRoute() {
   const m = /^\/edit\/(.+)$/.exec(h);
   if (m) return { name: 'edit', theme: decodeURIComponent(m[1]) };
   if (h.startsWith('/welcome')) return { name: 'welcome' };
+  if (h === '/covers' || h.startsWith('/covers/')) return { name: 'covers' };
   return { name: 'library' };
 }
