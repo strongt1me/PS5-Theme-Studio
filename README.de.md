@@ -15,6 +15,7 @@ von **strongt1me** · [English](README.md) · Deutsch · Oberfläche: Deutsch, E
 - **Vorlagen** zum Starten: Klar, Neon, Retro, Minimal, Bibliothek und Offline-Konsole.
 - **Wallpaper** aus Bildern (mit Zuschnitt auf 1920 × 1080) oder MP4-Video. Farben lassen sich aus dem Wallpaper aufnehmen.
 - **Cover pro Spiel.** Wähle für jedes Spiel das quadratische, hochkante, Steam-, Hintergrund- und Logo-Bild: eigene Bilder (mit Zuschnitt) oder SteamGridDB-Suche, mit Anzeige, welches der Startbildschirm gerade nutzt, und Übernahme auf die Konsole.
+- **Kacheln und Live-Hintergrund des Startbildschirms** (mit Home Hider auf der PS5): Kacheln ausblenden, umbenennen und sortieren, zwischen Spiele- und Medien-Tab verschieben und mit LiveShell ein MP4 hinter dem Startbildschirm abspielen.
 - **An PS5 senden** übers Netzwerk. Das Studio findet die Konsole, prüft das Theme und installiert es.
 - **Gefahrlos ausprobieren:** Rückgängig/Wiederholen mit Verlauf, Autospeichern, Theme-Prüfung vor dem Senden, Zurücksetzen pro Einstellung, Backups.
 - **Erweitert** hält alle über 560 Felder der Theme-Engine durchsuchbar bereit. Der Original-ZhiThemes-Editor bleibt unter `/classic` erreichbar.
@@ -46,9 +47,18 @@ Bei verbundener Konsole öffnest du **Cover** in der Kopfleiste:
 
 Die Bilder liegen auf der Konsole (`customtile/` und `custombg/`), nicht in einer `.ztheme`, und jedes neue Bild bekommt eine neue Nummer, damit der Startbildschirm nie eine alte Kopie zeigt. Die Schalter *Eigene Kacheln*, *Hintergründe* und *Logos* schalten die Funktion ein. SteamGridDB braucht deinen eigenen kostenlosen API-Schlüssel (steamgriddb.com, Preferences, API). Er bleibt nur auf diesem PC, nie in einem Theme oder Backup.
 
+### Startbildschirm und Live-Hintergrund
+
+Diese Seite braucht [Home Hider](https://github.com/Euphoric-Dev/HomeHider), das auf der PS5 läuft (Port 8090). Öffne **Startbildschirm** in der Kopfleiste:
+
+- **Kacheln:** Kachel aus- oder einblenden, umbenennen (leerer Name = Originalname), auf den Spiele- oder Medien-Tab verschieben oder mit **Reihenfolge ändern** die Kacheln ziehen (oder die Pfeile bzw. `Alt` + `↑`/`↓` nutzen). **Automatische Reihenfolge** lässt die PS5 wieder nach letzter Nutzung sortieren. Jede Änderung wird sofort auf der Konsole gespeichert; **Startbildschirm aktualisieren** zeigt neue Namen. Ausgeblendete oder verschobene Kacheln ändern sich, nachdem du ein Spiel geöffnet und geschlossen oder die PS5 neu gestartet hast.
+- **Live-Hintergrund:** einschalten, mit **Verwenden** ein Video wählen, MP4-Dateien (H.264 oder HEVC, bis 4K und 8 GB) mit **MP4 hinzufügen** oder per Ziehen auf die Seite hinzufügen, oder Videos auf der Konsole löschen. Videos in einem Ordner `liveshell` auf einem USB-Stick erscheinen ebenfalls. Der Live-Hintergrund ist [LiveShell](https://github.com/ZiZc3/LiveShell), das mit Home Hider kommt; er ist unabhängig vom Video-Wallpaper eines Themes.
+
+Das Studio ruft nur die eigenen HTTP-Schnittstellen von Home Hider und LiveShell auf; deren Code ist nicht Teil des Studios. Läuft Home Hider nicht, sagt die Seite das und verlinkt es.
+
 ## Für Entwickler
 
-Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet. Das gilt auch für das Senden von Themes und die Cover-Ansicht: beides wurde nur gegen eine Test-Konsole auf dem PC geprüft.
+Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet. Das gilt auch für das Senden von Themes, die Cover-Ansicht und die Startbildschirm-Seite: sie wurden nur gegen Test-Nachbauten von Konsole, Home Hider (2.1) und LiveShell auf dem PC geprüft. Für Tests ohne Konsole: `tests/homehider_standin.py --hh-port 8090 --live-port 9050`.
 
 ## Credits und Lizenz
 
@@ -57,7 +67,8 @@ Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server l
 - **AniketosHEN** von xS3Cx und Mitwirkenden: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** von John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
 - **SteamGridDB**: <https://www.steamgriddb.com/> für die optionale Artwork-Suche (dein eigener API-Schlüssel).
-- **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein. Es wurde kein Code übernommen.
+- **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein, und die Startbildschirm-Seite arbeitet über seine HTTP-Schnittstelle auf der PS5. Es wurde kein Code übernommen.
+- **LiveShell** von ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. Der Live-Hintergrund; er kommt mit Home Hider, und das Studio steuert ihn über seine Schnittstelle. Es wurde kein Code übernommen.
 - Studio, Vorschau, lokaler Server und Werkzeuge von **strongt1me**.
 
 Lizenz: **GPL-3.0** ([LICENSE](LICENSE)). Die Nennung „ZhiThemes by Zhi“ muss in Editor, Logs und Dokumentation erhalten bleiben, und geänderte Versionen müssen sich als solche kennzeichnen ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Schriften, Bilder und Videos in Themes gehören ihren Urhebern.

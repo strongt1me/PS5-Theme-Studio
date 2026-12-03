@@ -16,7 +16,8 @@
 
 ## PS5 Theme Studio
 
-- **Home Hider** by [Euphoric-Dev](https://github.com/Euphoric-Dev/HomeHider) (GPL-3.0): its notes on tile pictures (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Studio's Covers view. No code was copied.
+- **Home Hider** by [Euphoric-Dev](https://github.com/Euphoric-Dev/HomeHider) (GPL-3.0): its notes on tile pictures (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Studio's Covers view, and the Home screen view (hide, rename, tabs, order) works through its HTTP interface on the PS5. No code was copied.
+- **[LiveShell](https://github.com/ZiZc3/LiveShell)** by ZiZc3 (GPL-3.0): the live wallpaper behind the Home Screen. It comes with Home Hider; the Studio switches it on and off and chooses, uploads and deletes its videos through its interface. No code was copied.
 - **[SteamGridDB](https://www.steamgriddb.com/)**: the Studio's optional artwork search uses your own API key, which stays on your PC.
 
 ## Pictures and icons

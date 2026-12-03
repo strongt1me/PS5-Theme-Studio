@@ -40,6 +40,13 @@
       "url": "https://github.com/Euphoric-Dev/HomeHider"
     },
     {
+      "name": "LiveShell",
+      "by": "ZiZc3",
+      "role": "credit.liveshell",
+      "license": "GPL-3.0",
+      "url": "https://github.com/ZiZc3/LiveShell"
+    },
+    {
       "name": "SteamGridDB",
       "by": "SteamGridDB",
       "role": "credit.sgdb",

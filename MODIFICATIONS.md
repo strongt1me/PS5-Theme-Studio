@@ -17,6 +17,10 @@ pages, the payload start notification, the log headers and the documentation.
 - A Covers view for the per-game pictures the engine already supports (square, vertical, Steam, background, logo): lists the
   console's games and pictures, adds pictures from the PC (cropper) or SteamGridDB, and writes the choice into the active
   theme with the same `GET`/`POST /theme.js` and `/reload` calls the original editor uses. The payload is unchanged.
+- A Home screen view that works through the HTTP interface of Home Hider (Euphoric-Dev, GPL-3.0) on the PS5: hide and show
+  tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
+  live wallpaper of LiveShell (ZiZc3, GPL-3.0), which comes with Home Hider: on/off, choose, upload and delete videos.
+  The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. No code of either was copied.
 - Languages: English, Deutsch, Español, Français, Italiano.
 - `studio/data/fields.json` is generated from the engine by `tools/extract_fields.py` (568 fields with ranges,
   defaults and conditions), so the Advanced view covers every field.
@@ -25,7 +29,8 @@ pages, the payload start notification, the log headers and the documentation.
 - Stores themes on disk in the format the payload uses; `.ztheme` export/import follow `zt_theme_json.cpp` and
   `zt_install.cpp`. Listens on 127.0.0.1 only, checks Host and Origin, limits ZIP entries and sizes.
 - Serves the Studio at `/`, the original ZhiThemes editor at `/classic`, and a REST API under `/api/v1`.
-- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/studio/`.
+- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_covers.py`, `tests/test_home.py` (against
+  `tests/homehider_standin.py`), `tests/studio/`.
 
 **Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)
 - Multilingual interface (language layer `app/src/i18n.js`, packs in `lang/`); "Modified version" badge;

@@ -79,5 +79,6 @@ export function parseRoute() {
   if (m) return { name: 'edit', theme: decodeURIComponent(m[1]) };
   if (h.startsWith('/welcome')) return { name: 'welcome' };
   if (h === '/covers' || h.startsWith('/covers/')) return { name: 'covers' };
+  if (h === '/home' || h.startsWith('/home/')) return { name: 'home', tab: h === '/home/live' ? 'live' : 'tiles' };
   return { name: 'library' };
 }

@@ -1,0 +1,305 @@
+"""The home-screen API (/api/v1/ps5/home*, through Home Hider) and the live wallpaper (/api/v1/ps5/live*, through
+Home Hider and LiveShell's upload). The console is always the stand-in of homehider_standin.py on 127.0.0.1.
+"""
+import json
+import os
+import sys
+import unittest
+import urllib.parse
+from unittest import mock
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
+sys.path.insert(0, HERE)
+import server  # noqa: E402
+from homehider_standin import HomeHider, VIDEO_DIR  # noqa: E402
+from test_api_v1 import ApiCase, closed_port  # noqa: E402
+from test_server import MP4, PNG  # noqa: E402
+
+TILE_KEYS = {'id', 'name', 'kind', 'tab', 'hidden', 'onList', 'recent', 'folder', 'renamed', 'customIcon', 'locked'}
+VIDEO = b'\x00\x00\x00\x20ftypisom' + bytes(range(256)) * 1200      # about 300 KB
+
+
+class HomeCase(ApiCase):
+    def setUp(self):
+        super().setUp()
+        self.hh = HomeHider()
+        self.fakes.append(self.hh)
+        self.httpd.backend.hh_port = self.hh.hh_port
+        self.ok('PUT', '/api/v1/ps5', {'host': '127.0.0.1', 'port': 4444})
+
+    def posts(self, path, label='hh'):
+        return [h for h in self.hh.hits if h[0] == label and h[1] == 'POST' and h[2].split('?')[0] == path]
+
+    def tile(self, tid):
+        return self.hh.find(tid)
+
+    def state(self):
+        d = self.ok('GET', '/api/v1/ps5/home')
+        self.assertTrue(d['ok'], d)
+        return d
+
+    def act(self, path, obj=None, method='POST'):
+        d = self.ok(method, '/api/v1/ps5/' + path, obj)
+        return d
+
+
+class State(HomeCase):
+    def test_state(self):
+        d = self.state()
+        self.assertEqual(set(d), {'ok', 'version', 'db', 'arrange', 'tiles', 'folders', 'moved'})
+        self.assertEqual((d['version'], d['db'], d['arrange'], d['moved']), ('2.1.0', {'ok': True, 'error': ''}, {'on': False}, {}))
+        by = {t['id']: t for t in d['tiles']}
+        self.assertEqual(len(by), len(self.hh.tiles))
+        for t in d['tiles']:
+            self.assertEqual(set(t), TILE_KEYS)
+        self.assertEqual(by['NPXS40071']['kind'], 'system')
+        self.assertTrue(by['NPXS40071']['locked'])
+        self.assertEqual(by['PPSA77001']['tab'], 'media')
+        self.assertTrue(by['PPSA99008']['hidden'] and by['PPSA99008']['onList'])
+        self.assertEqual(by['PPSA99360']['folder'], 'HHFD00001')
+        self.assertEqual(d['folders'], [{'id': 'HHFD00001', 'name': 'Tools', 'tab': 'games', 'recent': 5, 'count': 1}])
+
+    def test_requests_carry_no_origin(self):
+        self.state()
+        self.act('home/hide', {'id': 'PPSA09076', 'hidden': True})
+        self.assertTrue(self.hh.hits)
+        for h in self.hh.hits:
+            self.assertNotIn('Origin', h[4])
+
+    def test_odd_entries_are_cleaned_or_dropped(self):
+        tiles = [{'id': 'BAD/ID', 'name': 'x'}, 'nonsense', {'id': 'PPSA00001', 'name': 'A\x00B\x1b[31m',
+                                                             'tab': 'kitchen', 'hidden': 'yes', 'recent': True},
+                 {'id': 'PPSA00002'}, {'id': 'PPSA00002', 'name': 'twice'}]
+        self.hh.refuse['/api/list'] = (200, {'ok': True, 'tiles': tiles})
+        by = {t['id']: t for t in self.state()['tiles']}
+        self.assertEqual(set(by), {'PPSA00001', 'PPSA00002'})
+        self.assertEqual(by['PPSA00002']['name'], 'PPSA00002')
+        self.assertNotIn('BAD/ID', by)
+        self.assertEqual(by['PPSA00001']['name'], 'AB[31m')
+        self.assertEqual((by['PPSA00001']['tab'], by['PPSA00001']['hidden'], by['PPSA00001']['recent']), ('none', False, 0))
+
+    def test_unreadable_database(self):
+        self.hh.db = {'ok': False, 'error': 'database is locked'}
+        d = self.state()
+        self.assertEqual(d['db'], {'ok': False, 'error': 'database is locked'})
+        self.assertEqual(d['tiles'], [])
+
+    def test_home_hider_not_running(self):
+        self.httpd.backend.hh_port = closed_port()
+        for path in ('/api/v1/ps5/home', '/api/v1/ps5/live'):
+            d = self.ok('GET', path)
+            self.assertEqual((d['ok'], d['reason'], d['host'], d['port']), (False, 'unreachable', '127.0.0.1', self.httpd.backend.hh_port))
+
+    def test_something_else_on_the_port(self):
+        self.hh.refuse['/api/status'] = (404, b'not found')
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/home')['reason'], 'not-homehider')
+        self.hh.refuse['/api/status'] = (200, {'hello': 'world'})
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/home')['reason'], 'bad-response')
+        self.hh.refuse['/api/status'] = (200, {'ok': True, 'version': 3, 'db': {}})
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/home')['reason'], 'not-homehider')
+
+    def test_older_versions_without_folders_order_and_tabs(self):
+        for p in ('/api/folders', '/api/arrange', '/api/tabs'):
+            self.hh.refuse[p] = (404, b'not found')
+        d = self.state()
+        self.assertEqual((d['folders'], d['arrange'], d['moved']), ([], {'on': False}, {}))
+        self.assertGreater(len(d['tiles']), 5)
+
+    def test_no_ps5_saved(self):
+        self.ok('PUT', '/api/v1/ps5', {'host': ''})
+        self.err('GET', '/api/v1/ps5/home', code='no-ps5')
+        self.err('POST', '/api/v1/ps5/home/refresh', {}, code='no-ps5')
+
+    def test_routes_and_methods(self):
+        self.err('GET', '/api/v1/ps5/home/hide', status=405)
+        self.err('POST', '/api/v1/ps5/home', {}, status=405)
+        self.err('GET', '/api/v1/ps5/home/nothing', status=404)
+        self.err('GET', '/api/v1/ps5/home/icon/x', status=404)
+        self.err('DELETE', '/api/v1/ps5/live/use', status=405)
+        self.err('GET', '/api/v1/ps5/live/upload', status=405)
+
+    def test_cross_site_requests_never_reach_the_console(self):
+        st, _, _ = self.call('POST', '/api/v1/ps5/home/hide', json.dumps({'id': 'PPSA09076', 'hidden': True}).encode(),
+                             {'Content-Type': 'application/json', 'Origin': 'http://evil.example'})
+        self.assertEqual(st, 403)
+        self.assertEqual(self.hh.hits, [])
+        self.assertFalse(self.tile('PPSA09076')['hidden'])
+
+
+class Tiles(HomeCase):
+    def test_hide_and_show(self):
+        d = self.act('home/hide', {'id': 'PPSA09076', 'hidden': True})
+        self.assertTrue(d['ok'])
+        self.assertIn('open and close a game', d['note'])
+        self.assertTrue(self.tile('PPSA09076')['hidden'])
+        (h,) = self.posts('/api/hide')
+        self.assertEqual((h[2], h[3]), ('/api/hide?id=PPSA09076', b''))
+        self.act('home/hide', {'id': 'PPSA09076', 'hidden': False})
+        self.assertFalse(self.tile('PPSA09076')['hidden'])
+        self.assertTrue(self.act('home/unhide-all')['ok'])
+        self.assertFalse(self.tile('PPSA99008')['hidden'])
+
+    def test_hide_rejected_by_home_hider(self):
+        d = self.act('home/hide', {'id': 'PPSA00000', 'hidden': True})
+        self.assertEqual((d['ok'], d['reason'], d['message']), (False, 'rejected', 'No such tile'))
+
+    def test_bad_requests(self):
+        self.err('POST', '/api/v1/ps5/home/hide', {'id': 'A/B', 'hidden': True}, code='bad-id')
+        self.err('POST', '/api/v1/ps5/home/hide', {'id': 'A?x=1', 'hidden': True}, code='bad-id')
+        self.err('POST', '/api/v1/ps5/home/hide', {'id': 'PPSA09076', 'hidden': 'yes'}, code='bad-field')
+        self.err('POST', '/api/v1/ps5/home/hide', None, code='bad-json')
+        self.err('POST', '/api/v1/ps5/home/tab', {'id': 'PPSA09076', 'to': 'kitchen'}, code='bad-field')
+        self.err('POST', '/api/v1/ps5/home/name', {'id': 'PPSA09076', 'name': 'x' * 65}, code='bad-name')
+        self.err('POST', '/api/v1/ps5/home/name', {'id': 'PPSA09076', 'name': 'a\nb'}, code='bad-name')
+        self.err('POST', '/api/v1/ps5/home/name', {'id': 'PPSA09076', 'name': 5}, code='bad-name')
+        self.err('GET', '/api/v1/ps5/home/icon?id=..%2Fx', code='bad-id')
+        self.assertEqual(self.hh.hits, [])
+
+    def test_rename_and_back(self):
+        name = 'Dave & Co. – Tauchen 🐟 50%'
+        d = self.act('home/name', {'id': 'PPSA19115', 'name': '  ' + name + ' '})
+        self.assertTrue(d['ok'])
+        self.assertEqual((self.tile('PPSA19115')['name'], self.tile('PPSA19115')['renamed']), (name, True))
+        (h,) = self.posts('/api/custom/name')
+        self.assertEqual(h[2], '/api/custom/name?id=PPSA19115')
+        self.assertEqual(h[4]['Content-Type'], 'application/x-www-form-urlencoded')
+        self.assertNotIn(b'+', h[3])
+        info = self.ok('GET', '/api/v1/ps5/home/tile?id=PPSA19115')
+        self.assertEqual(info, {'ok': True, 'id': 'PPSA19115', 'name': name, 'origName': 'DAVE THE DIVER',
+                                'renamed': True, 'canRename': True})
+        self.act('home/name', {'id': 'PPSA19115', 'name': ''})
+        self.assertEqual(self.posts('/api/custom/name')[-1][2], '/api/custom/name?id=PPSA19115&reset=1')
+        self.assertEqual((self.tile('PPSA19115')['name'], self.tile('PPSA19115')['renamed']), ('DAVE THE DIVER', False))
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/home/tile?id=PPSA19115')['renamed'], False)
+
+    def test_rename_a_tile_that_cannot_be_renamed(self):
+        self.assertFalse(self.ok('GET', '/api/v1/ps5/home/tile?id=NPXS40047')['canRename'])
+        d = self.act('home/name', {'id': 'NPXS40047', 'name': 'Shop'})
+        self.assertEqual((d['ok'], d['reason']), (False, 'rejected'))
+        self.assertIn('Home Hider can', d['message'])
+
+    def test_move_to_another_tab_and_back(self):
+        self.act('home/tab', {'id': 'PPSA09076', 'to': 'media'})
+        d = self.state()
+        self.assertEqual({t['id']: t['tab'] for t in d['tiles']}['PPSA09076'], 'media')
+        self.assertEqual(d['moved'], {'PPSA09076': 'media'})
+        self.act('home/tab', {'id': 'PPSA09076', 'to': 'reset'})
+        d = self.state()
+        self.assertEqual(({t['id']: t['tab'] for t in d['tiles']}['PPSA09076'], d['moved']), ('games', {}))
+        d = self.act('home/tab', {'id': 'NPXS40071', 'to': 'media'})
+        self.assertEqual((d['ok'], d['reason']), (False, 'rejected'))
+
+    def test_order(self):
+        items = ['PPSA01528', 'HHFD00001', 'PPSA19115', 'PPSA77002', 'PPSA77001']
+        self.assertTrue(self.act('home/order', {'items': items}, 'PUT')['ok'])
+        self.assertEqual(self.hh.order, items)
+        (h,) = self.posts('/api/arrange/save')
+        self.assertEqual(h[3], b'items=PPSA01528%2CHHFD00001%2CPPSA19115%2CPPSA77002%2CPPSA77001&pinned=')
+        self.assertTrue(self.state()['arrange']['on'])
+        self.assertTrue(self.act('home/order', None, 'DELETE')['ok'])
+        self.assertFalse(self.state()['arrange']['on'])
+        for bad in ([], ['A', 'A'], ['A/B'], 'A,B', [1], ['x'] * 2001):
+            self.err('PUT', '/api/v1/ps5/home/order', {'items': bad}, code='bad-order')
+        d = self.act('home/order', {'items': ['PPSA00000']}, 'PUT')
+        self.assertEqual((d['ok'], d['reason']), (False, 'rejected'))
+
+    def test_refresh(self):
+        self.assertTrue(self.act('home/refresh')['ok'])
+        self.assertEqual(self.hh.reloads, 1)
+
+    def test_icon(self):
+        st, hdr, data = self.call('GET', '/api/v1/ps5/home/icon?id=PPSA19115')
+        self.assertEqual((st, hdr['content-type'], hdr['x-content-type-options']), (200, 'image/png', 'nosniff'))
+        self.assertTrue(data.startswith(b'\x89PNG'))
+        self.err('GET', '/api/v1/ps5/home/icon?id=PPSA00000', status=404, code='not-found')
+        self.httpd.backend.hh_port = closed_port()
+        self.err('GET', '/api/v1/ps5/home/icon?id=PPSA19115', status=502, code='ps5-unreachable')
+
+
+class Live(HomeCase):
+    def live(self):
+        d = self.ok('GET', '/api/v1/ps5/live')
+        self.assertTrue(d['ok'], d)
+        return d
+
+    def test_state(self):
+        d = self.live()
+        self.assertEqual(set(d), {'ok', 'enabled', 'running', 'version', 'port', 'current', 'status', 'videos'})
+        self.assertEqual((d['enabled'], d['running'], d['version'], d['port']), (False, False, '1.6.2', self.hh.live_port))
+        self.assertEqual([v['internal'] for v in d['videos']], [True, True, False])
+        self.assertEqual(set(d['videos'][0]), {'path', 'name', 'res', 'snd', 'where', 'why', 'internal'})
+
+    def test_power_use_and_delete(self):
+        self.assertTrue(self.act('live/power', {'on': True})['ok'])
+        self.assertTrue(self.live()['enabled'])
+        while not self.live()['running']:
+            pass
+        path = VIDEO_DIR + 'neon-city.mp4'
+        self.assertEqual(self.act('live/use', {'path': path}), {'ok': True})
+        self.assertEqual(self.live()['current'], path)
+        self.assertEqual(self.posts('/api/live/select')[0][2], '/api/live/select?path=%2Fdata%2FLiveShell%2Fvideo%2Fneon-city.mp4')
+        self.assertEqual(self.act('live/delete', {'path': path}), {'ok': True})
+        self.assertNotIn(path, [v['path'] for v in self.live()['videos']])
+        self.err('POST', '/api/v1/ps5/live/delete', {'path': '/mnt/usb0/liveshell/aurora.mp4'}, code='not-internal')
+        self.err('POST', '/api/v1/ps5/live/use', {'path': VIDEO_DIR + 'nothing.mp4'}, status=404, code='not-found')
+        self.act('live/power', {'on': False})
+        self.assertFalse(self.live()['enabled'])
+
+    def test_bad_requests(self):
+        for p in ('../etc/passwd', '/data/../etc', 'x', '', '/a\x00b', 7):
+            self.err('POST', '/api/v1/ps5/live/use', {'path': p}, code='bad-path')
+        self.err('POST', '/api/v1/ps5/live/power', {'on': 1}, code='bad-field')
+        self.err('GET', '/api/v1/ps5/live/thumb?path=..%2F..', code='bad-path')
+        self.assertEqual(self.posts('/api/live/select') + self.posts('/api/live/delete'), [])
+
+    def test_thumb(self):
+        st, hdr, data = self.call('GET', '/api/v1/ps5/live/thumb?path=' + VIDEO_DIR + 'ocean-waves.mp4')
+        self.assertEqual((st, hdr['content-type']), (200, 'image/png'))
+        self.err('GET', '/api/v1/ps5/live/thumb?path=/mnt/usb0/liveshell/aurora.mp4', status=404, code='not-found')
+
+    def upload(self, name, data, headers=None):
+        st, hdr, body = self.call('POST', '/api/v1/ps5/live/upload?name=' + urllib.parse.quote(name, safe='/%'), data,
+                                  headers or {'Content-Type': 'video/mp4'})
+        return st, json.loads(body)
+
+    def test_upload(self):
+        st, d = self.upload('my-clip_2.MP4', VIDEO)
+        self.assertEqual((st, d), (200, {'ok': True, 'name': 'my-clip_2.MP4', 'bytes': len(VIDEO)}))
+        self.assertEqual(self.hh.uploads['my-clip_2.MP4'], VIDEO)
+        (h,) = self.posts('/api/upload', 'live')
+        self.assertEqual((h[2], h[4]['Content-Length']), ('/api/upload?name=my-clip_2.MP4', str(len(VIDEO))))
+        self.assertIn(VIDEO_DIR + 'my-clip_2.MP4', [v['path'] for v in self.live()['videos']])
+        st, d = self.upload('tiny.mp4', MP4)
+        self.assertEqual((st, self.hh.uploads['tiny.mp4']), (200, MP4))
+
+    def test_upload_refused(self):
+        for name in ('a b.mp4', '.hidden.mp4', 'clip.mov', 'x/..%2Fy.mp4', '%2Fetc.mp4', 'c' * 120 + '.mp4'):
+            st, d = self.upload(name, VIDEO)
+            self.assertEqual((st, d['code']), (400, 'bad-name'), name)
+        st, d = self.upload('pic.mp4', PNG + b'\x00' * 100000)
+        self.assertEqual((st, d['code']), (400, 'bad-video'))
+        st, d = self.upload('none.mp4', b'')
+        self.assertEqual((st, d['code']), (400, 'empty'))
+        with mock.patch.object(server, 'MAX_LIVE_VIDEO', 1000):
+            st, d = self.upload('big.mp4', VIDEO)
+        self.assertEqual((st, d['code']), (413, 'too-large'))
+        self.assertEqual(self.posts('/api/upload', 'live'), [])
+        self.assertTrue(self.state()['ok'])          # the server still answers
+
+    def test_upload_without_home_hider_uses_the_usual_port(self):
+        self.httpd.backend.hh_port = closed_port()
+        with mock.patch.object(server, 'LIVE_PORT', self.hh.live_port):
+            st, d = self.upload('clip.mp4', VIDEO)
+        self.assertEqual((st, d['ok']), (200, True))
+        self.assertIn('clip.mp4', self.hh.uploads)
+
+    def test_upload_when_liveshell_is_not_there(self):
+        self.hh.live_port = closed_port()
+        st, d = self.upload('clip.mp4', VIDEO)
+        self.assertEqual((st, d['ok'], d['reason'], d['port']), (200, False, 'unreachable', self.hh.live_port))
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/live')['ok'], True)     # the body was read away
+
+
+if __name__ == '__main__':
+    unittest.main()

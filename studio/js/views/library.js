@@ -89,6 +89,10 @@ export function renderLibrary(root) {
     h('div', { class: 'art' }, icon('image')),
     h('div', { class: 'grow' }, h('h3', null, t('covers.promo.title')), h('p', null, t('covers.promo.text'))),
     btn(t('covers.promo.open'), { icon: 'image', onClick: () => go('/covers') }));
+  const home = h('div', { class: 'cv-promo hm-promo' },
+    h('div', { class: 'art' }, icon('tiles')),
+    h('div', { class: 'grow' }, h('h3', null, t('home.promo.title')), h('p', null, t('home.promo.text'))),
+    btn(t('home.promo.open'), { icon: 'tiles', onClick: () => go('/home') }));
 
   function draw() {
     const q = query.trim().toLowerCase();
@@ -99,7 +103,7 @@ export function renderLibrary(root) {
   search.addEventListener('input', () => { query = search.value; draw(); });
   draw();
   const off = on('themes', draw);
-  mount(root, h('div', { class: 'lib fade-in' }, head, grid, covers, presets));
+  mount(root, h('div', { class: 'lib fade-in' }, head, grid, covers, home, presets));
   return () => off();
 }
 

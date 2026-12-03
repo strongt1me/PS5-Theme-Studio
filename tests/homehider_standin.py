@@ -1,0 +1,336 @@
+"""A stand-in for Home Hider (its HTTP API, v2.1) and LiveShell's upload, for tests and for trying the Studio
+without a console. Only the answers are imitated; none of Home Hider's or LiveShell's code is used.
+
+    python homehider_standin.py [--hh-port 8090] [--live-port 9050]
+"""
+import argparse
+import http.server
+import json
+import struct
+import threading
+import urllib.parse
+import zlib
+
+VIDEO_DIR = '/data/LiveShell/video/'
+
+
+def png(rgb, size=64):
+    """A plain square PNG of one colour."""
+    raw = b''.join(b'\x00' + bytes(rgb) * size for _ in range(size))
+
+    def chunk(kind, data):
+        return struct.pack('>I', len(data)) + kind + data + struct.pack('>I', zlib.crc32(kind + data) & 0xffffffff)
+    return (b'\x89PNG\r\n\x1a\n' + chunk(b'IHDR', struct.pack('>IIBBBBB', size, size, 8, 2, 0, 0, 0))
+            + chunk(b'IDAT', zlib.compress(raw)) + chunk(b'IEND', b''))
+
+
+def colour(text):
+    h = zlib.crc32(text.encode()) & 0xffffff
+    return (60 + (h & 0x7f), 60 + ((h >> 8) & 0x7f), 90 + ((h >> 16) & 0x7f))
+
+
+def tile(tid, name, tab='games', kind='game', **kw):
+    t = {'id': tid, 'name': name, 'orig_name': name, 'kind': kind, 'tab': tab, 'hidden': False, 'on_list': False,
+         'pinned': False, 'recent': 0, 'folder': None, 'renamed': False, 'custom_icon': False, 'locked': False,
+         'can_rename': True}
+    t.update(kw)
+    return t
+
+
+def default_tiles():
+    out = [tile('NPXS40071', 'Game Library', kind='system', locked=True, can_rename=False),
+           tile('NPXS40047', 'PlayStation Store', kind='system', can_rename=False),
+           tile('NPXS40075', 'Media Gallery', tab='media', kind='system', can_rename=False)]
+    games = [('PPSA19115', 'DAVE THE DIVER'), ('PPSA01474', 'Ratchet & Clank: Rift Apart'), ('PPSA09076', 'DREDGE'),
+             ('PPSA18026', 'Planet Zoo'), ('PPSA01528', 'Overcooked! All You Can Eat'), ('PPSA34015', 'EA SPORTS FC 27'),
+             ('PPSA99764', 'Dolphin'), ('PPSA99403', 'NFS Most Wanted'), ('PPSA99309', 'Wind Waker')]
+    for i, (gid, name) in enumerate(games):
+        out.append(tile(gid, name, recent=1000 - i))
+    out.append(tile('PPSA77001', 'YouTube', tab='media', recent=500))
+    out.append(tile('PPSA77002', 'Netflix', tab='media', recent=499))
+    out.append(tile('PPSA99008', 'Emulator', tab='none', hidden=True, on_list=True))
+    out.append(tile('PPSA99360', 'PS5-ECAM', recent=10, folder='HHFD00001'))
+    return out
+
+
+class HomeHider:
+    """Home Hider on hh_port and LiveShell on live_port (0 = any free one), both on 127.0.0.1."""
+
+    def __init__(self, hh_port=0, live_port=0, host='127.0.0.1'):
+        self.lock = threading.Lock()
+        self.tiles = default_tiles()
+        self.folders = [{'id': 'HHFD00001', 'name': 'Tools', 'tab': 'games', 'recent': 5, 'items': ['PPSA99360'],
+                         'installed': True}]
+        self.arrange_on = False
+        self.order = []
+        self.moved = {}
+        self.reloads = 0
+        self.db = {'ok': True, 'error': ''}
+        self.live = {'enabled': False, 'running': False, 'current': '', 'status': '', 'starting': 0}
+        self.videos = [
+            {'path': VIDEO_DIR + 'ocean-waves.mp4', 'name': 'ocean-waves.mp4', 'where': 'Internal', 'res': '3840x2160',
+             'snd': False, 'why': '', 'thumb': True},
+            {'path': VIDEO_DIR + 'neon-city.mp4', 'name': 'neon-city.mp4', 'where': 'Internal', 'res': '1920x1080',
+             'snd': True, 'why': '', 'thumb': True},
+            {'path': '/mnt/usb0/liveshell/aurora.mp4', 'name': 'aurora.mp4', 'where': 'USB', 'res': '1920x1080',
+             'snd': False, 'why': '', 'thumb': False},
+        ]
+        self.uploads = {}           # name -> bytes
+        self.hits = []              # (port name, method, path with query, body, headers)
+        self.refuse = {}            # path -> (status, body) answered instead (tests)
+        self.hh = self._serve(host, hh_port, self.hh_route, 'hh')
+        self.ls = self._serve(host, live_port, self.live_route, 'live')
+        self.hh_port = self.hh.server_address[1]
+        self.live_port = self.ls.server_address[1]
+
+    # -- plumbing
+    def _serve(self, host, port, route, label):
+        outer = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            protocol_version = 'HTTP/1.1'
+
+            def log_message(self, *a):
+                pass
+
+            def any(self, method):
+                n = int(self.headers.get('Content-Length') or 0)
+                origin = self.headers.get('Origin')
+                if origin is not None and origin != 'http://' + (self.headers.get('Host') or ''):
+                    self.rfile.read(n)
+                    return self.answer(403, {'ok': False, 'error': 'Cross-site request refused'})
+                u = urllib.parse.urlsplit(self.path)
+                q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+                if label == 'live' and u.path == '/api/upload':
+                    return outer.upload(self, q, n)
+                body = self.rfile.read(n) if n else b''
+                outer.hits.append((label, method, self.path, body, dict(self.headers)))
+                if u.path in outer.refuse:
+                    st, obj = outer.refuse[u.path]
+                    return self.answer(st, obj)
+                with outer.lock:
+                    r = route(method, u.path, q, body)
+                if r is None:
+                    return self.answer(404, b'not found', 'text/plain')
+                self.answer(*r)
+
+            def answer(self, status, obj, ctype='application/json'):
+                data = obj if isinstance(obj, bytes) else json.dumps(obj).encode()
+                self.send_response(status)
+                self.send_header('Content-Type', ctype)
+                self.send_header('Content-Length', str(len(data)))
+                self.send_header('Connection', 'close')
+                self.end_headers()
+                self.wfile.write(data)
+                self.close_connection = True
+
+            def do_GET(self):
+                self.any('GET')
+
+            def do_POST(self):
+                self.any('POST')
+
+        class Quiet(http.server.ThreadingHTTPServer):
+            daemon_threads = True
+
+            def handle_error(self, request, client_address):
+                pass
+        httpd = Quiet((host, port), Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        return httpd
+
+    def close(self):
+        for s in (self.hh, self.ls):
+            s.shutdown()
+            s.server_close()
+
+    def find(self, tid):
+        return next((t for t in self.tiles if t['id'] == tid), None)
+
+    @staticmethod
+    def ok(**kw):
+        return 200, dict({'ok': True}, **kw)
+
+    @staticmethod
+    def no(error, status=200):
+        return status, {'ok': False, 'error': error}
+
+    # -- Home Hider
+    def hh_route(self, method, path, q, body):
+        get = method == 'GET'
+        if get and path == '/api/status':
+            return self.ok(version='2.1.0', ip='127.0.0.1', port=self.hh_port, backup=True, db=self.db,
+                           settings={'open_browser': 1, 'reapply': True, 'auto_check': False, 'repo': ''})
+        if get and path == '/api/list':
+            if not self.db['ok']:
+                return self.no(self.db['error'])
+            keys = ('id', 'name', 'kind', 'tab', 'hidden', 'on_list', 'pinned', 'recent', 'folder', 'renamed',
+                    'custom_icon', 'locked')
+            return self.ok(tiles=[{k: t[k] for k in keys} for t in self.tiles])
+        if get and path == '/api/folders':
+            return self.ok(folders=self.folders)
+        if get and path == '/api/arrange':
+            return self.ok(arrange={'on': self.arrange_on, 'items': self.order})
+        if get and path == '/api/tabs':
+            return self.ok(moved=[{'id': k, 'dest': v} for k, v in self.moved.items()])
+        if get and path == '/api/custom':
+            t = self.find(q.get('id', ''))
+            if not t:
+                return self.no('No such tile')
+            return self.ok(item={'id': t['id'], 'name': t['name'], 'orig_name': t['orig_name'], 'renamed': t['renamed'],
+                                 'can_rename': t['can_rename'], 'can_icon': True, 'can_bg': t['kind'] == 'game'})
+        if get and path == '/api/icon':
+            t = self.find(q.get('id', ''))
+            return (200, png(colour(t['id'])), 'image/png') if t else (404, b'', 'text/plain')
+        if get and path == '/api/live':
+            if self.live['enabled'] and not self.live['running']:
+                self.live['starting'] += 1
+                if self.live['starting'] >= 2:
+                    self.live['running'] = True
+            keys = ('path', 'name', 'where', 'res', 'snd', 'why')
+            return self.ok(enabled=self.live['enabled'], running=self.live['running'], version='1.6.2',
+                           port=self.live_port,
+                           state={'videos': [{k: v[k] for k in keys} for v in self.videos],
+                                  'current': self.live['current'], 'status': self.live['status'], 'ip': '127.0.0.1'})
+        if get and path == '/api/live/thumb':
+            v = next((v for v in self.videos if v['path'] == q.get('path') and v['thumb']), None)
+            return (200, png(colour(v['name']), 96), 'image/png') if v else (404, b'', 'text/plain')
+        if get:
+            return None
+        # POST
+        tid = q.get('id', '')
+        t = self.find(tid)
+        if path in ('/api/hide', '/api/unhide'):
+            if not t:
+                return self.no('No such tile')
+            t['hidden'] = path == '/api/hide'
+            t['on_list'] = t['hidden']
+            return self.ok(note='Done. Hidden tiles disappear after you open and close a game, or restart')
+        if path == '/api/unhide_all':
+            n = 0
+            for x in self.tiles:
+                if x['hidden'] and x['on_list']:
+                    x['hidden'] = x['on_list'] = False
+                    n += 1
+            return self.ok(note='%d tile(s) shown again' % n)
+        if path == '/api/custom/name':
+            if not t:
+                return self.no('No such tile')
+            if not t['can_rename']:
+                return self.no('This tile\'s name isn\'t stored where Home Hider can change it.')
+            form = dict(urllib.parse.parse_qsl(body.decode('utf-8'), keep_blank_values=True))
+            name = form.get('name', '').strip()
+            if q.get('reset') == '1' or not name:
+                t['name'], t['renamed'] = t['orig_name'], False
+            elif len(name) > 64:
+                return self.no('The name is too long (64 letters at most)')
+            else:
+                t['name'], t['renamed'] = name, name != t['orig_name']
+            return self.ok(note='Saved. Refresh the home screen to see the new name')
+        if path == '/api/tab':
+            if not t:
+                return self.no('No such tile')
+            if t['locked']:
+                return self.no('The PS5 controls where this tile sits')
+            to = q.get('to')
+            if to == 'reset':
+                self.moved.pop(tid, None)
+                t['tab'] = t.pop('orig_tab', t['tab'])
+            elif to in ('games', 'media'):
+                if t['tab'] != to:
+                    t.setdefault('orig_tab', t['tab'])
+                    self.moved[tid] = to
+                t['tab'] = to
+            else:
+                return self.no('Bad tab')
+            return self.ok(note='Moved. The change shows after you open and close any game, or restart')
+        if path == '/api/arrange/save':
+            form = dict(urllib.parse.parse_qsl(body.decode('utf-8'), keep_blank_values=True))
+            items = [i for i in form.get('items', '').split(',') if i]
+            if not items:
+                return self.no('Nothing to arrange')
+            known = {x['id'] for x in self.tiles} | {f['id'] for f in self.folders}
+            bad = [i for i in items if i not in known]
+            if bad:
+                return self.no('Unknown tile: ' + bad[0])
+            self.order, self.arrange_on = items, True
+            for rank, i in enumerate(items):
+                x = self.find(i) or next(f for f in self.folders if f['id'] == i)
+                x['recent'] = 10000 - rank
+            return self.ok(note='Order saved')
+        if path == '/api/arrange/clear':
+            self.arrange_on, self.order = False, []
+            return self.ok(note='Automatic order is back')
+        if path == '/api/reload_shell':
+            self.reloads += 1
+            return self.ok(note='Home screen refreshed')
+        if path == '/api/live/power':
+            on = q.get('on') == '1'
+            self.live.update(enabled=on, running=False, starting=0)
+            if not on:
+                self.live['current'] = ''
+            return self.ok(note='Live wallpaper is %s' % ('on' if on else 'off'))
+        if path in ('/api/live/select', '/api/live/delete'):
+            if not self.live['running']:
+                return self.no('LiveShell is not running')
+            v = next((v for v in self.videos if v['path'] == q.get('path')), None)
+            if not v:
+                return self.no('No such video')
+            if path.endswith('select'):
+                self.live['current'], self.live['status'] = v['path'], 'playing'
+            else:
+                if v['where'] != 'Internal':
+                    return self.no('Only internal videos can be deleted')
+                self.videos.remove(v)
+                if self.live['current'] == v['path']:
+                    self.live['current'] = ''
+            return self.ok()
+        return None
+
+    # -- LiveShell
+    def live_route(self, method, path, q, body):
+        if method == 'GET' and path == '/api/state':
+            return self.ok(enabled=self.live['enabled'], status=self.live['status'], current=self.live['current'],
+                           videos=self.videos)
+        return None
+
+    def upload(self, handler, q, n):
+        """POST /api/upload?name=<file>.mp4 with the raw file, the way LiveShell takes it."""
+        name = ''.join(c if c.isalnum() or c in '-_.' else '-' if c == ' ' else '' for c in q.get('name', ''))
+        name = name.lstrip('.')[-120:]
+        self.hits.append(('live', 'POST', handler.path, b'', dict(handler.headers)))
+        if not name.lower().endswith('.mp4') or len(name) <= 4 or n <= 0:
+            handler.rfile.read(n)
+            return handler.answer(200, {'ok': False, 'error': 'Only .mp4 files can be uploaded'})
+        got = bytearray()
+        while len(got) < n:
+            chunk = handler.rfile.read(min(1 << 18, n - len(got)))
+            if not chunk:
+                break
+            got += chunk
+        if len(got) != n:
+            return handler.answer(200, {'ok': False, 'error': 'Upload stopped before the end'})
+        with self.lock:
+            self.uploads[name] = bytes(got)
+            path = VIDEO_DIR + name
+            self.videos = [v for v in self.videos if v['path'] != path]
+            self.videos.append({'path': path, 'name': name, 'where': 'Internal', 'res': '1920x1080', 'snd': False,
+                                'why': '', 'thumb': False})
+        handler.answer(200, {'ok': True})
+
+
+def main():
+    ap = argparse.ArgumentParser(description='Home Hider + LiveShell stand-in (127.0.0.1)')
+    ap.add_argument('--hh-port', type=int, default=8090)
+    ap.add_argument('--live-port', type=int, default=9050)
+    args = ap.parse_args()
+    s = HomeHider(args.hh_port, args.live_port)
+    print('Home Hider stand-in on 127.0.0.1:%d, LiveShell on 127.0.0.1:%d' % (s.hh_port, s.live_port), flush=True)
+    try:
+        threading.Event().wait()
+    except KeyboardInterrupt:
+        s.close()
+
+
+if __name__ == '__main__':
+    main()

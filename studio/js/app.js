@@ -12,6 +12,7 @@ import { renderLibrary } from './views/library.js';
 import { renderEditor } from './views/editor.js';
 import { renderWelcome } from './views/welcome.js';
 import { renderCovers } from './views/covers.js';
+import { renderHome } from './views/home.js';
 import { openSettings, openAbout, openNewTheme, importFiles, openSend } from './views/dialogs.js';
 import { PRESETS } from './presets.js';
 import { CATEGORIES } from './schema.js';
@@ -60,16 +61,18 @@ function renderHeader() {
     });
     parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), input));
   }
-  if (route.name === 'covers') {
-    parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), h('span', { class: 'crumb-title' }, t('covers.title'))));
+  if (route.name === 'covers' || route.name === 'home') {
+    parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), h('span', { class: 'crumb-title' }, t(`${route.name}.title`))));
   }
   parts.push(h('div', { class: 'grow' }), ps5Pill());
-  if (route.name === 'library' || route.name === 'covers') {
-    const here = route.name === 'covers';
-    const cb = btn(t('covers.title'), { icon: 'image', kind: here ? '' : 'subtle', size: 'sm', cls: `hdr-covers${here ? ' toggled' : ''}`, tip: t('covers.tip'), onClick: () => go('/covers') });
-    cb.setAttribute('aria-label', t('covers.title'));
-    if (here) cb.setAttribute('aria-current', 'page');
-    parts.push(cb);
+  if (route.name === 'library' || route.name === 'covers' || route.name === 'home') {
+    for (const [name, ic, path] of [['covers', 'image', '/covers'], ['home', 'tiles', '/home']]) {
+      const here = route.name === name;
+      const b = btn(t(`${name}.title`), { icon: ic, kind: here ? '' : 'subtle', size: 'sm', cls: `hdr-covers hdr-${name}${here ? ' toggled' : ''}`, tip: t(`${name}.tip`), onClick: () => go(path) });
+      b.setAttribute('aria-label', t(`${name}.title`));
+      if (here) b.setAttribute('aria-current', 'page');
+      parts.push(b);
+    }
   }
   const search =h('button', { class: 'btn subtle sm', type: 'button', onClick: () => palette(), 'data-tip': t('palette.title') }, icon('search'), h('span', { class: 'kbd' }, 'Ctrl K'));
   parts.push(search);
@@ -97,11 +100,12 @@ async function renderRoute() {
   root.classList.toggle('no-status', route.name !== 'edit');
   root.classList.toggle('no-header', route.name === 'welcome');
   status.hidden = route.name !== 'edit';
-  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' ? `${t('covers.title')} · ${app.brand.product}` : app.brand.product;
+  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' || route.name === 'home' ? `${t(`${route.name}.title`)} · ${app.brand.product}` : app.brand.product;
   try {
     if (route.name === 'edit') cleanup = await renderEditor(view, status, route.theme);
     else if (route.name === 'welcome') cleanup = renderWelcome(view);
     else if (route.name === 'covers') { view.classList.add('scroll'); cleanup = renderCovers(view); }
+    else if (route.name === 'home') { view.classList.add('scroll'); cleanup = renderHome(view, route.tab); }
     else { view.classList.add('scroll'); cleanup = renderLibrary(view); }
   } catch (e) { console.error(e); view.append(h('div', { class: 'empty' }, h('h3', null, t('error.title')), h('p', null, String(e.message || e)))); }
   renderHeader();
@@ -113,6 +117,8 @@ function commands() {
   const ed = app.editor;
   c.push({ id: 'library', label: t('cmd.library'), icon: 'library', run: () => go('/') });
   c.push({ id: 'covers', label: t('cmd.covers'), icon: 'image', run: () => go('/covers') });
+  c.push({ id: 'home', label: t('cmd.home'), icon: 'tiles', run: () => go('/home') });
+  c.push({ id: 'live', label: t('cmd.live'), icon: 'video', run: () => go('/home/live') });
   c.push({ id: 'new', label: t('library.new'), icon: 'plus', run: () => openNewTheme() });
   c.push({ id: 'import', label: t('library.import'), icon: 'import', run: async () => { const i = h('input', { type: 'file', accept: '.ztheme,.zip', multiple: true }); i.onchange = () => importFiles(i.files); i.click(); } });
   if (ed) {

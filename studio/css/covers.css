@@ -133,7 +133,7 @@
 .cv-promo h3 { font-size: var(--fs-xl); font-weight: 650; }
 .cv-promo p { margin-top: 3px; color: var(--text-2); max-width: 640px; }
 .cv-promo .btn { flex: none; }
-.crumb-title { padding: 0 8px; font: 600 var(--fs-lg)/1 var(--font-display); color: var(--text); white-space: nowrap; }
+.crumb-title { min-width: 0; padding: 0 8px; font: 600 var(--fs-lg)/1 var(--font-display); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- narrow windows: the game panel becomes a sheet ---------- */
 @media (max-width: 1180px) {
@@ -155,6 +155,7 @@
   .hdr-covers { width: 34px; padding: 0; }
 }
 @media (max-width: 520px) {
+  .crumb-title { display: none; }
   .cv-bar { padding-left: 14px; gap: var(--s-2); }
   .cv-bar .msg { font-size: var(--fs-sm); }
 }

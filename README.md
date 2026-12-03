@@ -15,6 +15,7 @@ by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English
 - **Presets** to start from: Clean, Neon, Retro, Minimal, Library and Offline console.
 - **Wallpapers** from images (with a cropper to 1920 × 1080) or MP4 video. Colours can be picked from your wallpaper.
 - **Covers per game.** Choose the square, vertical, Steam, background and logo picture of every game: add your own (with a cropper) or search SteamGridDB, see which one the Home Screen uses, and apply it to the console.
+- **Home screen tiles and live wallpaper** (with Home Hider on the PS5): hide, rename and sort tiles, move them between the Games and Media tabs, and play an MP4 behind the Home Screen with LiveShell.
 - **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
 - **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
 - **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.
@@ -46,6 +47,15 @@ With the console connected, open **Covers** in the header:
 
 Pictures live on the console (`customtile/` and `custombg/`), not inside a `.ztheme`, and every new picture gets a new number so the Home Screen never shows an old copy. The switches *Custom tiles*, *Backgrounds* and *Logos* turn the feature on. SteamGridDB needs your own free API key (steamgriddb.com, Preferences, API); it is kept on this PC only, never in a theme or backup.
 
+### Home screen and live wallpaper
+
+This page needs [Home Hider](https://github.com/Euphoric-Dev/HomeHider) running on the PS5 (it listens on port 8090). Open **Home screen** in the header:
+
+- **Tiles:** hide or show a tile, rename it (leave the name empty for the original one), move it to the Games or Media tab, or press **Change order** and drag the tiles (or use the arrows, or `Alt` + `↑`/`↓`). **Automatic order** lets the PS5 sort by last use again. Every change is saved on the console at once; **Refresh home screen** shows new names. Hidden or moved tiles change after you open and close a game, or restart the PS5.
+- **Live wallpaper:** switch it on, pick a video with **Use**, add MP4 files (H.264 or HEVC, up to 4K and 8 GB) with **Add MP4** or by dropping them on the page, or delete videos stored on the console. Videos in a `liveshell` folder on a USB drive show up too. The live wallpaper is [LiveShell](https://github.com/ZiZc3/LiveShell), which comes with Home Hider; it is separate from a theme's own video wallpaper.
+
+The Studio only calls Home Hider's and LiveShell's own HTTP interfaces; none of their code is part of the Studio. If Home Hider is not running, the page says so and links to it.
+
 ## For developers
 
 ```
@@ -63,9 +73,10 @@ tests/       python -I -m unittest discover -s tests
 - The server listens on `127.0.0.1` only and checks Host and Origin headers. The REST API is under `/api/v1`.
 - `python -I -X utf8 tools/extract_fields.py` regenerates `studio/data/fields.json` from the engine.
 - Texts: `studio/i18n/<code>.json`; check with `python -I -X utf8 tools/check_studio_i18n.py`.
+- Home screen view: the server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to Home Hider (`--home-hider-port`, default 8090) and LiveShell. `tests/homehider_standin.py --hh-port 8090 --live-port 9050` stands in for both when you have no console.
 - Building the payload: `build/build_elf.ps1` (needs WSL2 with clang 18, cmake, ninja, the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) with its curl/openssl/zlib libraries, and the ZhiThemes 0.1.1-alpha sources in `upstream/`). Machine-specific paths go into `build/local.env` (`PS5_PAYLOAD_SDK`, `ZT_UPSTREAM`). The payload embeds the classic editor; the Studio runs on your PC.
 
-The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. The same goes for sending themes and for the Covers view: both were tested against a stand-in console on the PC only.
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. The same goes for sending themes, the Covers view and the Home screen view: they were tested against stand-ins for the console, Home Hider (2.1) and LiveShell on the PC only.
 
 ## Credits and license
 
@@ -74,7 +85,8 @@ The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition t
 - **AniketosHEN** by xS3Cx and contributors: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** by John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
 - **SteamGridDB**: <https://www.steamgriddb.com/> for the optional artwork search (your own API key).
-- **Home Hider** by Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Its notes on picture handling (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Covers view. No code was copied.
+- **Home Hider** by Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Its notes on picture handling (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Covers view, and the Home screen view works through its HTTP interface on the PS5. No code was copied.
+- **LiveShell** by ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. The live wallpaper; it comes with Home Hider and the Studio controls it through its interface. No code was copied.
 - Studio, preview, local server and tooling by **strongt1me**.
 
 Licensed under the **GPL-3.0** ([LICENSE](LICENSE)). The attribution "ZhiThemes by Zhi" must stay in the editor, logs and documentation, and modified versions must say so ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Fonts, pictures and videos in themes belong to their authors.

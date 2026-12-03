@@ -89,6 +89,24 @@ export const api = {
   deleteCover: (kind, name) => req('DELETE', `/ps5/covers/file?kind=${kind}&name=${enc(name)}`),
   saveCoverSettings: patch => req('PUT', '/ps5/covers/settings', { json: patch }),
 
+  // the home screen through Home Hider and the live wallpaper through LiveShell (both run on the PS5)
+  home: () => get('/ps5/home'),
+  homeTile: id => get(`/ps5/home/tile?id=${enc(id)}`),
+  homeIconUrl: id => `${BASE}/ps5/home/icon?id=${enc(id)}`,
+  homeHide: (id, hidden) => req('POST', '/ps5/home/hide', { json: { id, hidden } }),
+  homeUnhideAll: () => req('POST', '/ps5/home/unhide-all', { json: {} }),
+  homeName: (id, name) => req('POST', '/ps5/home/name', { json: { id, name } }),
+  homeTab: (id, to) => req('POST', '/ps5/home/tab', { json: { id, to } }),
+  homeOrder: items => req('PUT', '/ps5/home/order', { json: { items } }),
+  homeOrderClear: () => req('DELETE', '/ps5/home/order'),
+  homeRefresh: () => req('POST', '/ps5/home/refresh', { json: {} }),
+  live: () => get('/ps5/live'),
+  livePower: on => req('POST', '/ps5/live/power', { json: { on } }),
+  liveUse: path => req('POST', '/ps5/live/use', { json: { path } }),
+  liveDelete: path => req('POST', '/ps5/live/delete', { json: { path } }),
+  liveThumbUrl: path => `${BASE}/ps5/live/thumb?path=${enc(path)}`,
+  liveUpload: (name, file, onProgress, signal) => upload(`/ps5/live/upload?name=${enc(name)}`, file, onProgress, signal),
+
   // SteamGridDB through the local server (the API key stays on this PC)
   sgdb: () => get('/sgdb'),
   sgdbKey: key => req('PUT', '/sgdb/key', { json: { key } }),
