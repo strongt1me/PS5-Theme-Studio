@@ -34,6 +34,7 @@ export function toast(message, { kind = 'info', action, timeout = 4200 } = {}) {
 
 // ---------------------------------------------------------------- dialog
 const dialogStack = [];
+let dialogSeq = 0;
 
 export function openDialog({ title, body, actions = [], size = '', dismissible = true, onClose, icon: ic } = {}) {
   const prevFocus = document.activeElement;
@@ -41,7 +42,8 @@ export function openDialog({ title, body, actions = [], size = '', dismissible =
   let resolve;
   const result = new Promise(r => { resolve = r; });
   const bodyEl = h('div', { class: 'dialog-body' }, body);
-  const headEl = title ? h('div', { class: 'dialog-head' }, ic && icon(ic, 22), h('h2', { id: 'dlg-title' }, title), dismissible && h('button', { class: 'btn ghost icon sm', 'aria-label': t('common.close'), onClick: () => close(null) }, icon('x'))) : null;
+  const titleId = `dlg-title-${++dialogSeq}`; /* stacked dialogs each name themselves */
+  const headEl = title ? h('div', { class: 'dialog-head' }, ic && icon(ic, 22), h('h2', { id: titleId }, title), dismissible && h('button', { class: 'btn ghost icon sm', 'aria-label': t('common.close'), onClick: () => close(null) }, icon('x'))) : null;
   const footEl = actions.length ? h('div', { class: 'dialog-foot' }, actions.map(a => {
     const b = btn(a.label, { kind: a.kind, icon: a.icon, onClick: async () => {
       if (a.onClick) { b.classList.add('busy'); try { const r = await a.onClick(close); if (r === false) return; } finally { b.classList.remove('busy'); } }
@@ -50,7 +52,7 @@ export function openDialog({ title, body, actions = [], size = '', dismissible =
     if (a.autofocus) b.dataset.autofocus = '1';
     return b;
   })) : null;
-  const dlg = h('div', { class: cx('dialog', size), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? 'dlg-title' : null }, headEl, bodyEl, footEl);
+  const dlg = h('div', { class: cx('dialog', size), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': title ? titleId : null }, headEl, bodyEl, footEl);
   const scrim = h('div', { class: 'scrim' }, dlg);
   scrim.addEventListener('pointerdown', e => { if (dismissible && e.target === scrim) close(null); });
   const onKey = e => {

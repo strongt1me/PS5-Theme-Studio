@@ -44,10 +44,23 @@ export function openColorPicker(anchor, opts) {
       hue.firstChild.style.background = `hsl(${hsv.h} 100% 50%)`;
       prev.style.background = c;
       if (writeHex) hex.value = c;
+      sv.setAttribute('aria-valuetext', c.toUpperCase());
+      hue.setAttribute('aria-valuemin', '0'); hue.setAttribute('aria-valuemax', '359');
+      hue.setAttribute('aria-valuenow', String(Math.round(hsv.h)));
     };
     const emit = () => { paint(); opts.onChange(current()); };
     drag(sv, (x, y) => { hsv.s = x; hsv.v = 1 - y; emit(); });
     drag(hue, x => { hsv.h = x * 359.99; emit(); });
+    /* keyboard: arrows move the point (Shift = bigger steps) */
+    const keys = (el, fn) => el.addEventListener('keydown', e => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault();
+      fn(d[0] * (e.shiftKey ? 0.1 : 0.02), d[1] * (e.shiftKey ? 0.1 : 0.02));
+      emit();
+    });
+    keys(sv, (dx, dy) => { hsv.s = clamp(hsv.s + dx, 0, 1); hsv.v = clamp(hsv.v - dy, 0, 1); });
+    keys(hue, (dx, dy) => { hsv.h = clamp(hsv.h + (dx || -dy) * 360, 0, 359.99); });
     const setHex = v => {
       const c = hexToRgb(v);
       if (!c) return false;

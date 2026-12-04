@@ -61,7 +61,8 @@ function themeCard(th) {
     ], { align: 'end' });
   } }, icon('more'));
   const card = h('div', { class: 'tcard', role: 'button', tabindex: 0, 'aria-label': th.title || th.name, onClick: open,
-    onKeydown: e => { if (e.key === 'Enter') open(); } },
+    /* only the card itself: Enter on its Edit / Send / more buttons must not open the editor too */
+    onKeydown: e => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } } },
   (() => {
     const th$ = themeThumb(th);
     th$.append(h('div', { class: 'acts' }, btn(t('common.edit'), { size: 'sm', kind: 'primary', icon: 'edit', onClick: e => { e.stopPropagation(); open(); } }),

@@ -599,24 +599,70 @@ def quoted_after(text, key, quote):
     return text[q1 + 1:q2]
 
 
+def temp_beside(path, suffix='.tmp'):
+    """A new temp file next to path, its own for each writer (two writers of the same file
+    never share one): a dot file, so no listing shows it. Returns (fd, name)."""
+    d = os.path.dirname(path)
+    os.makedirs(d, exist_ok=True)
+    return tempfile.mkstemp(prefix='.%s.' % os.path.basename(path)[:40], suffix=suffix, dir=d)
+
+
+def replace_retry(src, dst, tries=20):
+    """os.replace(). On Windows it fails while another thread has dst open (a reader, a
+    download streaming it): tried again for about a second."""
+    for i in range(tries):
+        try:
+            os.replace(src, dst)
+            return
+        except PermissionError:
+            if i == tries - 1:
+                raise
+            time.sleep(0.05)
+
+
+def zip_entry_count(path):
+    """The entry count in a ZIP's end record, read before zipfile parses the whole central
+    directory (a small file with millions of entries would take gigabytes); -1 when unreadable.
+    0xFFFF (ZIP64 with more entries) is above every limit here anyway."""
+    try:
+        with open(path, 'rb') as f:
+            f.seek(0, 2)
+            size = f.tell()
+            back = min(size, 65536 + 22)
+            f.seek(size - back)
+            tail = f.read(back)
+    except OSError:
+        return -1
+    at = tail.rfind(b'PK\x05\x06')
+    if at < 0 or len(tail) - at < 22:
+        return -1
+    return int.from_bytes(tail[at + 10:at + 12], 'little')
+
+
+def same_name(a, b):
+    """Theme names are folder names: on Windows "default" and "Default" are the same theme."""
+    return (a or '').lower() == (b or '').lower()
+
+
 def write_atomic(path, data):
-    """Written to <file>.tmp, synced, then renamed: a cut never leaves half a file."""
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + '.tmp'
+    """Written to a temp file, synced, then renamed: a cut never leaves half a file."""
     if isinstance(data, str):
         data = data.encode('utf-8', 'replace')
+    tmp = None
     try:
-        with open(tmp, 'wb') as f:
+        fd, tmp = temp_beside(path)
+        with os.fdopen(fd, 'wb') as f:
             f.write(data)
             f.flush()
             os.fsync(f.fileno())
-        os.replace(tmp, path)
+        replace_retry(tmp, path)
         return True
     except OSError:
-        try:
-            os.remove(tmp)
-        except OSError:
-            pass
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
         return False
 
 
@@ -955,7 +1001,7 @@ class Store:
                 os.rename(self.theme_path(name), self.theme_path(to))
             except OSError as e:
                 return 'cannot rename (%s)' % (e.strerror or e.errno)
-            if self.active == name:
+            if same_name(self.active, name):
                 self.set_active(to)
             self.make_dirs(to)
             info = self.info_of(to)
@@ -968,7 +1014,7 @@ class Store:
         with self.lock:
             if not self.exists(name):
                 return 'no theme ' + name
-            if name == self.active:
+            if same_name(name, self.active):
                 return 'the theme in use cannot be deleted: use another one first'
             shutil.rmtree(self.theme_path(name), ignore_errors=True)
             self.log.add('storage: theme %s deleted with its files' % name)
@@ -999,8 +1045,8 @@ class Store:
                 if '/' not in line:
                     continue
                 kind, _, file = line.partition('/')
-                if (kind in KINDS and file and len(file) < 200 and file[0] != '.' and '/' not in file
-                        and '\\' not in file and file not in ('.', '..')):
+                # upload_name_ok: no "D:x" (on Windows a path on another drive), no separators
+                if kind in KINDS and upload_name_ok(file):
                     try:
                         os.remove(os.path.join(self.theme_dir_of(name, kind), file))
                         removed += 1
@@ -1160,6 +1206,8 @@ class Store:
         zf = None
         try:
             if is_zip:
+                if zip_entry_count(path) > MAX_ENTRIES * 2:   # folders count too
+                    return 'too many files in this pack', ''
                 try:
                     zf = zipfile.ZipFile(path)
                     entries = [e for e in zf.infolist() if not e.filename.endswith('/')]
@@ -1292,7 +1340,8 @@ class Store:
                 zf.close()
 
     def _unpack(self, zf, e, dest, allowed, total):
-        tmp = dest + '.part'
+        fd, tmp = temp_beside(dest, '.part')
+        os.close(fd)
         head = b''
         size = 0
         checked = False
@@ -1318,7 +1367,7 @@ class Store:
             if not checked and not type_ok(allowed, sniff(head)):
                 why = 'not the kind of file its name says'
                 raise Refuse()
-            os.replace(tmp, dest)
+            replace_retry(tmp, dest)
             total[0] += size
             return True, ''
         except (Refuse, zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, zlib.error):
@@ -1482,7 +1531,7 @@ class Store:
                     os.rename(self.theme_path(name), self.theme_path(to))
             except OSError:
                 return 'write-failed'
-            if self.active == name:
+            if same_name(self.active, name):
                 self.set_active(to)
             self.make_dirs(to)
             info = self.info_of(to)
@@ -1504,7 +1553,7 @@ class Store:
                 except OSError:
                     pass
             self.thumb_del(name)
-            if name == self.active:
+            if same_name(name, self.active):
                 names = self.theme_names()
                 if names:
                     self.set_active('Default' if 'Default' in names else names[0])
@@ -2339,7 +2388,11 @@ class _Redirects(urllib.request.HTTPRedirectHandler):
             literal = False
         if u.scheme != 'https' or literal or host == 'localhost' or host.endswith('.localhost'):
             raise urllib.error.HTTPError(newurl, code, 'redirect not allowed', headers, fp)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        # urllib copies every header to the new address: the SteamGridDB key only goes to its own host
+        if new is not None and host != (urllib.parse.urlsplit(req.full_url).hostname or '').lower():
+            new.remove_header('Authorization')
+        return new
 
 
 _opener = urllib.request.build_opener(_Redirects)
@@ -2365,7 +2418,8 @@ class ApiMixin:
 
     # -- plumbing
     def _api_send(self, obj, status=200, extra=None):
-        data = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+        # 'replace': console text read with surrogateescape (not UTF-8) must not turn into a 400
+        data = json.dumps(obj, ensure_ascii=False, separators=(',', ':')).encode('utf-8', 'replace')
         self._begin(status, 'application/json; charset=utf-8', len(data),
                     dict({'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff'}, **(extra or {})))
         self.wfile.write(data)
@@ -2485,6 +2539,8 @@ class ApiMixin:
             st = os.fstat(f.fileno())
             size = st.st_size
             hdr = {'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff',
+                   # a theme file opened in its own tab is shown, never run (an SVG with a script)
+                   'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
                    'Last-Modified': time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(st.st_mtime))}
             hdr.update(extra or {})
             rng = parse_range(self.headers.get('Range'), size)
@@ -2740,8 +2796,8 @@ class ApiMixin:
 
     def _recv_checked(self, dest, want, allowed):
         """The body to dest while it arrives, checked against its type; '' or bad-type / incomplete / write-failed."""
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        tmp = dest + '.part'
+        fd, tmp = temp_beside(dest, '.part')
+        os.close(fd)
         got = 0
         head = b''
         try:
@@ -2767,7 +2823,7 @@ class ApiMixin:
             self._unlink(tmp)
             return 'bad-type'
         try:
-            os.replace(tmp, dest)
+            replace_retry(tmp, dest)
         except OSError:
             self._unlink(tmp)
             return 'write-failed'
@@ -2881,6 +2937,8 @@ class ApiMixin:
 
     def _restore_zip(self, path):
         store = self.store
+        if zip_entry_count(path) > 2200:   # 1100 files plus their folders
+            raise ApiError(400, 'bad-zip', 'too many files in this backup')
         try:
             zf = zipfile.ZipFile(path)
             entries = [e for e in zf.infolist() if not e.filename.endswith('/')]
@@ -3662,7 +3720,7 @@ class ApiMixin:
             if e.code in (401, 403):
                 raise ApiError(502, 'sgdb-key-rejected', 'SteamGridDB did not accept the API key')
             raise ApiError(502, 'upstream-error', 'SteamGridDB: HTTP %d' % e.code)
-        except (urllib.error.URLError, OSError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
             raise ApiError(502, 'upstream-unreachable', 'SteamGridDB: %s' % getattr(e, 'reason', e))
         if len(data) > limit:
             raise ApiError(502, 'upstream-error', 'SteamGridDB: the answer is too big')
@@ -3690,6 +3748,8 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         self._started = True
         self.send_response(code)
         self.send_header('Content-Type', ctype)
+        if not extra or 'X-Content-Type-Options' not in extra:
+            self.send_header('X-Content-Type-Options', 'nosniff')
         if length is not None:
             self.send_header('Content-Length', str(length))
         for k, v in (extra or {}).items():
@@ -3746,9 +3806,9 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             want -= len(chunk)
 
     def _recv_to(self, dest, want):
-        """The body to dest while it arrives (never whole in memory): written to dest.part, then renamed."""
-        os.makedirs(os.path.dirname(dest), exist_ok=True)
-        tmp = dest + '.part'
+        """The body to dest while it arrives (never whole in memory): written to a temp file, then renamed."""
+        fd, tmp = temp_beside(dest, '.part')
+        os.close(fd)
         got = 0
         ok = True
         try:
@@ -3767,7 +3827,7 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         ok = ok and got == want
         if ok:
             try:
-                os.replace(tmp, dest)
+                replace_retry(tmp, dest)
             except OSError:
                 ok = False
         if not ok:
@@ -3786,7 +3846,11 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             denied = ('bad Host header', 'bad-host')
         elif (method != 'GET' or api) and not self._origin_ok():
             denied = ('bad Origin', 'bad-origin')
-        elif api and self.headers.get('Sec-Fetch-Site') == 'cross-site':
+        elif self.headers.get('Sec-Fetch-Site') == 'cross-site' and not (
+                method == 'GET' and not api and self.headers.get('Sec-Fetch-Mode') == 'navigate'
+                and u.path in ('/', '/classic')):
+            # another site may link to the Studio, nothing more: no <script src=/theme.js>, no
+            # pack builds or downloads started from a foreign page
             denied = ('cross-site requests are not allowed', 'bad-origin')
         if denied:
             # a small body is read away first, so the 403 arrives instead of a reset connection (seen on Windows)
@@ -3834,7 +3898,9 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
     def _classic(self):
         try:
             with open(self.be.page, 'rb') as f:
-                return self._send(200, f.read(), 'text/html; charset=utf-8')
+                # no other site may frame the editor (its buttons send, delete, install)
+                return self._send(200, f.read(), 'text/html; charset=utf-8',
+                                  {'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'"})
         except OSError:
             return self._send(404, 'editor.html not found')
 
@@ -4030,7 +4096,7 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             resp = fetch(url, key)
         except urllib.error.HTTPError as e:
             return self._send(502, '%s: HTTP %d' % (who, e.code))
-        except (urllib.error.URLError, OSError, ValueError) as e:
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
             return self._send(502, '%s: %s' % (who, getattr(e, 'reason', e)))
         with resp:
             length = resp.headers.get('Content-Length')
@@ -4083,7 +4149,7 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
                     html = r.read(4 << 20).decode('utf-8', 'replace')
             except urllib.error.HTTPError as e:
                 return self._send(502, 'motionbgs: HTTP %d' % e.code)
-            except (urllib.error.URLError, OSError, ValueError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
                 return self._send(502, 'motionbgs: %s' % getattr(e, 'reason', e))
             at = final[len(MBG_SITE):] if final.startswith(MBG_SITE) else ask
             return self._send(200, at + '\n' + html)
@@ -4285,9 +4351,23 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             folder = store.theme_dir_of(theme, sub)
         else:
             folder = store.asset_dir(sub)
-        ok, got = self._recv_to(os.path.join(folder, name), want)
-        be.log.add('web: upload %s %s (%d of %d bytes) %s' % (sub, name, got, want, 'saved' if ok else 'FAILED'))
-        return self._send(200, 'saved') if ok else self._send(500, 'write error')
+        # only the kinds of file the PS5 shows, checked by their first bytes: an .svg or .html
+        # "wallpaper" would otherwise be served back from this origin as a live page
+        if sub in ('fonts', 'icons', 'wallpapers'):
+            allowed = allowed_types(sub, name)
+        else:
+            # picture content only; the name may be a picture or a video one (a console keeps such
+            # odd files and the Studio must list around them), never one served as a page
+            allowed = 'png jpg webp gif' if allowed_types('wallpapers', name) in (
+                'png jpg webp gif', 'mp4 webm') else ''
+        if not allowed:
+            self._drain(want)
+            return self._send(400, 'file type not allowed')
+        why = self._recv_checked(os.path.join(folder, name), want, allowed)
+        be.log.add('web: upload %s %s (%d bytes) %s' % (sub, name, want, why or 'saved'))
+        if why == 'bad-type':
+            return self._send(400, 'not the kind of file its name says')
+        return self._send(200, 'saved') if not why else self._send(500, 'write error')
 
     def _install(self, q, want):
         be, store = self.be, self.store

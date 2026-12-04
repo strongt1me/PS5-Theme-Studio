@@ -19,15 +19,27 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    ELF, /update answers "{}" so the editor offers nothing.
  4. main.cpp       install_staged() returns at once, so a staged ELF left on the console
                    by an upstream ZhiThemes can never replace this modified build.
+ 5. main.cpp       diagnostic build only (ZT_DIAG): two more payload lines after the injection
+                   (address read, welcome notification sent), each on the disk at once, to place a
+                   crash in the gap between "injection 1" and the module's first "[boot]" line.
+ 6. prx.cpp        ShellUI keeps its own authid while the module starts. The original switched
+                   the whole ShellUI process to the ptrace authid from "module main" until the
+                   hooks were in; when ShellUI was busy in that window (right after the Payload
+                   Manager's browser closed) its memory allocator failed ("[PMalloc Error]
+                   Failed to commit 80d40009") and ShellUI died with SIGILL in libScePsm (kernel
+                   log, PS5 12.00). The module handles now come from the kernel's module list
+                   (kernel_dynlib_handle), which needs no ptrace authid.
 """
 import os
 import sys
 
 
-def patch(path, old, new):
+def patch(path, old, new, done=None):
+    """old -> new, exactly once. `done`: text only the patched file has, for a patch whose new
+    text still contains the old one (then "old not in data" cannot tell that it is in)."""
     with open(path, "rb") as f:
         data = f.read()
-    if new in data and old not in data:
+    if (done is not None and done in data) or (done is None and new in data and old not in data):
         print("  already patched:", os.path.relpath(path))
         return
     n = data.count(old)
@@ -63,6 +75,53 @@ def main():
           b'std::string install_staged() {\n'
           b'  if (true) return std::string(); /* PS5 Theme Creator edition: self-update disabled */\n'
           b'  const std::string st = state();')
+
+    patch(main_cpp,
+          b'  const std::string ip = console_ip();\n  char extra[200] = "";',
+          b'  const std::string ip = console_ip();\n'
+          b'  if (ZT_DIAG) /* PS5 Theme Creator edition: crash placement */\n'
+          b'    logf("diag: after the injection: address %s", ip.empty() ? "-" : ip.c_str());\n'
+          b'  char extra[200] = "";')
+    patch(main_cpp,
+          b'         loading.c_str(), extra);\n  if (ZT_DIAG)\n    notify("ZhiThemes DIAGNOSTIC build',
+          b'         loading.c_str(), extra);\n'
+          b'  if (ZT_DIAG) /* PS5 Theme Creator edition: crash placement */\n'
+          b'    logf("diag: welcome notification sent");\n'
+          b'  if (ZT_DIAG)\n    notify("ZhiThemes DIAGNOSTIC build')
+
+    # 6. ShellUI keeps its own authid while the module starts (crash fix, see the docstring)
+    prx = os.path.join(src, "shellui", "src", "prx.cpp")
+    patch(prx,
+          b'// ---------------------------------------------------------------------------\n'
+          b'// Globals (referenced by other shellui translation units)',
+          b'/* PS5 Theme Creator edition: module handles through the kernel\'s module list\n'
+          b'   (kernel_dynlib_handle, no ptrace authid needed); the syscalls of\n'
+          b'   get_module_handle() only as a fallback. ShellUI keeps its own authid. */\n'
+          b'static int zt_module_handle(pid_t pid, const char *name) {\n'
+          b'  uint32_t h = 0;\n'
+          b'  if (kernel_dynlib_handle(pid, name, &h) == 0 && h)\n'
+          b'    return (int)h;\n'
+          b'  return get_module_handle(pid, name);\n'
+          b'}\n'
+          b'#define get_module_handle zt_module_handle\n'
+          b'\n'
+          b'// ---------------------------------------------------------------------------\n'
+          b'// Globals (referenced by other shellui translation units)',
+          done=b'static int zt_module_handle(')
+    patch(prx,
+          b'  AuthIdGuard auth(pid, set_ucred_to_ptrace());\n',
+          b'  /* PS5 Theme Creator edition: no ptrace authid for ShellUI. Under it ShellUI\'s\n'
+          b'     memory allocator failed ("PMalloc Error Failed to commit 80d40009") and\n'
+          b'     ShellUI died (SIGILL in libScePsm) when it was busy, e.g. right after the\n'
+          b'     Payload Manager closed (PS5 12.00). 0 = authid never changed. */\n'
+          b'  AuthIdGuard auth(pid, 0);\n'
+          b'  auth.release();\n')
+    patch(prx,
+          b'  set_proc_authid(pid, old_authid);\n  zt_log("zhithemes: module ready',
+          b'  if (old_authid) /* PS5 Theme Creator edition: 0 = authid never changed */\n'
+          b'    set_proc_authid(pid, old_authid);\n'
+          b'  zt_log("zhithemes: module ready',
+          done=b'if (old_authid) /* PS5 Theme Creator edition')
 
     upd = os.path.join(src, "shellui", "src", "zt_update.cpp")
     patch(upd,

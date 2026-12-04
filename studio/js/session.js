@@ -27,7 +27,7 @@ export class ThemeSession extends EventTarget {
     this.saveState = 'saved'; // saved | dirty | saving | error
     this.lastSaved = Date.now();
     this.dropped = 0;
-    this._save = debounce(() => this.flush(), 800);
+    this._save = debounce(() => this.flush().catch(() => { /* shown in the status bar; retried on the next flush */ }), 800);
     this._flushing = null;
   }
 
@@ -116,10 +116,11 @@ export class ThemeSession extends EventTarget {
     this._save();
   }
 
+  /** saves now; rejects when the save failed (a failed save is retried by the next flush) */
   async flush() {
     this._save.cancel();
-    if (this._flushing) { await this._flushing; if (this.saveState !== 'dirty') return; }
-    if (this.saveState !== 'dirty') return;
+    if (this._flushing) { try { await this._flushing; } catch { /* retried below */ } }
+    if (this.saveState !== 'dirty' && this.saveState !== 'error') return;
     this.saveState = 'saving';
     this.emit('save', this.saveState);
     const snapshot = JSON.stringify(this.settings);
@@ -131,7 +132,7 @@ export class ThemeSession extends EventTarget {
         this.emit('save', this.saveState);
         if (this.saveState === 'dirty') this._save();
       })
-      .catch(err => { this.saveState = 'error'; this.lastError = err; this.emit('save', this.saveState); })
+      .catch(err => { this.saveState = 'error'; this.lastError = err; this.emit('save', this.saveState); throw err; })
       .finally(() => { this._flushing = null; });
     return this._flushing;
   }

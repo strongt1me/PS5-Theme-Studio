@@ -41,8 +41,9 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
     busy = ''; render();
   }
 
-  async function grids(token = ++seq) {
-    if (!cur) return;
+  async function grids(token) {
+    if (!cur) return; /* a search still runs: it loads the grids itself */
+    if (token === undefined) token = ++seq;
     busy = 'grids'; error = ''; res = null; render();
     try {
       const r = await api.sgdbGrids(cur.id, FORMATS[fmt].fmt, page);

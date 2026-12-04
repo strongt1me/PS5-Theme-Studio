@@ -1,5 +1,7 @@
 // REST client for the local Studio server (/api/v1). Same-origin only.
 
+import { t } from './i18n.js';
+
 const BASE = '/api/v1';
 const enc = encodeURIComponent;
 
@@ -20,7 +22,7 @@ async function req(method, path, { json, body, headers, signal } = {}) {
   if (json !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(json); }
   let res;
   try { res = await fetch(BASE + path, { method, headers: h, body: payload, signal }); }
-  catch (e) { throw new ApiError('Server not reachable', 0, 'offline'); }
+  catch (e) { throw new ApiError(t('error.offline'), 0, 'offline'); }
   return parse(res);
 }
 
@@ -34,8 +36,8 @@ function upload(path, file, onProgress, signal) {
     x.responseType = 'json';
     x.upload.onprogress = e => { if (e.lengthComputable && onProgress) onProgress(e.loaded / e.total, e.loaded, e.total); };
     x.onload = () => (x.status >= 200 && x.status < 300 ? resolve(x.response) : reject(new ApiError((x.response && x.response.error) || `HTTP ${x.status}`, x.status, x.response && x.response.code)));
-    x.onerror = () => reject(new ApiError('Server not reachable', 0, 'offline'));
-    x.onabort = () => reject(new ApiError('Cancelled', 0, 'aborted'));
+    x.onerror = () => reject(new ApiError(t('error.offline'), 0, 'offline'));
+    x.onabort = () => reject(new ApiError(t('error.cancelled'), 0, 'aborted'));
     if (signal) signal.addEventListener('abort', () => x.abort());
     x.send(file);
   });
@@ -54,7 +56,7 @@ export const api = {
   packUrl: n => `${BASE}/themes/${enc(n)}/pack`,
   async packBlob(n) {
     const r = await fetch(`${BASE}/themes/${enc(n)}/pack`);
-    if (!r.ok) throw new ApiError('Export failed', r.status);
+    if (!r.ok) throw new ApiError(t('error.exportFail'), r.status);
     return r.blob();
   },
   importPack: (blob, replace) => req('POST', `/import${replace ? `?replace=${enc(replace)}` : ''}`, { body: blob, headers: { 'Content-Type': 'application/octet-stream' } }),

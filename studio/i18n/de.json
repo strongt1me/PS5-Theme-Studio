@@ -22,6 +22,9 @@
   "cmd.preset": "Vorlage anwenden",
 
   "error.title": "Etwas ist schiefgelaufen",
+  "error.offline": "Der Studio-Server ist nicht erreichbar.",
+  "error.cancelled": "Abgebrochen",
+  "error.exportFail": "Export fehlgeschlagen",
   "drop.title": "Zum Importieren ablegen",
   "drop.sub": ".ztheme-Dateien landen in deiner Bibliothek",
 

@@ -47,22 +47,39 @@ export async function loadPs5Config() {
   emit('ps5', app.ps5);
 }
 
-let busy = false;
+/* one check at a time; a caller that comes while one runs waits for it, and
+   checks again when the address changed in the meantime (that result is
+   about the old address and is dropped) */
+let inflight = null;
+const cfgKey = () => JSON.stringify(app.ps5.cfg || {});
 export async function refreshPs5() {
-  if (busy) return app.ps5;
+  if (inflight) {
+    const was = inflight;
+    await was.p;
+    if (was.key === cfgKey()) return app.ps5;
+    if (inflight && inflight !== was) return inflight.p;
+  }
   if (!app.ps5.cfg || !app.ps5.cfg.host) { app.ps5.status = 'unset'; emit('ps5', app.ps5); return app.ps5; }
-  busy = true;
+  const key = cfgKey();
   app.ps5.status = 'checking';
   emit('ps5', app.ps5);
-  try {
-    const r = await api.ps5Test();
-    app.ps5.status = r && r.ok ? 'online' : 'offline';
-    app.ps5.info = r;
-  } catch { app.ps5.status = 'offline'; app.ps5.info = null; }
-  app.ps5.checkedAt = Date.now();
-  busy = false;
-  emit('ps5', app.ps5);
-  return app.ps5;
+  const p = (async () => {
+    let status, info;
+    try {
+      const r = await api.ps5Test();
+      status = r && r.ok ? 'online' : 'offline';
+      info = r;
+    } catch { status = 'offline'; info = null; }
+    if (key !== cfgKey()) return app.ps5; /* about an address that is no longer set */
+    app.ps5.status = status;
+    app.ps5.info = info;
+    app.ps5.checkedAt = Date.now();
+    emit('ps5', app.ps5);
+    return app.ps5;
+  })();
+  const mine = { key, p };
+  inflight = mine;
+  try { return await p; } finally { if (inflight === mine) inflight = null; }
 }
 
 export function startPs5Watch() {

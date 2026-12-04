@@ -60,6 +60,8 @@ Das Studio ruft nur die eigenen HTTP-Schnittstellen von Home Hider und LiveShell
 
 Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet. Das gilt auch für das Senden von Themes, die Cover-Ansicht und die Startbildschirm-Seite: sie wurden nur gegen Test-Nachbauten von Konsole, Home Hider (2.1) und LiveShell auf dem PC geprüft. Für Tests ohne Konsole: `tests/homehider_standin.py --hh-port 8090 --live-port 9050`.
 
+Die Payload lässt sich vom PC (elfldr, Port 9021) oder über einen Payload Manager im Browser starten. War der Browser offen, brachte das Original-Modul auf PS5 12.00 die ShellUI direkt nach dem Schließen des Managers zum Absturz. Diese Ausgabe behebt das (siehe [MODIFICATIONS.md](MODIFICATIONS.md)). Gebaut wird sie mit `build/build_elf.ps1` (`-Clean`, `-Diag`, `-Baseline`). Die Voraussetzungen stehen in der [englischen Anleitung](README.md#for-developers).
+
 ## Credits und Lizenz
 
 - **ZhiThemes** von Zhi, Engine, Payload und `.ztheme`-Format: <https://github.com/itsRealZhi/ZhiThemes> (GPL-3.0 mit Namensnennungs-Klausel, siehe [NOTICE](NOTICE)).

@@ -76,7 +76,7 @@ function renderHeader() {
   }
   const search =h('button', { class: 'btn subtle sm', type: 'button', onClick: () => palette(), 'data-tip': t('palette.title') }, icon('search'), h('span', { class: 'kbd' }, 'Ctrl K'));
   parts.push(search);
-  const langBtn = h('button', { class: 'btn subtle sm', type: 'button', 'aria-label': t('settings.language'), onClick: () => menu(langBtn, LANGS.map(l => ({ label: l.native, check: lang() === l.code, onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); } })), { align: 'end' }) }, icon('globe'), lang().toUpperCase());
+  const langBtn = h('button', { class: 'btn subtle sm', type: 'button', 'aria-label': t('settings.language'), onClick: () => menu(langBtn, LANGS.map(l => ({ label: l.native, check: lang() === l.code, onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); } })), { align: 'end' }) }, icon('globe'), h('span', { class: 'hdr-lang-code' }, lang().toUpperCase()));
   parts.push(langBtn);
   parts.push(btn('', { icon: 'settings', iconOnly: true, kind: 'subtle', size: 'sm', title: t('settings.title'), onClick: () => openSettings() }));
   if (editing) {
@@ -102,7 +102,12 @@ async function renderRoute() {
   status.hidden = route.name !== 'edit';
   document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' || route.name === 'home' ? `${t(`${route.name}.title`)} · ${app.brand.product}` : app.brand.product;
   try {
-    if (route.name === 'edit') cleanup = await renderEditor(view, status, route.theme);
+    if (route.name === 'edit') {
+      const done = await renderEditor(view, status, route.theme, () => token !== renderToken);
+      /* another route took over while the editor loaded: undo this one */
+      if (token !== renderToken) { try { await done(); } catch (e) { console.error(e); } return; }
+      cleanup = done;
+    }
     else if (route.name === 'welcome') cleanup = renderWelcome(view);
     else if (route.name === 'covers') { view.classList.add('scroll'); cleanup = renderCovers(view); }
     else if (route.name === 'home') { view.classList.add('scroll'); cleanup = renderHome(view, route.tab); }
@@ -144,7 +149,7 @@ function palette() { openPalette({ getCommands: commands, settingJump: app.edito
 document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); if (!document.querySelector('.palette')) palette(); }
-  else if (mod && e.key === ',') { e.preventDefault(); openSettings(); }
+  else if (mod && e.key === ',') { e.preventDefault(); if (!document.querySelector('.scrim')) openSettings(); }
 });
 
 // ------------------------------------------------------------------ drag & drop import
@@ -178,7 +183,9 @@ async function start() {
     await Promise.all([loadThemes().catch(() => {}), loadPs5Config()]);
   } catch (e) {
     console.error(e);
-    mount(root, h('div', { class: 'empty', style: { gridRow: '1 / -1', alignSelf: 'center' } }, h('div', { class: 'art' }, icon('warn')), h('h3', null, 'Server not reachable'), h('p', null, 'Start the Studio with Start-Studio.bat and reload this page.')));
+    mount(root, h('div', { class: 'empty', style: { gridRow: '1 / -1', alignSelf: 'center' } }, h('div', { class: 'art' }, icon('warn')), ...(/^de\b/i.test(navigator.language || '') /* the language files need the server too */
+      ? [h('h3', null, 'Server nicht erreichbar'), h('p', null, 'Starte das Studio mit Start-Studio.bat und lade diese Seite neu.')]
+      : [h('h3', null, 'Server not reachable'), h('p', null, 'Start the Studio with Start-Studio.bat and reload this page.')])));
     return;
   }
   on('ps5', renderHeader);

@@ -8,6 +8,11 @@ ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-
 Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
 pages, the payload start notification, the log headers and the documentation.
 
+Modified by strongt1me, December 2026 (last change: 2026-12-04). The exact changes to the ZhiThemes sources are
+the patches in `build/apply_creator_patches.py`, applied to the unchanged ZhiThemes 0.1.1-alpha source. Every
+published ELF is built from that source plus this repository; both are available, so the complete corresponding
+source of the binary is.
+
 ## What was added or changed
 
 **PS5 Theme Studio** (`studio/`, new, by strongt1me)
@@ -44,5 +49,12 @@ pages, the payload start notification, the log headers and the documentation.
 - Embeds the multilingual classic editor and the engine above.
 - Version `0.1.1-alpha+creator`; the start notification, log headers and editor say "modified: PS5 Theme Creator edition".
 - The payload's self-update is switched off, so an upstream ELF cannot replace this build.
+- Crash fix for loading through a browser-based Payload Manager: the original ShellUI module switched the whole ShellUI
+  process to the ptrace authid while it started. When ShellUI was busy in that moment (right after the Payload Manager's
+  browser closed), its memory allocator failed (`[PMalloc Error] Failed to commit 80d40009` in the kernel log) and
+  ShellUI died with SIGILL in `libScePsm` (seen on PS5 12.00). ShellUI now keeps its own authid; the module looks up
+  system modules through the kernel's module list (`kernel_dynlib_handle`) instead. Tested on 12.00 via pldmgr.
+- `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
+  extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
 
 Not changed: the `.ztheme` format and the payload sources otherwise.

@@ -44,7 +44,7 @@ function chrome(spec, f, ctx, keys, body, { inline = false } = {}) {
   const info = hint ? h('span', { class: 'info', tabindex: 0, 'data-tip': hint, 'aria-label': hint }, icon('info', 16)) : null;
   const dot = h('span', { class: 'chg', hidden: true, 'aria-hidden': 'true' });
   const badge = spec.badge ? h('span', { class: 'badge warn', 'data-tip': t(`badge.${spec.badge}.tip`) }, t(`badge.${spec.badge}`)) : null;
-  const rst = h('button', { class: 'rst', type: 'button', 'data-tip': t('common.reset'), 'aria-label': t('common.reset'), onClick: () => ctx.session.reset(keys, 'reset') }, icon('reset'));
+  const rst = h('button', { class: 'rst', type: 'button', 'data-tip': t('common.reset'), 'aria-label': t('common.reset'), onClick: () => ctx.session.reset(keys, `${t('common.reset')}: ${label}`) }, icon('reset'));
   const top = h('div', { class: 'ctl-top' }, lab, info, badge, dot, rst);
   const note = spec.noteKey ? h('div', { class: 'ctl-note' }, t(spec.noteKey)) : null;
   const el = h('div', { class: cx('ctl', inline && 'inline'), dataset: { key: keys[0] } }, top, body, note);
@@ -73,8 +73,7 @@ function evalSimple(req, session) {
 function slider(spec, f, ctx) {
   const k = f.key, s = ctx.session;
   const fac = displayFactor(f);
-  const id = uid('rng');
-  const range = h('input', { type: 'range', id, step: (f.step || 1) });
+  const range = h('input', { type: 'range', step: (f.step || 1) });
   const fill = h('div', { class: 'fill' });
   const mark = h('div', { class: 'stock', hidden: true });
   const num = h('input', { class: 'input sm num', type: 'number', 'aria-label': fieldText(f).label, step: (f.step || 1) * fac });
@@ -84,6 +83,7 @@ function slider(spec, f, ctx) {
   const rail = h('div', { class: 'slider' }, h('div', { class: 'rail' }), fill, mark, range);
   const row = h('div', { class: 'ctl-row' }, rail, num, unitEl);
   const c = chrome(spec, f, ctx, [k], h('div', null, row, sub));
+  range.id = c.id; /* the field's label names the slider */
   const mx = () => (spec.max != null ? spec.max : dynMax(f, s));
   const mn = () => (spec.min != null ? spec.min : f.min);
 
@@ -216,6 +216,7 @@ function colorGroup(spec, ctx) {
   function refresh() {
     const col = groupColor(g, s.settings);
     sw.style.background = col; hex.textContent = col.toUpperCase();
+    btn.setAttribute('aria-label', `${fakeSpec.label || fieldText(f0).label}: ${col.toUpperCase()}`);
     quick.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === col));
     switchWrap.refresh();
     alphaSpec && alphaSpec.refresh();
@@ -278,6 +279,11 @@ function fileField(spec, f, ctx) {
     name.textContent = v || t('asset.none');
     const a = s.assets.find(x => x.kind === kind && x.file === v);
     meta.textContent = a ? formatBytes(a.size) : (v ? '' : (f.accept || []).join('  ').toUpperCase().replace(/\./g, ''));
+    /* rebuilt only when the file changes: refresh runs on every edit, and a new
+       <video> each time made the thumbnail flicker and reload while dragging */
+    const sig = `${v}|${s.assetVersion}`;
+    if (pic.dataset.sig === sig) { c.state(); return; }
+    pic.dataset.sig = sig;
     pic.replaceChildren();
     pic.style.backgroundImage = '';
     if (v && /\.(png|jpe?g|webp|gif)$/i.test(v)) pic.style.backgroundImage = `url("${s.assetUrl(kind, v)}")`;

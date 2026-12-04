@@ -2,8 +2,9 @@
 setlocal
 cd /d "%~dp0"
 set "PY="
-where py >nul 2>nul && set "PY=py -3"
-if not defined PY where python >nul 2>nul && set "PY=python"
+rem a real Python 3: "where python" also finds the Microsoft Store placeholder
+py -3 -c "import sys" >nul 2>nul && set "PY=py -3"
+if not defined PY python -c "import sys; sys.exit(sys.version_info[0] != 3)" >nul 2>nul && set "PY=python"
 if not defined PY (
   echo Python 3 was not found. Please install it from https://www.python.org
   pause
@@ -17,10 +18,12 @@ for %%B in ("%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" "%Progra
 )
 
 echo PS5 Theme Studio is running on %URL%  (close this window to stop it)
-if defined APPWIN (
-  start "" cmd /c "timeout /t 2 /nobreak >nul & start "" "%APPWIN%" --app=%URL% --window-size=1440,900"
-) else (
-  start "" cmd /c "timeout /t 2 /nobreak >nul & start %URL%"
-)
+rem the browser path can contain ")" (Program Files (x86)): it must not be inside an if ( ) block
+if not defined APPWIN goto :plain
+start "" cmd /c "timeout /t 2 /nobreak >nul & start "" "%APPWIN%" --app=%URL% --window-size=1440,900"
+goto :server
+:plain
+start "" cmd /c "timeout /t 2 /nobreak >nul & start %URL%"
+:server
 %PY% -I app\server.py --port 4444
 pause

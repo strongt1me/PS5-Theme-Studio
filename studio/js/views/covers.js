@@ -341,6 +341,7 @@ export function renderCovers(root) {
     const g = selGame();
     if (!g) return;
     for (const f of files) {
+      if (!alive) break; /* left the view: no crop dialogs over another page */
       if (!IMAGE_FILE.test(f.name) && !/^image\//.test(f.type)) { toast(t('covers.notImage', { name: f.name }), { kind: 'warn' }); continue; }
       if (f.size > MAX_FILE) { toast(t('covers.tooBig', { name: f.name }), { kind: 'warn' }); continue; }
       await addBlob(f, k, g);
@@ -424,11 +425,13 @@ export function renderCovers(root) {
     const patch = M.changedSettings(S.base, S.staged);
     if (!Object.keys(patch).length || S.applying) return;
     S.applying = true; drawBar();
+    const sent = { ...S.staged };
     try {
       const r = await api.saveCoverSettings(patch);
       if (r && r.ok === false) throw failFrom(r);
-      S.base = normSettings(r && r.settings ? r.settings : { ...S.staged });
-      S.staged = { ...S.base };
+      S.base = normSettings(r && r.settings ? r.settings : sent);
+      /* picks made while the request ran stay staged on top of the new state */
+      S.staged = { ...S.base, ...M.changedSettings(sent, S.staged) };
       toast(r && r.reloaded === false ? t('covers.applied.noReload') : t('covers.applied'), { kind: 'ok' });
     } catch (e) { toast(t('covers.apply.fail', { message: describe(e) }), { kind: 'err' }); }
     S.applying = false;

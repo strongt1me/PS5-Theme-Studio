@@ -4,8 +4,9 @@ data/
 # build output (binaries are attached to releases, not committed)
 release/
 build/*.log
-build/work/
 build/local.env
+# the ZhiThemes sources the build needs (see README): not committed, they come from the original project
+upstream/
 
 # generated / temporary
 __pycache__/

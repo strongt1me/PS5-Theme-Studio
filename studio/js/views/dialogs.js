@@ -83,7 +83,10 @@ export function ps5Editor({ onChange } = {}) {
 
 // ---------------------------------------------------------------- send to PS5
 export async function openSend(name, session) {
-  if (session) await session.flush();
+  if (session) {
+    /* never send an older copy than the one on screen */
+    try { await session.flush(); } catch { toast(t('status.error'), { kind: 'err' }); return; }
+  }
   const health = session ? checkTheme(session, {}) : [];
   const body = h('div', { class: 'col', style: { gap: '16px' } });
   let phase = 'ready'; // ready | sending | done | error
@@ -215,16 +218,19 @@ export function openNewTheme({ presetId = '' } = {}) {
     title: t('new.title'), icon: 'plus', body, size: 'wide',
     actions: [{ label: t('common.cancel'), kind: 'ghost', value: null }, { label: t('new.create'), kind: 'primary', close: false, onClick: () => submit() }],
   });
+  let creating = false; /* Enter twice must not send two requests */
   async function submit() {
+    if (creating) return false;
     const name = slugName(input.value);
     if (!name) { err.textContent = t('new.invalid'); err.hidden = false; input.focus(); return false; }
+    creating = true;
     try {
       const made = await api.createTheme({ name, author: app.prefs.author ?? app.brand.author, settings: {} });
       await loadThemes();
       app.pendingPreset = chosen || '';
       dlg.close({ name: made.name || name });
       go(`/edit/${encodeURIComponent(made.name || name)}`);
-    } catch (e) { err.textContent = e.code === 'exists' || e.status === 409 ? t('new.exists') : e.message; err.hidden = false; return false; }
+    } catch (e) { err.textContent = e.code === 'exists' || e.status === 409 ? t('new.exists') : e.message; err.hidden = false; return false; } finally { creating = false; }
     return true;
   }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });

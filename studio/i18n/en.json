@@ -22,6 +22,9 @@
   "cmd.preset": "Apply preset",
 
   "error.title": "Something went wrong",
+  "error.offline": "The Studio server is not reachable.",
+  "error.cancelled": "Cancelled",
+  "error.exportFail": "Export failed",
   "drop.title": "Drop to import",
   "drop.sub": ".ztheme files are added to your library",
 

@@ -62,11 +62,13 @@ export function openPalette({ getCommands, settingJump }) {
     else if (e.key === 'Enter' && items[active]) { e.preventDefault(); run(items[active]); }
   });
 
-  const box = h('div', { class: 'palette', style: { position: 'relative' } }, icon('search', 20), input, list,
+  const box = h('div', { class: 'palette', role: 'dialog', 'aria-modal': 'true', 'aria-label': t('palette.title'), style: { position: 'relative' } }, icon('search', 20), input, list,
     h('div', { class: 'palette-foot' }, h('span', null, h('span', { class: 'kbd' }, '↑↓'), ' ', t('palette.nav')), h('span', null, h('span', { class: 'kbd' }, '↵'), ' ', t('palette.run')), h('span', null, h('span', { class: 'kbd' }, 'Esc'), ' ', t('common.close'))));
   box.firstElementChild.classList.add('pi');
   const dlg = openDialog({ body: box, dismissible: true });
   dlg.el.replaceWith(box);
+  /* the dialog's own Tab trap looks at the element just replaced: keep focus in the search field */
+  box.addEventListener('keydown', e => { if (e.key === 'Tab') { e.preventDefault(); input.focus(); } });
   box.parentElement.style.alignItems = 'start';
   draw();
   setTimeout(() => input.focus(), 30);

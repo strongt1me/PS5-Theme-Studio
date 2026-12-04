@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 # Builds ZhiThemes.elf (PS5 Theme Creator edition) inside WSL with the PS5 payload SDK v0.50.
 #
-#   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--jobs N]
+#   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--diag] [--jobs N]
 #
+#   --diag      ZhiThemes' diagnostic build (CMake ZT_DIAG=ON): every start-up step of the module and the
+#               payload is written to the log at once, processes and ShellUI threads are logged around the
+#               injection; output defaults to release/ZhiThemes-Creator-diag.elf (own build folder)
 #   --editor    the editor page that gets embedded (default: ../app/editor.html)
 #   --themejs   the theme script that gets embedded (default: ../app/theme.js)
 #   --out       where the ELF is written (default: ../release/ZhiThemes-Creator.elf)
@@ -25,6 +28,7 @@ LLVM_MODE="${ZT_LLVM:-18}"
 JOBS=4
 CLEAN=0
 BASELINE=0
+DIAG=0
 EDITOR_HTML="${PROJ}/app/editor.html"
 THEME_JS="${PROJ}/app/theme.js"
 OUT=""
@@ -39,18 +43,24 @@ while [[ $# -gt 0 ]]; do
     --out)      OUT="$2"; shift 2 ;;
     --clean)    CLEAN=1; shift ;;
     --baseline) BASELINE=1; shift ;;
+    --diag)     DIAG=1; shift ;;
     --jobs)     JOBS="$2"; shift 2 ;;
-    -h|--help)  sed -n '2,15p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help)  sed -n '2,17p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
+[[ "${BASELINE}" -eq 1 && "${DIAG}" -eq 1 ]] && die "--baseline and --diag cannot be combined"
 
 if [[ "${BASELINE}" -eq 1 ]]; then
   FLAVOR=baseline
   OUT="${OUT:-${PROJ}/release/baseline-ZhiThemes.elf}"
 else
   FLAVOR=creator
-  OUT="${OUT:-${PROJ}/release/ZhiThemes-Creator.elf}"
+  if [[ "${DIAG}" -eq 1 ]]; then
+    OUT="${OUT:-${PROJ}/release/ZhiThemes-Creator-diag.elf}"
+  else
+    OUT="${OUT:-${PROJ}/release/ZhiThemes-Creator.elf}"
+  fi
   [[ -f "${EDITOR_HTML}" ]] || die "editor page not found: ${EDITOR_HTML}"
   [[ -f "${THEME_JS}" ]]    || die "theme script not found: ${THEME_JS}"
 fi
@@ -102,7 +112,7 @@ export PATH="${PS5_PAYLOAD_SDK}/bin:${PATH}"
 TREE="${WORK}/src-${FLAVOR}"
 log "Sync upstream -> ${TREE}"
 mkdir -p "${TREE}"
-rsync -a --delete --exclude 'src/build/' "${UPSTREAM}/" "${TREE}/"
+rsync -a --delete --exclude 'src/build/' --exclude 'src/build-diag/' "${UPSTREAM}/" "${TREE}/"
 find "${TREE}" \( -name '*.sh' -o -name '*.py' \) -type f -print0 | xargs -0 -r dos2unix -q
 chmod +x "${TREE}/src/scripts/"*.sh 2>/dev/null || true
 
@@ -130,20 +140,28 @@ python3 "${THEME}/gen_particles_header.py" "${THEME}/particles" "${SRC}/source/s
 # stub file satisfies the cache variable and nothing is downloaded.
 mkdir -p "${WORK}/stubs"
 [[ -f "${WORK}/stubs/kstuff.elf" ]] || printf 'OnionHEN-STUB:kstuff.elf\0' > "${WORK}/stubs/kstuff.elf"
-BUILD="${SRC}/build"
+if [[ "${DIAG}" -eq 1 ]]; then BUILD="${SRC}/build-diag"; DIAG_FLAG=ON; else BUILD="${SRC}/build"; DIAG_FLAG=OFF; fi
 [[ "${CLEAN}" -eq 1 ]] && rm -rf "${BUILD}"
+# CMake keeps the compiler and SDK of its first run: another SDK or LLVM setting needs a fresh folder
+CFG_STAMP="sdk=${PS5_PAYLOAD_SDK} llvm=${LLVM_MODE}"
+if [[ -f "${BUILD}/.creator-config" && "$(cat "${BUILD}/.creator-config")" != "${CFG_STAMP}" ]]; then
+  log "SDK or LLVM setting changed: starting from an empty build folder"
+  rm -rf "${BUILD}"
+fi
 if [[ ! -f "${BUILD}/build.ninja" ]]; then
-  log "Configure (Release)"
+  log "Configure (Release, ZT_DIAG=${DIAG_FLAG})"
   mkdir -p "${BUILD}"
   prospero-cmake -S "${SRC}/source" -B "${BUILD}" -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
+    -DZT_DIAG="${DIAG_FLAG}" \
     -DONIONHEN_KSTUFF_ELF="${WORK}/stubs/kstuff.elf" \
     -DPS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK}"
 fi
+printf '%s' "${CFG_STAMP}" > "${BUILD}/.creator-config"
 log "Build target zhithemes (-j${JOBS})"
 cmake --build "${BUILD}" -j"${JOBS}" --target zhithemes
 
-ELF="${BUILD}/bin/ZhiThemes.elf"
+if [[ "${DIAG}" -eq 1 ]]; then ELF="${BUILD}/bin/ZhiThemes-diag.elf"; else ELF="${BUILD}/bin/ZhiThemes.elf"; fi
 [[ -f "${ELF}" ]] || die "build finished but ${ELF} is missing"
 mkdir -p "$(dirname "${OUT}")"
 cp -f "${ELF}" "${OUT}"

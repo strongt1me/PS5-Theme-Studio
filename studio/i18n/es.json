@@ -22,6 +22,9 @@
   "cmd.preset": "Aplicar plantilla",
 
   "error.title": "Algo ha salido mal",
+  "error.offline": "No se puede acceder al servidor del Studio.",
+  "error.cancelled": "Cancelado",
+  "error.exportFail": "La exportación ha fallado",
   "drop.title": "Suelta para importar",
   "drop.sub": "Los archivos .ztheme se añaden a tu biblioteca",
 

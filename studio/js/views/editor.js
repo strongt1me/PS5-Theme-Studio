@@ -23,9 +23,10 @@ const SCENES = ['home', 'hub', 'settings', 'trophies'];
 const TARGETS = ['background', 'particles', 'tabs', 'icons', 'clock', 'tiles', 'focus', 'title', 'buttons', 'trophies', 'userinfo', 'footer'];
 let lastCat = 'tiles';
 
-export async function renderEditor(view, status, name) {
+export async function renderEditor(view, status, name, stale = () => false) {
   let theme;
-  try { theme = await api.theme(name); } catch (e) { toast(t('editor.loadFail', { name }), { kind: 'err' }); go('/'); return () => {}; }
+  try { theme = await api.theme(name); } catch (e) { if (stale()) return () => {}; toast(t('editor.loadFail', { name }), { kind: 'err' }); go('/'); return () => {}; }
+  if (stale()) return () => {}; /* the user went elsewhere while the theme loaded */
   const session = new ThemeSession(theme);
   app.session = session;
   emit('session', session);
@@ -222,11 +223,11 @@ export async function renderEditor(view, status, name) {
       const id = `adv:${sec.id}`;
       const body = h('div', { class: 'body' });
       const el = h('div', { class: 'grp', dataset: { id, open: String(openGroups.has(id)) } },
-        h('header', { tabindex: 0, role: 'button', onClick: () => tgl(), onKeydown: e => { if (e.key === 'Enter') tgl(); } }, h('h3', null, sectionTitle(sec)), h('span', { class: 'cnt' }, session.changedCount(fields.map(f => f.key)) ? t('panel.changed', { n: session.changedCount(fields.map(f => f.key)) }) : ''), h('span', { class: 'dim', style: { fontSize: 'var(--fs-xs)' } }, String(fields.length)), icon('chevR', 16)), body);
+        h('header', { tabindex: 0, role: 'button', 'aria-expanded': String(openGroups.has(id)), onClick: () => tgl(), onKeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tgl(); } } }, h('h3', null, sectionTitle(sec)), h('span', { class: 'cnt' }, session.changedCount(fields.map(f => f.key)) ? t('panel.changed', { n: session.changedCount(fields.map(f => f.key)) }) : ''), h('span', { class: 'dim', style: { fontSize: 'var(--fs-xs)' } }, String(fields.length)), icon('chevR', 16)), body);
       el.querySelector('header svg').classList.add('chev');
       let built = false;
       const build = () => { if (built) return; built = true; for (const f of fields) { const c = ctlFromSpec({ key: f.key }); if (c) body.append(c.el); } };
-      const tgl = () => { const open = el.dataset.open !== 'true'; el.dataset.open = String(open); if (open) { openGroups.add(id); build(); } else openGroups.delete(id); persistOpen(); };
+      const tgl = () => { const open = el.dataset.open !== 'true'; el.dataset.open = String(open); el.querySelector('header').setAttribute('aria-expanded', String(open)); if (open) { openGroups.add(id); build(); } else openGroups.delete(id); persistOpen(); };
       if (openGroups.has(id)) build();
       panelBody.append(el);
     }
@@ -315,10 +316,10 @@ export async function renderEditor(view, status, name) {
   // ------------------------------------------------------------------ status bar
   const saveDot = h('span', { class: 'dot ok' });
   const saveTxt = h('span', null);
-  const saveBtn = h('button', { class: 'st', type: 'button', onClick: () => session.flush() }, saveDot, saveTxt);
+  const saveBtn = h('button', { class: 'st', type: 'button', onClick: () => session.flush().catch(() => toast(t('status.error'), { kind: 'err' })) }, saveDot, saveTxt);
   const undoBtn = h('button', { class: 'st', type: 'button', 'data-tip': t('common.undo'), 'data-kbd': 'Ctrl Z', 'aria-label': t('common.undo'), onClick: () => doUndo() }, icon('undo'));
   const redoBtn = h('button', { class: 'st', type: 'button', 'data-tip': t('common.redo'), 'data-kbd': 'Ctrl Y', 'aria-label': t('common.redo'), onClick: () => doRedo() }, icon('redo'));
-  const histBtn = h('button', { class: 'st', type: 'button', onClick: () => openHistory(histBtn, session) }, icon('history'), h('span', { class: 'hist-n' }));
+  const histBtn = h('button', { class: 'st', type: 'button', 'aria-label': t('history.title'), 'data-tip': t('history.title'), onClick: () => openHistory(histBtn, session) }, icon('history'), h('span', { class: 'hist-n' }));
   const healthDot = h('span', { class: 'dot ok' });
   const healthTxt = h('span', null);
   const healthBtn = h('button', { class: 'st', type: 'button', onClick: () => openHealth(session, { wallLuminance: wallLum }, () => refreshAll()) }, icon('shield'), healthTxt);
@@ -362,10 +363,14 @@ export async function renderEditor(view, status, name) {
 
   const typing = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
   const onKey = e => {
+    if (document.querySelector('.scrim')) { /* a dialog is open: its own keys only */
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
+      return;
+    }
     const mod = e.ctrlKey || e.metaKey;
     if (mod && !e.shiftKey && e.key.toLowerCase() === 'z' && !typing(e.target)) { e.preventDefault(); doUndo(); }
     else if (mod && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z')) && !typing(e.target)) { e.preventDefault(); doRedo(); }
-    else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); session.flush().then(() => toast(t('status.saved'), { kind: 'ok', timeout: 1500 })); }
+    else if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); session.flush().then(() => toast(t('status.saved'), { kind: 'ok', timeout: 1500 }), () => toast(t('status.error'), { kind: 'err' })); }
     else if (mod && e.key.toLowerCase() === 'e') { e.preventDefault(); exportCurrent(); }
     else if (mod && e.key === 'Enter') { e.preventDefault(); openSend(session.name, session); }
     else if (!mod && !typing(e.target) && e.key.toLowerCase() === 'v' && !e.repeat && !document.querySelector('.scrim')) setCompare(true);
@@ -373,7 +378,7 @@ export async function renderEditor(view, status, name) {
   const onKeyUp = e => { if (e.key.toLowerCase() === 'v' && state.compare && !typing(e.target)) setCompare(false); };
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKeyUp);
-  const onUnload = e => { if (session.saveState === 'dirty' || session.saveState === 'saving') { session.flush(); e.preventDefault(); e.returnValue = ''; } };
+  const onUnload = e => { if (session.saveState !== 'saved') { session.flush().catch(() => {}); e.preventDefault(); e.returnValue = ''; } };
   window.addEventListener('beforeunload', onUnload);
 
   async function exportCurrent() {
@@ -390,7 +395,7 @@ export async function renderEditor(view, status, name) {
   refreshWallpaperInfo();
   if (app.pendingPreset) { const p = PRESETS.find(x => x.id === app.pendingPreset); app.pendingPreset = ''; if (p) doPreset(p); }
 
-  return () => {
+  return async () => {
     session.removeEventListener('change', onChange);
     session.removeEventListener('save', renderStatus);
     session.removeEventListener('history', renderStatus);
@@ -399,9 +404,12 @@ export async function renderEditor(view, status, name) {
     document.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('beforeunload', onUnload);
     if (pv) pv.destroy();
-    session.flush().then(() => storeThumb(session.name, session.settings)).catch(() => {});
-    app.editor = null; app.session = null;
-    emit('session', null);
+    if (app.session === session) {
+      app.editor = null; app.session = null;
+      emit('session', null);
+    }
+    /* the next view may load this theme again: let the save land first */
+    await session.flush().then(() => storeThumb(session.name, session.settings)).catch(() => {});
   };
 }
 
