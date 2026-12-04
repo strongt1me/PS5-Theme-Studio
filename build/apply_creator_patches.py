@@ -28,7 +28,10 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    Manager's browser closed) its memory allocator failed ("[PMalloc Error]
                    Failed to commit 80d40009") and ShellUI died with SIGILL in libScePsm (kernel
                    log, PS5 12.00). The module handles now come from the kernel's module list
-                   (kernel_dynlib_handle), which needs no ptrace authid.
+                   (kernel_dynlib_handle), which needs no ptrace authid. The diagnostic boot line
+                   says "authid kept" instead of "authid ptrace".
+ 7. prx.cpp        diagnostic build only: the module list (zt_diag_modules) switches to the ptrace
+                   authid just for its few system calls and back, so it is no longer empty.
 """
 import os
 import sys
@@ -122,6 +125,29 @@ def main():
           b'    set_proc_authid(pid, old_authid);\n'
           b'  zt_log("zhithemes: module ready',
           done=b'if (old_authid) /* PS5 Theme Creator edition')
+    patch(prx,
+          b'  zt_boot_fine("authid ptrace");\n',
+          b'  zt_boot_fine("authid kept (PS5 Theme Creator edition)");\n')
+
+    # 7. diagnostic build only: the module list needs the ptrace authid, now just for the list itself
+    patch(prx,
+          b'void zt_diag_modules(pid_t pid) {\n#if ZT_DIAG\n',
+          b'[[maybe_unused]] static void zt_diag_modules_list(pid_t pid);\n'
+          b'/* PS5 Theme Creator edition: the module list needs the ptrace authid. ShellUI\n'
+          b'   gets it only while the list is read (a few system calls), never for the start. */\n'
+          b'void zt_diag_modules(pid_t pid) {\n'
+          b'#if ZT_DIAG\n'
+          b'  const uintptr_t prev = set_ucred_to_ptrace();\n'
+          b'  zt_diag_modules_list(pid);\n'
+          b'  if (prev)\n'
+          b'    set_proc_authid(pid, prev);\n'
+          b'#else\n'
+          b'  (void)pid;\n'
+          b'#endif\n'
+          b'}\n'
+          b'static void zt_diag_modules_list(pid_t pid) {\n'
+          b'#if ZT_DIAG\n',
+          done=b'static void zt_diag_modules_list(pid_t pid) {')
 
     upd = os.path.join(src, "shellui", "src", "zt_update.cpp")
     patch(upd,

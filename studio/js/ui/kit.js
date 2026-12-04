@@ -174,7 +174,8 @@ export function menu(anchor, items, opts = {}) {
       if (it.heading) { el.append(h('div', { class: 'menu-title' }, it.heading)); continue; }
       el.append(h('button', {
         class: cx('menu-item', it.danger && 'danger'), role: 'menuitem', disabled: it.disabled, title: it.title,
-        onClick: () => { p.close(); it.onClick && it.onClick(); },
+        /* the focus goes back to the button that opened the menu (a dialog the item opens returns it there too) */
+        onClick: () => { p.close(); if (anchor.isConnected) anchor.focus?.({ preventScroll: true }); it.onClick && it.onClick(); },
       }, it.icon && icon(it.icon), h('span', { class: 'grow' }, it.label), it.kbd && h('span', { class: 'kbd' }, it.kbd), it.check && icon('check')));
     }
     el.addEventListener('keydown', e => {

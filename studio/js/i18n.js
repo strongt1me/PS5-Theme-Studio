@@ -38,10 +38,15 @@ export async function initI18n(preferred) {
   await setLang(guessLang(preferred), { silent: true });
 }
 
+let langSeq = 0;
+/** switches the language; when two switches overlap, the one asked for last wins */
 export async function setLang(code, { silent } = {}) {
   if (!LANGS.some(l => l.code === code)) code = 'en';
-  dict = code === 'en' ? base : ((await loadJson(`i18n/${code}.json`)) || {});
-  const pack = code === 'en' ? null : await loadJson(`/lang/${code}.json`);
+  const mine = ++langSeq;
+  const [d, pack] = code === 'en' ? [base, null]
+    : await Promise.all([loadJson(`i18n/${code}.json`), loadJson(`/lang/${code}.json`)]);
+  if (mine !== langSeq) return current; /* a later switch took over */
+  dict = d || {};
   legacy = (pack && pack.strings) || {};
   current = code;
   document.documentElement.lang = code;

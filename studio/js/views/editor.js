@@ -23,11 +23,15 @@ const SCENES = ['home', 'hub', 'settings', 'trophies'];
 const TARGETS = ['background', 'particles', 'tabs', 'icons', 'clock', 'tiles', 'focus', 'title', 'buttons', 'trophies', 'userinfo', 'footer'];
 let lastCat = 'tiles';
 
-export async function renderEditor(view, status, name, stale = () => false) {
-  let theme;
-  try { theme = await api.theme(name); } catch (e) { if (stale()) return () => {}; toast(t('editor.loadFail', { name }), { kind: 'err' }); go('/'); return () => {}; }
-  if (stale()) return () => {}; /* the user went elsewhere while the theme loaded */
-  const session = new ThemeSession(theme);
+/** reuse: the session of this theme from the view before (language switch, rename), with its history */
+export async function renderEditor(view, status, name, stale = () => false, reuse = null) {
+  let session = reuse;
+  if (!session) {
+    let theme;
+    try { theme = await api.theme(name); } catch (e) { if (stale()) return () => {}; toast(t('editor.loadFail', { name }), { kind: 'err' }); go('/'); return () => {}; }
+    if (stale()) return () => {}; /* the user went elsewhere while the theme loaded */
+    session = new ThemeSession(theme);
+  }
   app.session = session;
   emit('session', session);
 
@@ -54,11 +58,16 @@ export async function renderEditor(view, status, name, stale = () => false) {
     },
   };
 
+  /* colours and brightness of the wallpaper; an answer about a wallpaper that is no longer set is dropped */
+  let wallSeq = 0, gone = false;
   async function refreshWallpaperInfo() {
+    const mine = ++wallSeq;
     const f = session.get('wallpaper');
-    if (!session.get('wallpaperOn') || !f || !/\.(png|jpe?g|webp)$/i.test(f)) { palette = []; wallLum = null; return; }
+    if (!session.get('wallpaperOn') || !f || !/\.(png|jpe?g|webp)$/i.test(f)) { palette = []; wallLum = null; updateHealth(); return; }
     const url = session.assetUrl('wallpapers', f);
-    const [p, l] = await Promise.all([extractPalette(url), averageLuminance(url)]);
+    let p = [], l = null;
+    try { [p, l] = await Promise.all([extractPalette(url), averageLuminance(url)]); } catch { /* no colours to offer */ }
+    if (mine !== wallSeq || gone) return;
     palette = p; wallLum = l;
     updateHealth();
   }
@@ -387,7 +396,7 @@ export async function renderEditor(view, status, name, stale = () => false) {
 
   // public handles for the header / palette
   app.editor = { session, exportCurrent, send: () => openSend(session.name, session), jumpTo, undo: doUndo, redo: doRedo, toggleCompare: () => setCompare(!state.compare), setCategory, preset: p => doPreset(p),
-    health: () => openHealth(session, { wallLuminance: wallLum }, () => refreshAll()), rename: async to => { const n = await session.rename(to); go(`/edit/${encodeURIComponent(n)}`); } };
+    health: () => openHealth(session, { wallLuminance: wallLum }, () => refreshAll()), rename: async to => { const n = await session.rename(to); app.keepSessionOnce = true; /* the history stays */ go(`/edit/${encodeURIComponent(n)}`); } };
 
   mount(view, editorEl);
   renderScenes(); renderRail(); renderPanel(); renderStatus(); updateHealth();
@@ -396,6 +405,7 @@ export async function renderEditor(view, status, name, stale = () => false) {
   if (app.pendingPreset) { const p = PRESETS.find(x => x.id === app.pendingPreset); app.pendingPreset = ''; if (p) doPreset(p); }
 
   return async () => {
+    gone = true;
     session.removeEventListener('change', onChange);
     session.removeEventListener('save', renderStatus);
     session.removeEventListener('history', renderStatus);

@@ -89,11 +89,19 @@ function renderHeader() {
 }
 
 // ------------------------------------------------------------------ routing
-async function renderRoute() {
+/* the open theme, kept across a redraw of the same theme (language switch, rename):
+   its undo history stays */
+let kept = null;
+async function renderRoute({ keepSession = false } = {}) {
   const token = ++renderToken;
   const route = parseRoute();
+  const open = app.session;
+  keepSession = keepSession || app.keepSessionOnce;
+  app.keepSessionOnce = false;
   if (cleanup) { try { await cleanup(); } catch (e) { console.error(e); } cleanup = null; }
   if (token !== renderToken) return;
+  if (!keepSession) kept = null;
+  else if (open) kept = open;
   clear(view); clear(status);
   view.classList.remove('scroll');
   if (!app.prefs.welcomed && route.name === 'library' && app.themes.length === 0) { go('/welcome'); return; }
@@ -103,7 +111,9 @@ async function renderRoute() {
   document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' || route.name === 'home' ? `${t(`${route.name}.title`)} · ${app.brand.product}` : app.brand.product;
   try {
     if (route.name === 'edit') {
-      const done = await renderEditor(view, status, route.theme, () => token !== renderToken);
+      const reuse = kept && kept.name === route.theme ? kept : null;
+      kept = null;
+      const done = await renderEditor(view, status, route.theme, () => token !== renderToken, reuse);
       /* another route took over while the editor loaded: undo this one */
       if (token !== renderToken) { try { await done(); } catch (e) { console.error(e); } return; }
       cleanup = done;
@@ -191,8 +201,8 @@ async function start() {
   on('ps5', renderHeader);
   on('session', renderHeader);
   on('prefs', () => {});
-  onLang(() => { renderRoute(); });
-  window.addEventListener('hashchange', renderRoute);
+  onLang(() => { renderRoute({ keepSession: true }); });
+  window.addEventListener('hashchange', () => renderRoute());
   startPs5Watch();
   renderRoute();
 }

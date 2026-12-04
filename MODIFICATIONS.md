@@ -56,5 +56,7 @@ source of the binary is.
   system modules through the kernel's module list (`kernel_dynlib_handle`) instead. Tested on 12.00 via pldmgr.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
+  In that build the module list switches to the ptrace authid only for its own few system calls (the module start
+  keeps ShellUI's authid), and its boot line says "authid kept".
 
 Not changed: the `.ztheme` format and the payload sources otherwise.

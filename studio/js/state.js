@@ -31,14 +31,18 @@ export function applyPrefs() {
   document.documentElement.style.setProperty('--accent-h', String(p.accentHue ?? 218));
 }
 
-let saveTimer = 0;
+/* saves one after the other, each with the newest prefs: a slow save can never land after a newer one */
+let saveTimer = 0, saving = Promise.resolve();
+const savePrefsNow = opts => { saveTimer = 0; saving = saving.then(() => api.savePrefs({ ...app.prefs }, opts)).catch(() => {}); };
 export function setPrefs(patch) {
   Object.assign(app.prefs, patch);
   applyPrefs();
   emit('prefs', app.prefs);
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => api.savePrefs(app.prefs).catch(() => {}), 300);
+  saveTimer = setTimeout(savePrefsNow, 300);
 }
+/* a change made just before the window closes is still saved */
+addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); api.savePrefs({ ...app.prefs }, { keepalive: true }).catch(() => {}); } });
 
 // ---------------------------------------------------------------- PS5 link
 export async function loadPs5Config() {

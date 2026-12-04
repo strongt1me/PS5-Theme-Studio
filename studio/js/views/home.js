@@ -40,14 +40,91 @@ function img(src, cls) {
 }
 const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
 
+// ---------------------------------------------------------------- video uploads to LiveShell
+// One queue for the whole Studio: an upload goes on while you are on another page, the live tab
+// shows it again (with its progress and Cancel) when you come back, and closing the window asks first.
+const uploads = { list: [], running: false, view: null };
+
+function queueVideos(files) {
+  for (const f of files) {
+    if (!M.isMp4(f)) { toast(t('live.notMp4', { name: f.name }), { kind: 'warn' }); continue; }
+    if (f.size > M.MAX_VIDEO) { toast(t('live.tooBig', { name: f.name }), { kind: 'warn' }); continue; }
+    uploads.list.push({ name: M.videoName(f.name), size: f.size, file: f, p: 0, started: false, ctl: new AbortController() });
+  }
+  if (uploads.view) uploads.view.changed();
+  if (!uploads.running) runUploads();
+}
+
+function cancelUpload(u) {
+  if (u.started) { u.ctl.abort(); return; }            // the running one: the queue removes it
+  const i = uploads.list.indexOf(u);
+  if (i >= 0) uploads.list.splice(i, 1);
+  if (uploads.view) uploads.view.changed();
+}
+
+async function runUploads() {
+  uploads.running = true;
+  while (uploads.list.length) {
+    const u = uploads.list[0];
+    u.started = true;
+    if (uploads.view) uploads.view.changed();
+    try {
+      check(await api.liveUpload(u.name, u.file, p => {
+        u.p = p;
+        if (u.bar) u.bar.style.width = `${Math.round(p * 100)}%`;
+        if (u.pct) u.pct.textContent = `${Math.round(p * 100)} %`;
+      }, u.ctl.signal));
+      toast(t('live.sent', { name: u.name }), { kind: 'ok' });
+    } catch (e) {
+      if (e.code !== 'aborted') toast(t('live.upload.fail', { name: u.name, message: describe(e) }), { kind: 'err', timeout: 8000 });
+    }
+    const i = uploads.list.indexOf(u);
+    if (i >= 0) uploads.list.splice(i, 1);
+    if (uploads.view) await uploads.view.uploaded();
+  }
+  uploads.running = false;
+}
+
+addEventListener('beforeunload', e => { if (uploads.list.length) { e.preventDefault(); e.returnValue = ''; } });
+
 export function renderHome(root, startTab = 'tiles') {
   let alive = true, loading = false, pollTimer = 0, typing = 0;
   let tab = startTab === 'live' ? 'live' : 'tiles';
   const S = {
     phase: 'loading',             // loading | unset | error | ready
     fail: null, home: null, live: null, liveFail: null, livePolls: 0, liveBusy: false,
-    ordering: false, pending: null, saving: false, dirty: false, busy: new Set(), uploads: [],
+    ordering: false, pending: null, saving: false, dirty: false, busy: new Set(),
   };
+
+  // ---------------------------------------------------------------- focus
+  // a redraw replaces the rows; the focus goes back to the same control of the same row (or tool bar)
+  const scopeOf = a => {
+    if (!a || !body.contains(a) && !bar.contains(a)) return null;
+    const row = a.closest('[data-id]');
+    if (row && body.contains(row)) return { el: row, id: row.dataset.id };
+    if (actions.contains(a)) return { el: actions, id: '*actions' };
+    if (bar.contains(a)) return { el: bar, id: '*bar' };
+    return null;
+  };
+  const controls = el => [...el.querySelectorAll('button, input, [tabindex]:not([tabindex="-1"])')];
+  function focusSpot() {
+    const a = document.activeElement, s = scopeOf(a);
+    return s ? { id: s.id, i: controls(s.el).indexOf(a) } : null;
+  }
+  function refocus(spot, fallback) {
+    if (!alive) return;
+    const a = document.activeElement;
+    const shown = x => x && x.isConnected && x.getClientRects().length > 0;
+    if (a && a !== document.body && shown(a)) return;   // the focus is somewhere on purpose
+    const el = !spot ? null : spot.id === '*actions' ? actions : spot.id === '*bar' ? bar
+      : body.querySelector(`[data-id="${CSS.escape(spot.id)}"]`);
+    const list = shown(el) ? controls(el) : [];
+    const ok = x => x && !x.disabled && shown(x);
+    const target = (ok(list[spot && spot.i]) && list[spot.i]) || list.find(ok) || (fallback && fallback());
+    if (target) target.focus({ preventScroll: true });
+  }
+  const tilesFallback = () => (search.isConnected ? search : null);
+  const liveFallback = () => body.querySelector('.hm-vid.add') || body.querySelector('.hm-hero input');
 
   // ---------------------------------------------------------------- shell
   const tabSeg = h('div', { class: 'seg hm-tabs', role: 'tablist', 'aria-label': t('home.title') });
@@ -180,7 +257,7 @@ export function renderHome(root, startTab = 'tiles') {
     const userHidden = list.some(e => e.type === 'tile' && e.t.hidden && e.t.onList);
     actions.replaceChildren(
       userHidden && btn(t('home.showAll'), { icon: 'eye', size: 'sm', kind: 'ghost', disabled: S.busy.has('*'), onClick: showAll }),
-      btn(t('home.order.edit'), { icon: 'sliders', size: 'sm', onClick: startOrder }),
+      btn(t('home.order.edit'), { icon: 'sliders', size: 'sm', cls: 'hm-ord', onClick: startOrder }),
       btn(t('home.refresh'), { icon: 'refresh', size: 'sm', kind: 'primary', cls: S.busy.has('*refresh') ? 'busy' : '', disabled: S.busy.has('*refresh'), onClick: refreshHome }));
     tilesPane.lastChild.replaceChildren(icon('info', 14), h('span', null, t('home.credit', { version: S.home.version || '' }), ' ', link(HH_URL, 'github.com/Euphoric-Dev/HomeHider')));
     drawList();
@@ -245,6 +322,10 @@ export function renderHome(root, startTab = 'tiles') {
 
   // ---------------------------------------------------------------- tile actions
   async function act(key, call, okText) {
+    const spot = focusSpot();
+    try { return await doAct(key, call, okText); } finally { refocus(spot, tilesFallback); }
+  }
+  async function doAct(key, call, okText) {
     S.busy.add(key); drawBody();
     let ok = false;
     try {
@@ -275,12 +356,20 @@ export function renderHome(root, startTab = 'tiles') {
   }
 
   async function refreshHome() {
+    const spot = focusSpot();
     if (await act('*refresh', () => api.homeRefresh(), t('home.refresh.done'))) { S.dirty = false; drawBar(); }
+    /* the bar's button is gone with the bar: then the same button in the tool bar */
+    refocus(spot && spot.id === '*bar' ? null : spot, () => actions.querySelector('.btn.primary') || tilesFallback());
   }
 
   function markDirty() { S.dirty = true; drawBar(); }
 
   async function rename(e) {
+    const spot = focusSpot() || { id: e.id, i: -1 };
+    await doRename(e);
+    setTimeout(() => refocus(spot, tilesFallback), 0);   // after the dialog gave the focus back
+  }
+  async function doRename(e) {
     let info = null;
     try { info = await api.homeTile(e.id); } catch { info = null; }
     if (!alive) return;
@@ -316,10 +405,16 @@ export function renderHome(root, startTab = 'tiles') {
     });
     input.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); dlg.el.querySelector('.dialog-foot .btn.primary').click(); } });
     setTimeout(() => { input.focus(); input.select(); }, 40);
+    await dlg.result;
   }
 
   // ---------------------------------------------------------------- order
-  function startOrder() { S.ordering = true; S.pending = null; drawBody(); drawBar(); }
+  function startOrder() {
+    S.ordering = true; S.pending = null; drawBody(); drawBar();
+    (body.querySelector('.hm-row.ord') || body.querySelector('.hm-ordhead .btn'))?.focus({ preventScroll: true });
+  }
+  /* out of the order mode: the focus goes back to its button */
+  const orderBtnFocus = () => refocus(null, () => actions.querySelector('.hm-ord') || tilesFallback());
 
   async function stopOrder() {
     if (S.pending && M.orderChanged(all(), S.pending)) {
@@ -327,7 +422,7 @@ export function renderHome(root, startTab = 'tiles') {
       if (!ok) return;
     }
     S.ordering = false; S.pending = null;
-    if (alive) { drawBody(); drawBar(); }
+    if (alive) { drawBody(); drawBar(); orderBtnFocus(); }
   }
 
   function shift(tabName, from, to, focusWhat) {
@@ -415,7 +510,7 @@ export function renderHome(root, startTab = 'tiles') {
       if (alive) toast(t('home.fail', { message: describe(e) }), { kind: 'err' });
     }
     S.saving = false;
-    if (alive) { drawBody(); drawBar(); }
+    if (alive) { drawBody(); drawBar(); if (!S.ordering) orderBtnFocus(); else refocus(null, () => body.querySelector('.hm-row.ord')); }
   }
 
   async function autoOrder() {
@@ -426,8 +521,8 @@ export function renderHome(root, startTab = 'tiles') {
       toast(t('home.order.auto.done'), { kind: 'ok' });
       S.ordering = false; S.pending = null; S.dirty = true;
       await reloadHome();
-    } catch (e) { toast(t('home.fail', { message: describe(e) }), { kind: 'err' }); }
-    if (alive) { drawBody(); drawBar(); }
+    } catch (e) { if (alive) toast(t('home.fail', { message: describe(e) }), { kind: 'err' }); }
+    if (alive) { drawBody(); drawBar(); if (!S.ordering) orderBtnFocus(); else refocus(null, () => body.querySelector('.hm-ordhead .btn')); }
   }
 
   // ---------------------------------------------------------------- the bar at the bottom
@@ -440,12 +535,12 @@ export function renderHome(root, startTab = 'tiles') {
     if (!show) return;
     if (ordering) {
       bar.replaceChildren(h('span', { class: 'dot warn' }), h('span', { class: 'msg' }, t('home.order.changed')),
-        btn(t('covers.discard'), { size: 'sm', kind: 'ghost', disabled: S.saving, onClick: () => { S.pending = null; drawBody(); drawBar(); } }),
+        btn(t('covers.discard'), { size: 'sm', kind: 'ghost', disabled: S.saving, onClick: () => { S.pending = null; drawBody(); drawBar(); refocus(null, () => body.querySelector('.hm-row.ord')); } }),
         btn(t('home.order.save'), { size: 'sm', kind: 'primary', icon: 'send', disabled: S.saving, cls: S.saving ? 'busy' : '', onClick: saveOrder }));
     } else {
       bar.replaceChildren(h('span', { class: 'dot ok' }), h('span', { class: 'msg' }, t('home.pending')),
         btn(t('home.refresh'), { size: 'sm', kind: 'primary', icon: 'refresh', disabled: S.busy.has('*refresh'), cls: S.busy.has('*refresh') ? 'busy' : '', onClick: refreshHome }),
-        btn('', { icon: 'x', iconOnly: true, size: 'sm', kind: 'ghost', title: t('common.close'), onClick: () => { S.dirty = false; drawBar(); } }));
+        btn('', { icon: 'x', iconOnly: true, size: 'sm', kind: 'ghost', title: t('common.close'), onClick: () => { S.dirty = false; drawBar(); refocus(null, () => actions.querySelector('.btn.primary') || tilesFallback()); } }));
     }
   }
 
@@ -459,25 +554,25 @@ export function renderHome(root, startTab = 'tiles') {
     const status = !l.enabled ? t('live.text') : starting ? (S.livePolls >= 30 ? t('live.slow') : t('live.starting'))
       : current ? t('live.playing', { name: current.name }) : t('live.pick');
     const sw = h('input', { type: 'checkbox', role: 'switch', checked: !!l.enabled, disabled: S.liveBusy, 'aria-label': t('live.switch'), onChange: ev => setPower(ev.target.checked) });
-    const hero = h('div', { class: cx('hm-hero', l.running && 'on') },
+    const hero = h('div', { class: cx('hm-hero', l.running && 'on'), 'data-id': '*hero' },
       h('div', { class: 'art' }, starting && S.livePolls < 30 ? h('span', { class: 'spinner' }) : icon('video')),
       h('div', { class: 'grow' }, h('h3', null, t('live.title')), h('p', null, status)),
       h('label', { class: 'cv-sw' }, h('span', { class: 'switch' }, sw, h('span', { class: 'track' }), h('span', { class: 'thumb' })),
         h('span', null, t(l.enabled ? 'live.on' : 'live.off'))));
     const credit = h('div', { class: 'hm-credit' }, icon('info', 14), h('span', null, t('live.credit', { version: l.version || '' }), ' ', link(LS_URL, 'github.com/ZiZc3/LiveShell')));
     if (!l.enabled || !l.running) return [hero, credit];
-    const add = h('button', { class: 'hm-vid add', type: 'button', onClick: async () => { const f = await pickFiles('video/mp4,.mp4', true); if (f.length) addVideos(f); } },
+    const add = h('button', { class: 'hm-vid add', type: 'button', onClick: async () => { const f = await pickFiles('video/mp4,.mp4', true); if (f.length) queueVideos(f); } },
       h('span', { class: 'plus' }, icon('upload', 26)), h('b', null, t('live.add')), h('small', null, t('live.drop')));
     return [hero,
       h('div', { class: 'section-title hm-vtitle' }, h('h2', null, t('live.videos')), h('span', null, String(l.videos.length))),
-      h('div', { class: 'hm-vids' }, l.videos.map(v => videoCard(v, v.path === l.current)), S.uploads.map(uploadCard), add),
+      h('div', { class: 'hm-vids' }, l.videos.map(v => videoCard(v, v.path === l.current)), uploads.list.map(uploadCard), add),
       !l.videos.length && h('p', { class: 'hm-note' }, icon('info', 15), h('span', null, t('live.none'))),
       h('p', { class: 'hm-note' }, icon('info', 15), h('span', null, t('live.addHint'))),
       credit];
   }
 
   function videoCard(v, playing) {
-    return h('div', { class: cx('hm-vid', playing && 'on') },
+    return h('div', { class: cx('hm-vid', playing && 'on'), 'data-id': `v:${v.path}` },
       h('div', { class: 'thumb' }, h('span', { class: 'ph' }, icon('video', 30)), img(api.liveThumbUrl(v.path)),
         playing && h('span', { class: 'now' }, icon('play', 12), t('live.inUse'))),
       h('div', { class: 'meta' },
@@ -493,12 +588,14 @@ export function renderHome(root, startTab = 'tiles') {
     u.bar = h('i', { style: { width: `${Math.round(u.p * 100)}%` } });
     u.pct = h('small', { class: 'dim' }, `${Math.round(u.p * 100)} %`);
     return h('div', { class: 'hm-vid up' },
-      h('div', { class: 'thumb' }, h('div', { class: 'wait' }, h('span', { class: 'spinner' }), h('div', { class: 'progress' }, u.bar), u.pct)),
-      h('div', { class: 'meta' }, h('b', { class: 'ellipsis', title: u.name }, u.name), h('small', { class: 'dim' }, t('live.sending', { size: formatBytes(u.size) }))),
-      h('div', { class: 'acts' }, btn(t('common.cancel'), { size: 'sm', kind: 'ghost', onClick: () => u.ctl.abort() })));
+      h('div', { class: 'thumb' }, h('div', { class: 'wait' }, h('span', { class: 'spinner' }), u.started && h('div', { class: 'progress' }, u.bar), u.started && u.pct)),
+      h('div', { class: 'meta' }, h('b', { class: 'ellipsis', title: u.name }, u.name),
+        h('small', { class: 'dim' }, u.started ? t('live.sending', { size: formatBytes(u.size) }) : t('live.waiting', { size: formatBytes(u.size) }))),
+      h('div', { class: 'acts' }, btn(t('common.cancel'), { size: 'sm', kind: 'ghost', onClick: () => cancelUpload(u) })));
   }
 
   async function liveCall(call, okText) {
+    const spot = focusSpot();
     S.liveBusy = true; drawBody();
     try {
       check(await call());
@@ -507,7 +604,7 @@ export function renderHome(root, startTab = 'tiles') {
     S.liveBusy = false;
     S.livePolls = 0;
     await loadLive();
-    if (alive && tab === 'live') drawBody();
+    if (alive && tab === 'live') { drawBody(); refocus(spot, liveFallback); }
   }
 
   const setPower = v => liveCall(() => api.livePower(v), t(v ? 'live.turnedOn' : 'live.turnedOff'));
@@ -515,30 +612,6 @@ export function renderHome(root, startTab = 'tiles') {
   async function deleteVideo(v) {
     const ok = await confirmDialog({ title: t('live.delete.title'), message: t('live.delete.confirm', { name: v.name }), confirmLabel: t('live.delete'), danger: true, icon: 'trash' });
     if (ok) await liveCall(() => api.liveDelete(v.path), t('live.deleted'));
-  }
-
-  async function addVideos(files) {
-    for (const f of files) {
-      if (!M.isMp4(f)) { toast(t('live.notMp4', { name: f.name }), { kind: 'warn' }); continue; }
-      if (f.size > M.MAX_VIDEO) { toast(t('live.tooBig', { name: f.name }), { kind: 'warn' }); continue; }
-      const u = { name: M.videoName(f.name), size: f.size, p: 0, ctl: new AbortController() };
-      S.uploads.push(u);
-      if (alive && tab === 'live') drawBody();
-      try {
-        check(await api.liveUpload(u.name, f, p => {
-          u.p = p;
-          if (u.bar) u.bar.style.width = `${Math.round(p * 100)}%`;
-          if (u.pct) u.pct.textContent = `${Math.round(p * 100)} %`;
-        }, u.ctl.signal));
-        toast(t('live.sent', { name: u.name }), { kind: 'ok' });
-      } catch (e) {
-        if (e.code !== 'aborted') toast(t('live.upload.fail', { name: u.name, message: describe(e) }), { kind: 'err', timeout: 8000 });
-      }
-      S.uploads.splice(S.uploads.indexOf(u), 1);
-      if (!alive) continue;
-      await loadLive();
-      if (alive && tab === 'live') drawBody();
-    }
   }
 
   // videos dropped on the live tab go to LiveShell; the window's own drop import (.ztheme) must not see them
@@ -558,19 +631,27 @@ export function renderHome(root, startTab = 'tiles') {
     drop(ev) {
       if (!isFiles(ev) || !canDrop()) return;
       ev.stopPropagation(); ev.preventDefault(); lights(false);
-      if (inside(ev)) addVideos([...ev.dataTransfer.files]);
+      if (inside(ev)) queueVideos([...ev.dataTransfer.files]);
     },
   };
   for (const [type, fn] of Object.entries(dnd)) window.addEventListener(type, fn, true);
   el.append(h('div', { class: 'hm-dropmsg' }, icon('upload'), t('live.drop')));
 
   // ---------------------------------------------------------------- start
+  /* the upload queue draws into this view while it is open */
+  const hook = {
+    changed: () => { if (alive && tab === 'live') { const spot = focusSpot(); drawBody(); refocus(spot, liveFallback); } },
+    uploaded: async () => { if (!alive) return; await loadLive(); hook.changed(); },
+  };
+  uploads.view = hook;
+
   draw();
   const off = on('ps5', () => { if ((S.phase === 'unset' || S.phase === 'error') && app.ps5.cfg.host && app.ps5.status !== 'checking') load(); });
   load();
 
   return () => {
     alive = false; off(); clearTimeout(pollTimer); clearTimeout(typing);
+    if (uploads.view === hook) uploads.view = null;
     for (const [type, fn] of Object.entries(dnd)) window.removeEventListener(type, fn, true);
     memo.query = search.value;
   };

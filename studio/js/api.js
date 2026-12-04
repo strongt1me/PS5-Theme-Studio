@@ -16,12 +16,12 @@ async function parse(res) {
   return body;
 }
 
-async function req(method, path, { json, body, headers, signal } = {}) {
+async function req(method, path, { json, body, headers, signal, keepalive } = {}) {
   const h = { ...(headers || {}) };
   let payload = body;
   if (json !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(json); }
   let res;
-  try { res = await fetch(BASE + path, { method, headers: h, body: payload, signal }); }
+  try { res = await fetch(BASE + path, { method, headers: h, body: payload, signal, keepalive: !!keepalive }); }
   catch (e) { throw new ApiError(t('error.offline'), 0, 'offline'); }
   return parse(res);
 }
@@ -69,7 +69,7 @@ export const api = {
   putThumb: (n, blob) => req('PUT', `/themes/${enc(n)}/thumb`, { body: blob, headers: { 'Content-Type': blob.type || 'image/png' } }),
 
   prefs: () => get('/prefs'),
-  savePrefs: p => req('PUT', '/prefs', { json: p }),
+  savePrefs: (p, o) => req('PUT', '/prefs', { json: p, ...(o || {}) }),
 
   backupUrl: () => `${BASE}/backup`,
   restore: blob => req('POST', '/restore', { body: blob, headers: { 'Content-Type': 'application/octet-stream' } }),

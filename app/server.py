@@ -2179,6 +2179,7 @@ class Backend:
         self.hh_port = HH_PORT                # Home Hider on the PS5 (another port only for stand-ins)
         self.scan_hosts = scan_hosts          # None = the PC's own /24; a list or a function (tests)
         self.scan_lock = threading.Lock()
+        self.conf_lock = threading.Lock()     # prefs.json, ps5.json, steamgrid.key: one writer at a time
         self.data_dir = os.path.abspath(data_dir)
         self.log = Log(os.path.join(self.data_dir, 'Logs'))
         template = read_text_file(os.path.join(app_dir, 'theme.js'), 64 << 20)
@@ -2198,13 +2199,15 @@ class Backend:
         path = os.path.join(self.data_dir, 'steamgrid.key')
         if not key:
             try:
-                os.remove(path)
+                with self.conf_lock:
+                    os.remove(path)
             except OSError:
                 pass
             return True
         if len(key) >= 200 or not re.fullmatch(r'[A-Za-z0-9_-]+', key):
             return False
-        return write_atomic(path, key)
+        with self.conf_lock:
+            return write_atomic(path, key)
 
     # -- the Studio's files: one folder, served from the root of the server
     def studio_path(self, rel):
@@ -2232,8 +2235,9 @@ class Backend:
         return obj if isinstance(obj, dict) else {}
 
     def prefs_put(self, obj):
-        return write_atomic(os.path.join(self.data_dir, 'prefs.json'),
-                            json.dumps(obj, ensure_ascii=False, separators=(',', ':')))
+        with self.conf_lock:
+            return write_atomic(os.path.join(self.data_dir, 'prefs.json'),
+                                json.dumps(obj, ensure_ascii=False, separators=(',', ':')))
 
     def ps5_config(self):
         try:
@@ -2251,7 +2255,8 @@ class Backend:
         return {'host': host, 'port': port, 'configured': bool(host)}
 
     def ps5_config_put(self, host, port):
-        return write_atomic(os.path.join(self.data_dir, 'ps5.json'), json.dumps({'host': host, 'port': port}))
+        with self.conf_lock:
+            return write_atomic(os.path.join(self.data_dir, 'ps5.json'), json.dumps({'host': host, 'port': port}))
 
     def ps5_check(self, host, port):
         """Validated (host, port) or ApiError 400 (bad-host / bad-port)."""
