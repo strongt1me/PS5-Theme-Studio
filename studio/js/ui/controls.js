@@ -30,7 +30,8 @@ function optionsOf(f, spec) {
 
 function dynMax(f, session) {
   if (!f.maxFrom) return f.max;
-  const base = Number(effective(session.settings, f.maxFrom.of[0])) || f.maxFrom.fallback;
+  /* "half" = of[0] / 2, "half of the smaller" = min(of[0], of[1]) / 2 (fields.json notes); 0 = the fallback */
+  const base = Math.min(...f.maxFrom.of.map(k => Number(effective(session.settings, k)) || 0)) || f.maxFrom.fallback || f.max || 0;
   return Math.max(f.min ?? 0, Math.round(base * (f.maxFrom.factor || 1)));
 }
 

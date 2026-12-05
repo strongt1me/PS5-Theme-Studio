@@ -337,7 +337,7 @@ class NoStudioFolder(ApiCase):
 class Protection(ApiCase):
     def test_origin_host_and_fetch_site(self):
         me = 'http://127.0.0.1:%d' % self.port
-        d = self.err('POST', '/api/v1/themes', {'name': 'X'}, 403, 'bad-origin', headers={'Origin': 'http://evil.example'})
+        self.err('POST', '/api/v1/themes', {'name': 'X'}, 403, 'bad-origin', headers={'Origin': 'http://evil.example'})
         self.assertNotIn('X', self.names())
         self.err('GET', '/api/v1/themes', None, 403, 'bad-origin', headers={'Origin': 'http://127.0.0.1:1'})
         self.err('POST', '/api/v1/themes', {'name': 'X'}, 403, 'bad-origin', headers={'Origin': 'null'})
@@ -362,7 +362,7 @@ class Protection(ApiCase):
         self.err('GET', '/api/v1/themes/bad%20name', None, 400, 'invalid-name')
         self.err('GET', '/api/v1/themes/%2e%2e', None, 400, 'invalid-name')
         self.err('GET', '/api/v1/themes/a%2fb', None, 400, 'bad-path')
-        d = self.err('DELETE', '/api/v1/info', None, 405, 'method-not-allowed')
+        self.err('DELETE', '/api/v1/info', None, 405, 'method-not-allowed')
         st, _, hdr = self.api('DELETE', '/api/v1/info')
         self.assertEqual(hdr['allow'], 'GET')
         st, _, body = self.call('POST', '/api/v1/themes', b'{nope', {'Content-Type': 'application/json'})

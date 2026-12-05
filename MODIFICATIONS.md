@@ -8,7 +8,7 @@ ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-
 Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
 pages, the payload start notification, the log headers and the documentation.
 
-Modified by strongt1me, December 2026 (last change: 2026-12-04). The exact changes to the ZhiThemes sources are
+Modified by strongt1me, December 2026 (last change: 2026-12-05). The exact changes to the ZhiThemes sources are
 the patches in `build/apply_creator_patches.py`, applied to the unchanged ZhiThemes 0.1.1-alpha source. Every
 published ELF is built from that source plus this repository; both are available, so the complete corresponding
 source of the binary is.
@@ -41,6 +41,8 @@ source of the binary is.
 **Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)
 - Multilingual interface (language layer `app/src/i18n.js`, packs in `lang/`); "Modified version" badge;
   the external Google Fonts request was removed.
+- "Report a problem" points to PS5 Theme Studio's issues (`strongt1me/PS5-Theme-Studio`), not ZhiThemes', and
+  the report file is called `PS5-Theme-Studio-report-<time>.txt`. The links to the original project stay.
 
 **Theme engine** (`app/theme.js`)
 - New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Not tested on a real console.
@@ -68,8 +70,12 @@ source of the binary is.
   Studio's own Ed25519 key (public half in `build/update_public_key.txt`) over a signed text of its own, and the ELF
   from its releases. An update signed for ZhiThemes is refused, and the payload never installs a build below 1000, so
   an upstream ELF cannot replace this build. Updates are written to the payload manager as
-  `PS5-Theme-Studio-<version>.elf`. `tools/make_update.py` makes and signs `update/latest.json`
+  `PS5-Theme-Studio-<version>.elf`. With several payload manager entries the update replaces PS5 Theme Studio's
+  own (`PS5-Theme-Studio-*`, then `ZhiThemes-Creator*`) and an upstream ZhiThemes entry only when there is no
+  other. `tools/make_update.py` makes and signs `update/latest.json` and refuses an ELF of another build or key
   (tests: `tests/test_make_update.py`). While the repository is private the check finds nothing.
+- The published ELF carries no paths of the build machine: no RUNPATH, and the file names in log lines are
+  relative (`build_elf.sh`, which also checks this after every build).
 - Crash fix for loading through a browser-based Payload Manager: the original ShellUI module switched the whole ShellUI
   process to the ptrace authid while it started. When ShellUI was busy in that moment (right after the Payload Manager's
   browser closed), its memory allocator failed (`[PMalloc Error] Failed to commit 80d40009` in the kernel log) and

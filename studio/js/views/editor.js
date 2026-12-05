@@ -246,7 +246,14 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     registry.clear();
     const c = categoryById(state.cat);
     const input = h('input', { class: 'input', type: 'search', placeholder: t('panel.search'), value: state.query, 'aria-label': t('panel.search') });
-    input.addEventListener('input', debounce(() => { state.query = input.value; renderPanel(); input.focus(); input.setSelectionRange(input.value.length, input.value.length); }, 180));
+    /* renderPanel puts a new search field in place of this one: the caret goes on in that one */
+    input.addEventListener('input', debounce(() => {
+      if (!input.isConnected) return;
+      const caret = input.selectionStart ?? input.value.length;
+      state.query = input.value; renderPanel();
+      const next = panelHead.querySelector('input[type=search]');
+      if (next) { next.focus(); next.setSelectionRange(caret, caret); }
+    }, 180));
     const resetBtn = btn(t('panel.reset'), { size: 'sm', kind: 'ghost', icon: 'reset', onClick: async () => {
       const keys = c.advanced ? Object.keys(session.settings) : categoryKeys(c);
       if (!session.changedCount(keys)) return;

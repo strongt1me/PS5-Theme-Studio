@@ -152,6 +152,10 @@ export class ThemeSession extends EventTarget {
     const res = await api.uploadAsset(this.name, kind, file, onProgress, signal);
     this.assets = this.assets.filter(a => !(a.kind === kind && a.file === res.file)).concat({ kind, file: res.file, size: res.size });
     this.assetVersion = Date.now();
+    /* the same name again (a new crop of the same picture): the value does not change, so say it here,
+       or thumbnails, the health check and the preview keep the old file */
+    const keys = Object.keys(this.settings).filter(k => this.settings[k] === res.file);
+    if (keys.length) this.emit('change', { keys, asset: true });
     return res;
   }
 

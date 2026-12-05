@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Tests for app/server.py (PS5 Theme Creator backend).
+"""Tests for app/server.py (PS5 Theme Studio backend).
 
 Run from the PS5-Theme-Creator folder:
     python -I -m unittest discover -s tests -v

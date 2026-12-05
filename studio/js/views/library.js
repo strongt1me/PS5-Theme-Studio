@@ -104,6 +104,8 @@ export function renderLibrary(root) {
   search.addEventListener('input', () => { query = search.value; draw(); });
   draw();
   const off = on('themes', draw);
+  /* the list may be stale: the editor saves, renames and makes thumbnails without reloading it */
+  loadThemes().catch(() => {});
   mount(root, h('div', { class: 'lib fade-in' }, head, grid, covers, home, presets));
   return () => off();
 }

@@ -27,13 +27,32 @@ class Release(unittest.TestCase):
         self.assertEqual(mu.signed_text(m), ("PS5-Theme-Studio-update\n1.0.1\n1001\n5\n" + "ab" * 32 + "\nu\nn").encode())
 
     def test_elf_check(self):
+        pub = bytes(range(32))
         good = b"\x7fELF" + rel.MANIFEST_URL.encode() + b"\0" + (rel.SIGNED_TAG + "\n").encode() + b"\0" + \
-            rel.VERSION.encode() + b"\0"
-        mu.check_elf(good)
+            rel.VERSION.encode() + b"\0" + str(rel.BUILD).encode() + b"\0" + pub
+        mu.check_elf(good, pub)
         for bad in (b"MZ" + good[4:], good.replace(rel.MANIFEST_URL.encode(), b"x"),
-                    good.replace(b"\0" + rel.VERSION.encode() + b"\0", b"\0" + b"9.9.9" + b"\0")):
+                    good.replace(b"\0" + rel.VERSION.encode() + b"\0", b"\0" + b"9.9.9" + b"\0"),
+                    good.replace(b"\0" + str(rel.BUILD).encode() + b"\0", b"\0" + b"999" + b"\0"),
+                    good.replace(pub, b"k" * 32)):
             with self.assertRaises(SystemExit):
-                mu.check_elf(bad)
+                mu.check_elf(bad, pub)
+
+    def test_older_manifest_is_refused(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out = os.path.join(tmp, "latest.json")
+            mu.check_older(out)                                          # none there
+            for old, refused in (({"build": rel.BUILD + 1, "version": "9"}, True),
+                                 ({"build": rel.BUILD, "version": rel.VERSION + "x"}, True),
+                                 ({"build": rel.BUILD, "version": rel.VERSION}, False),
+                                 ({"build": rel.BUILD - 1, "version": "0"}, False)):
+                with open(out, "w", encoding="utf-8") as f:
+                    json.dump(old, f)
+                if refused:
+                    with self.assertRaises(SystemExit):
+                        mu.check_older(out)
+                else:
+                    mu.check_older(out)
 
 
 @unittest.skipUnless(shutil.which("openssl"), "needs the openssl command")
@@ -52,11 +71,13 @@ class Signing(unittest.TestCase):
             elf = os.path.join(tmp, "p.elf")
             with open(elf, "wb") as f:
                 f.write(b"\x7fELF" + rel.MANIFEST_URL.encode() + b"\0" + (rel.SIGNED_TAG + "\n").encode() + b"\0" +
-                        rel.VERSION.encode() + b"\0" + b"x" * 100)
+                        rel.VERSION.encode() + b"\0" + str(rel.BUILD).encode() + b"\0" + pub + b"x" * 100)
             out = os.path.join(tmp, "latest.json")
             with mock.patch.object(rel, "public_key", return_value=pub):
                 mu.make(elf, "Neu: alles", key, out)
                 self.assertTrue(mu.check(out))
+                with self.assertRaises(SystemExit):              # bytes count, not characters
+                    mu.make(elf, "\U0001F600" * 200, key, out)
             with open(out, encoding="utf-8") as f:
                 m = json.load(f)
             self.assertEqual((m["version"], m["build"]), (rel.VERSION, rel.BUILD))

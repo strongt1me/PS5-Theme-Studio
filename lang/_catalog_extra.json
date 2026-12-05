@@ -59,7 +59,7 @@
     "… and {0} more"
   ],
   "html": [
-    "This is a modified version of ZhiThemes (PS5 Theme Creator edition: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>."
+    "This is a modified version of ZhiThemes (PS5 Theme Studio: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>."
   ],
   "drop_templates": [
     "Delete from {0} the {1} file{2} it does not use ({3})? {4}{5} Other themes keep their own copy.",

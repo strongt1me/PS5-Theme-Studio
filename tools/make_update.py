@@ -34,7 +34,8 @@ LATEST = os.path.join(ROOT, "update", "latest.json")
 # DER header of an Ed25519 public key (SubjectPublicKeyInfo), followed by its 32 bytes
 ED25519_DER = bytes.fromhex("302a300506032b6570032100")
 MAX_ELF = 48 << 20  # the module refuses bigger files
-MAX_NOTES = 600
+MAX_NOTES = 600    # bytes of UTF-8, as the module counts them
+MAX_VERSION = 40   # the module's limit for the version text
 
 
 def openssl(*args, data=None):
@@ -87,9 +88,14 @@ def public_of(key_path):
     return der[-32:]
 
 
-def new_key(key_path, build_dir):
+def new_key(key_path, build_dir, force=False):
     if os.path.exists(key_path):
         sys.exit("ERROR: %s exists already; a new key would lock out every console that has the old one" % key_path)
+    pub_file = os.path.join(build_dir, rel.PUBLIC_KEY_FILE)
+    if os.path.exists(pub_file) and not force:
+        # also from another PC or with --key elsewhere: the consoles out there only take the key in this file
+        sys.exit("ERROR: build/%s holds a key already; a new one locks out every console that has the old one "
+                 "(--force to replace it anyway)" % rel.PUBLIC_KEY_FILE)
     if os.path.abspath(key_path).startswith(ROOT + os.sep):
         sys.exit("ERROR: the private key must not be inside the repository")
     os.makedirs(os.path.dirname(key_path), exist_ok=True)
@@ -101,7 +107,7 @@ def new_key(key_path, build_dir):
     print("public key:  build/%s = %s" % (rel.PUBLIC_KEY_FILE, pub.hex()))
 
 
-def check_elf(data):
+def check_elf(data, pub=None):
     """The ELF must be the build of build/studio_release.py (else the console would never take it over)."""
     if not data.startswith(b"\x7fELF"):
         sys.exit("ERROR: not an ELF file")
@@ -112,18 +118,43 @@ def check_elf(data):
     if b"\0" + rel.VERSION.encode() + b"\0" not in data:
         sys.exit("ERROR: this ELF is not version %s (build it again after changing build/studio_release.py)"
                  % rel.VERSION)
+    if b"\0%d\0" % rel.BUILD not in data:
+        sys.exit("ERROR: this ELF is not build %d (build it again after changing build/studio_release.py)"
+                 % rel.BUILD)
+    if (pub if pub is not None else rel.public_key(os.path.join(ROOT, "build"))) not in data:
+        sys.exit("ERROR: this ELF does not carry the key of build/%s: it could not check later updates"
+                 % rel.PUBLIC_KEY_FILE)
+
+
+def check_older(out_path):
+    """A new manifest must be a newer build than the one there (else the consoles never take it)."""
+    try:
+        with open(out_path, encoding="utf-8") as f:
+            old = json.load(f)
+        old_build, old_version = int(old.get("build", 0)), str(old.get("version", ""))
+    except (OSError, ValueError, TypeError, AttributeError):
+        return
+    if old_build > rel.BUILD or (old_build == rel.BUILD and old_version != rel.VERSION):
+        sys.exit("ERROR: %s has build %d (version %s) already: raise BUILD in build/studio_release.py"
+                 % (os.path.relpath(out_path, ROOT), old_build, old_version))
 
 
 def make(elf_path, notes, key_path, out_path):
     if not os.path.exists(key_path):
         sys.exit("ERROR: no key at %s (python tools/make_update.py --new-key)" % key_path)
-    if len(notes) > MAX_NOTES:
-        sys.exit("ERROR: the notes may have %d characters, these have %d" % (MAX_NOTES, len(notes)))
-    if public_of(key_path) != rel.public_key(os.path.join(ROOT, "build")):
+    if len(notes.encode("utf-8")) > MAX_NOTES:
+        sys.exit("ERROR: the notes may have %d bytes (UTF-8), these have %d" % (MAX_NOTES, len(notes.encode("utf-8"))))
+    if "\0" in notes:
+        sys.exit("ERROR: the notes must not contain a NUL character")
+    if len(rel.VERSION.encode("utf-8")) > MAX_VERSION:
+        sys.exit("ERROR: the version may have %d characters" % MAX_VERSION)
+    pub = rel.public_key(os.path.join(ROOT, "build"))
+    if public_of(key_path) != pub:
         sys.exit("ERROR: this key does not belong to build/%s" % rel.PUBLIC_KEY_FILE)
     with open(elf_path, "rb") as f:
         data = f.read()
-    check_elf(data)
+    check_elf(data, pub)
+    check_older(out_path)
     asset = rel.ASSET % rel.VERSION
     m = {"version": rel.VERSION, "build": rel.BUILD, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
          "url": "%sv%s/%s" % (rel.DOWNLOAD_PREFIX, rel.VERSION, asset), "notes": notes}
@@ -150,14 +181,15 @@ def check(path):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("elf", nargs="?", default=DEFAULT_ELF)
-    ap.add_argument("--notes", default="", help="what is new (shown on the PS5, at most 600 characters)")
+    ap.add_argument("--notes", default="", help="what is new (shown on the PS5, at most 600 bytes of UTF-8)")
     ap.add_argument("--key", default=DEFAULT_KEY, help="private key (default: %(default)s)")
     ap.add_argument("--out", default=LATEST)
     ap.add_argument("--new-key", action="store_true", help="make the update key (once)")
+    ap.add_argument("--force", action="store_true", help="with --new-key: replace the key in build/ (locks out consoles)")
     ap.add_argument("--check", action="store_true", help="check the signature of update/latest.json")
     a = ap.parse_args()
     if a.new_key:
-        new_key(a.key, os.path.join(ROOT, "build"))
+        new_key(a.key, os.path.join(ROOT, "build"), a.force)
     elif a.check:
         sys.exit(0 if check(a.out) else 1)
     else:

@@ -426,6 +426,7 @@ export function renderHome(root, startTab = 'tiles') {
   }
 
   function shift(tabName, from, to, focusWhat) {
+    if (S.saving) return;   // Alt+arrows and drag and drop too: a move during the save would be dropped by it
     const ids = M.orderLists(all(), S.pending || {})[tabName].map(e => e.id);
     if (to < 0 || to >= ids.length || from === to) return;
     S.pending = { ...(S.pending || {}), [tabName]: M.move(ids, from, to) };

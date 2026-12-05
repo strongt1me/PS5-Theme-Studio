@@ -1778,7 +1778,7 @@
   "Everything goes to one file, <b>zhithemes.log</b>: every session one after the other (about the last 16 MB), each starting with the firmware, the ZhiThemes version and the theme. A session that did not end cleanly is marked <b>CRASHED</b> at the next start (or, when the PS5 was switched off or restarted, with a warning that says so). Each line has its time (UTC) and a letter: E error, W warning, A what you did, I info, D debug, H health. Debug mode adds more lines (keys, the screen map, also of Settings and Trophies, which makes them slower): turn it on, use the PS5 where something goes wrong, then turn it off. The log is also on the PS5 in <b>/data/ZhiThemes/Logs/</b> (FTP or USB). Debug mode is never saved in a theme.",
   "Share your theme with <b>Download</b> (one <b>.ztheme</b> file with its wallpaper, icons and fonts); others add it with <b>Install</b> (it becomes a theme of its own; switch themes with the <b>Theme</b> button). Folders and custom tiles always stay with each person.",
   "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.",
-  "This is a modified version of ZhiThemes (PS5 Theme Creator edition: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>."
+  "This is a modified version of ZhiThemes (PS5 Theme Studio: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>."
  ],
  "review": {
   "no-words": [

@@ -621,7 +621,6 @@ def jsnum(x):
 def build():
     ed = Editor()
     tj = read_theme_js()
-    keys = [f['key'] for f in tj]
 
     # sections and tabs
     tab_of = {}

@@ -194,6 +194,7 @@ export function createPreview(host, options = {}) {
       if (io) io.disconnect();
       if (raf) cancelAnimationFrame(raf);
       home.destroy();
+      fonts.destroy();
       root.remove();
     }
   };

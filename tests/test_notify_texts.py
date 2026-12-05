@@ -80,7 +80,7 @@ class NotifyTexts(unittest.TestCase):
                          "wird als Standbild gezeigt")
         self.assertEqual(nt.prefixed("ZhiThemes is off", DE), "PS5 Theme Studio: Themes sind aus (PS5-Standard)")
         self.assertEqual(nt.prefixed("another theme is being installed", IT),
-                         "PS5 Theme Studio: è in corso l'installazione di un altro tema")
+                         "PS5 Theme Studio: È in corso l'installazione di un altro tema")  # accented capital too
 
     def test_unknown_message_is_sent_as_it_is(self):
         self.assertEqual(nt.prefixed("something new", DE), "PS5 Theme Studio: something new")

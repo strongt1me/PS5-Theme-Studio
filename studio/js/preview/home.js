@@ -86,11 +86,13 @@ export function createHome(stage, opts = {}) {
       css(L.baseArt, { backgroundImage: cover(0), opacity: wallName ? 0 : 0.55 });
     }
     // wallpaper image / video
-    if (wallName !== lastWall) {
-      lastWall = wallName;
+    /* by URL, not name: it carries the asset version, so a new upload under the same name shows */
+    const wallUrl = wallName ? rt.assetUrl('wallpapers', wallName) : '';
+    if (wallUrl !== lastWall) {
+      lastWall = wallUrl;
       if (wallEl) { wallEl.pause && wallEl.pause(); wallEl.remove(); wallEl = null; }
       if (wallName) {
-        const url = rt.assetUrl('wallpapers', wallName);
+        const url = wallUrl;
         if (isVideoName(wallName)) {
           wallEl = document.createElement('video');
           const still = !!(rt.reducedMotion || rt.hidden);
@@ -112,7 +114,8 @@ export function createHome(stage, opts = {}) {
     }
     // overlay picture
     const ov = bool(E.bgOverlayOn) && str(E.bgOverlay) && !isVideoName(E.bgOverlay) ? str(E.bgOverlay) : '';
-    if (ov !== lastOverlay) { lastOverlay = ov; if (ov) L.overlay.src = rt.assetUrl('wallpapers', ov); }
+    const ovUrl = ov ? rt.assetUrl('wallpapers', ov) : '';
+    if (ovUrl !== lastOverlay) { lastOverlay = ovUrl; if (ov) L.overlay.src = ovUrl; }
     show(L.overlay, !!ov);
     css(L.overlay, { opacity: E.bgOverlayOpacity === '' || E.bgOverlayOpacity === undefined ? 1 : num(E.bgOverlayOpacity, 1) });
     // dim
@@ -177,7 +180,7 @@ export function createHome(stage, opts = {}) {
     const isz = num(E.tabsIconSize, 48) || 48;
     const gsz = num(E.tabsGroupIconSize, 40) || 40;
     const gcol = E.tabsGroupIconColor || '#ffffff';
-    const sig = JSON.stringify([tabs.map((t) => t.label + t.icon), iconsOn, isz, group, E.tabsGroupLeft, E.tabsGroupRight, gsz, gcol, pillOn, col, rt.texts]);
+    const sig = JSON.stringify([tabs.map((t) => t.label + t.icon), rt.assetUrl('icons', '-'), iconsOn, isz, group, E.tabsGroupLeft, E.tabsGroupRight, gsz, gcol, pillOn, col, rt.texts]);
     css(L.tabs, {
       left: 84 + num(E.tabsX), top: num(E.tabsY), height: 126, width: align ? num(E.tabsWidth, 1752) || 1752 : 'auto',
       justifyContent: { center: 'center', right: 'flex-end' }[align] || 'flex-start', fontSize: fs, color: col,
@@ -425,7 +428,7 @@ export function createHome(stage, opts = {}) {
       if (!on) return;
       const sz = num(E[p + 'Size'], 40) || 40, col = E[p + 'Color'] || '#fff', name = str(E[p + 'Icon']);
       css(node, { left: num(E[p + 'X']), top: num(E[p + 'Y']), width: sz, height: sz, opacity: E[p + 'Opacity'] === '' ? 1 : num(E[p + 'Opacity'], 1) });
-      html(node, [name, sz, col].join('|'), () => (/\.(png|jpe?g|webp)$/i.test(name) ? `<img alt="" src="${esc(rt.assetUrl('icons', name))}" style="width:100%;height:100%;object-fit:contain">` : hasIcon(name) ? icon(name, sz, col, 3) : padButton(name || 'ps', sz, col)));
+      html(node, [name, sz, col, rt.assetUrl('icons', name)].join('|'), () => (/\.(png|jpe?g|webp)$/i.test(name) ? `<img alt="" src="${esc(rt.assetUrl('icons', name))}" style="width:100%;height:100%;object-fit:contain">` : hasIcon(name) ? icon(name, sz, col, 3) : padButton(name || 'ps', sz, col)));
     });
   }
 

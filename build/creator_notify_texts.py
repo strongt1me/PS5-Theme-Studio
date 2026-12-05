@@ -576,9 +576,15 @@ def _match(pat, s):
     return None
 
 
+# longer messages are shown as they are: the matching backtracks, its cost grows fast with the length
+MAX_IN = 1024
+
+
 def translate(text, sce, depth=0, rows=ROWS):
     """(translated text, starts with a fixed word) -- mirrors zt_i18n::text()."""
     lang = lang_index(sce)
+    if len(text.encode("utf-8")) > MAX_IN:
+        return text, False
     for row in rows:
         parts = _match(row[0], text)
         if parts is None:
@@ -596,7 +602,8 @@ def translate(text, sce, depth=0, rows=ROWS):
 def prefixed(text, sce):
     """The module's message as the PS5 shows it -- mirrors zt_i18n::prefixed()."""
     out, fixed = translate(text, sce)
-    if fixed and out[:1].isascii() and out[:1].islower():
+    # a-z and the Latin-1 letters à..þ (French "échec", Italian "è"), as the C++ code does
+    if fixed and out[:1] and (("a" <= out[0] <= "z") or ("à" <= out[0] <= "þ" and out[0] != "÷")):
         out = out[0].upper() + out[1:]
     return PREFIX[lang_index(sce)] + out
 
@@ -674,6 +681,11 @@ inline bool match(const char *p, const char *s, std::vector<std::string> &parts)
 /* the message in the language; *fixed: it starts with a fixed word (not a name) */
 inline std::string text(const std::string &in, int sce, int depth = 0, bool *fixed = nullptr) {
   const int lang = lang_index(sce);
+  if (in.size() > 1024) { /* as MAX_IN: the matching backtracks, its cost grows fast with the length */
+    if (fixed)
+      *fixed = false;
+    return in;
+  }
   int count = 0;
   const Row *all = rows(&count);
   for (int r = 0; r < count; ++r) {
@@ -711,6 +723,9 @@ inline std::string prefixed(const std::string &in, int sce) {
   std::string out = text(in, sce, 0, &fixed);
   if (fixed && !out.empty() && out[0] >= 'a' && out[0] <= 'z')
     out[0] = (char)(out[0] - 'a' + 'A');
+  else if (fixed && out.size() >= 2 && (unsigned char)out[0] == 0xC3 && (unsigned char)out[1] >= 0xA0 &&
+           (unsigned char)out[1] <= 0xBE && (unsigned char)out[1] != 0xB7)
+    out[1] = (char)((unsigned char)out[1] - 0x20); /* UTF-8 à..þ -> À..Þ (French, Italian) */
   return kPrefix[lang_index(sce)] + out;
 }
 

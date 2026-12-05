@@ -28,8 +28,8 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
   const fail = e => { error = (e && e.message) || t('covers.error'); };
 
   async function search() {
+    if (!query.trim()) return;   // before ++seq: a running grid request must still clear its busy state
     const my = ++seq;
-    if (!query.trim()) return;
     busy = 'search'; error = ''; games = null; cur = null; res = null; page = 0; render();
     try {
       const r = await api.sgdbSearch(query.trim());

@@ -224,6 +224,25 @@ def main():
     patch(main_cpp,
           b'    if (low.rfind("zhithemes", 0) != 0 || low.size() < 5 ||',
           b'    if ((low.rfind("zhithemes", 0) != 0 && low.rfind("ps5-theme-studio", 0) != 0) || low.size() < 5 ||')
+    # several entries: this edition's own first (PS5-Theme-Studio-*, then ZhiThemes-Creator*), an upstream
+    # ZhiThemes entry only when there is no other; else an update could replace upstream's ELF
+    patch(main_cpp,
+          b'  std::string best_at;\n  while (dirent *e = readdir(d)) {',
+          b'  std::string best_at;\n  int best_rank = -1; /* PS5 Theme Studio: its own entries first */\n'
+          b'  while (dirent *e = readdir(d)) {')
+    patch(main_cpp,
+          b'    const std::string at = json_str(meta, "installed_at");\n'
+          b'    if (dir.empty() || at > best_at) {\n'
+          b'      dir = here;\n'
+          b'      file = f;\n'
+          b'      best_at = at;\n',
+          b'    const std::string at = json_str(meta, "installed_at");\n'
+          b'    const int rank = low.rfind("ps5-theme-studio", 0) == 0 ? 2 : low.rfind("zhithemes-creator", 0) == 0 ? 1 : 0;\n'
+          b'    if (dir.empty() || rank > best_rank || (rank == best_rank && at > best_at)) {\n'
+          b'      dir = here;\n'
+          b'      file = f;\n'
+          b'      best_at = at;\n'
+          b'      best_rank = rank;\n')
     patch(main_cpp,
           b'  const std::string name = "ZhiThemes-" + safe + ".elf";',
           b'  const std::string name = "PS5-Theme-Studio-" + safe + ".elf"; /* PS5 Theme Creator edition */')

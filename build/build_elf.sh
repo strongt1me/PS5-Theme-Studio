@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds ZhiThemes.elf (PS5 Theme Creator edition) inside WSL with the PS5 payload SDK v0.50.
+# Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.50.
 #
 #   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--diag] [--jobs N]
 #
@@ -142,8 +142,17 @@ mkdir -p "${WORK}/stubs"
 [[ -f "${WORK}/stubs/kstuff.elf" ]] || printf 'OnionHEN-STUB:kstuff.elf\0' > "${WORK}/stubs/kstuff.elf"
 if [[ "${DIAG}" -eq 1 ]]; then BUILD="${SRC}/build-diag"; DIAG_FLAG=ON; else BUILD="${SRC}/build"; DIAG_FLAG=OFF; fi
 [[ "${CLEAN}" -eq 1 ]] && rm -rf "${BUILD}"
+# No paths of the build machine in a published ELF: no RUNPATH (the PS5's loaders do not read it; it only named
+# the build folders) and __FILE__ in log lines relative to /build and /sdk. CMAKE_PROJECT_INCLUDE runs after every
+# project() call, so the option reaches subprojects that set their own CMAKE_C_FLAGS. Not for --baseline.
+PATH_ARGS=()
+if [[ "${FLAVOR}" == "creator" ]]; then
+  PATHS_CMAKE="${WORK}/creator-paths.cmake"
+  printf 'add_compile_options("-ffile-prefix-map=%s=/build" "-ffile-prefix-map=%s=/sdk")\n' "${WORK}" "${PS5_PAYLOAD_SDK}" > "${PATHS_CMAKE}"
+  PATH_ARGS=(-DCMAKE_SKIP_RPATH=ON "-DCMAKE_PROJECT_INCLUDE=${PATHS_CMAKE}")
+fi
 # CMake keeps the compiler and SDK of its first run: another SDK or LLVM setting needs a fresh folder
-CFG_STAMP="sdk=${PS5_PAYLOAD_SDK} llvm=${LLVM_MODE}"
+CFG_STAMP="sdk=${PS5_PAYLOAD_SDK} llvm=${LLVM_MODE} paths=${#PATH_ARGS[@]}"
 if [[ -f "${BUILD}/.creator-config" && "$(cat "${BUILD}/.creator-config")" != "${CFG_STAMP}" ]]; then
   log "SDK or LLVM setting changed: starting from an empty build folder"
   rm -rf "${BUILD}"
@@ -155,7 +164,8 @@ if [[ ! -f "${BUILD}/build.ninja" ]]; then
     -DCMAKE_BUILD_TYPE=Release \
     -DZT_DIAG="${DIAG_FLAG}" \
     -DONIONHEN_KSTUFF_ELF="${WORK}/stubs/kstuff.elf" \
-    -DPS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK}"
+    -DPS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK}" \
+    "${PATH_ARGS[@]}"
 fi
 printf '%s' "${CFG_STAMP}" > "${BUILD}/.creator-config"
 log "Build target zhithemes (-j${JOBS})"
@@ -172,7 +182,13 @@ echo "file   : ${OUT}"
 echo "size   : $(stat -c %s "${OUT}") bytes"
 echo "sha256 : $(sha256sum "${OUT}" | cut -d' ' -f1)"
 echo "-- version / brand strings --"
-strings -a "${OUT}" | grep -E '0\.1\.1-alpha|modified: PS5 Theme Studio|Welcome to ZhiThemes|itsRealZhi' | sort -u | head -20
+strings -a "${OUT}" | grep -oE '.{0,40}(modified: PS5 Theme Studio|Welcome to (ZhiThemes|PS5 Theme Studio)).{0,40}' | sort -u | head -10
 echo "-- update URLs in the ELF (expect PS5-Theme-Studio only, no itsRealZhi) --"
 strings -a "${OUT}" | grep -E 'raw\.githubusercontent\.com/|releases/download' | sort -u || true
+if [[ "${FLAVOR}" == "creator" ]]; then
+  echo "-- paths of this machine in the ELF (expect none) --"
+  LEAKS="$(strings -a "${OUT}" | grep -F -e "${WORK}" -e "${HOME}/" -e "${PS5_PAYLOAD_SDK}" | sort -u || true)"
+  [[ -z "${LEAKS}" ]] || { printf '%s\n' "${LEAKS}" | head -5; die "the ELF contains paths of the build machine"; }
+  echo "none"
+fi
 echo "done."

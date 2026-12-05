@@ -1,4 +1,4 @@
-/* PS5 Theme Creator: language layer for the ZhiThemes editor.
+/* PS5 Theme Studio: language layer for the ZhiThemes editor.
    Part of a modified version of ZhiThemes by Zhi (GPL-3.0, see NOTICE).
 
    The editor's texts are English. This script translates them at run time

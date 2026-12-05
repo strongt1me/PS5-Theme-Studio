@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""PS5 Theme Creator: local backend for the ZhiThemes web editor (no PS5 needed).
+"""PS5 Theme Studio: local backend for the ZhiThemes web editor (no PS5 needed).
 
 Based on ZhiThemes by Zhi (https://github.com/itsRealZhi/ZhiThemes, GPL-3.0):
 derived from theme/editor_mock_server.py and modelled on the payload's
@@ -54,7 +54,7 @@ ZT_VERSION = '0.1.1-alpha'
 ZT_BUILD = 451
 ZT_HOME = 'https://github.com/itsRealZhi/ZhiThemes'
 ZT_KOFI = 'https://ko-fi.com/zhi'
-FORK_NAME = 'PS5 Theme Creator'
+FORK_NAME = 'PS5 Theme Studio'
 
 KINDS = ('wallpapers', 'icons', 'fonts')
 PERSONAL = ('folders', 'foldersIcon', 'customTileChoice', 'customBgChoice')
@@ -142,6 +142,8 @@ def theme_values(src):
 
 
 def safe_text(s):
+    if '};' in s:
+        return False    # would end the THEME block early (here and in the payload): every later value would be lost
     for ch in s:
         o = ord(ch)
         if o < 0x20 and o != 9:
@@ -163,6 +165,8 @@ def safe_value(v):
         return True
     if len(v) >= 2 and v[0] == "'" and v[-1] == "'":
         return '\\' not in v and v.find("'", 1) == len(v) - 1 and safe_text(v[1:-1])
+    if len(v) > 24:
+        return False    # as value_js: no number of thousands of digits (json.loads refuses over 4300)
     i = 1 if v[0] == '-' else 0
     digits = dots = 0
     for ch in v[i:]:
@@ -636,7 +640,11 @@ def zip_entry_count(path):
     at = tail.rfind(b'PK\x05\x06')
     if at < 0 or len(tail) - at < 22:
         return -1
-    return int.from_bytes(tail[at + 10:at + 12], 'little')
+    count = int.from_bytes(tail[at + 10:at + 12], 'little')
+    # zipfile does not trust the count: it parses the whole central directory, whose size is here too.
+    # Every entry there takes 46 bytes at least, so that size also bounds the real count.
+    cd_size = int.from_bytes(tail[at + 12:at + 16], 'little')
+    return max(count, cd_size // 46)
 
 
 def same_name(a, b):
@@ -814,7 +822,7 @@ class Store:
             write_atomic(self._active_file(), name + '\n')
 
     def _load_active(self):
-        name = read_text_file(self._active_file(), 200).strip()
+        name = self.disk_name(read_text_file(self._active_file(), 200).strip())
         names = self.theme_names()
         if not self.exists(name):
             if name:
@@ -856,33 +864,37 @@ class Store:
         with self.lock:
             return write_atomic(self.theme_file(name), json_text(i, values))
 
+    # read and write under one lock: two saves at the same time must not undo each other
     def write(self, name, text):
         """zt_theme_write: new values, the theme's name / author / description stay."""
-        file = self.theme_file(name)
-        p = parse_theme_json(read_text_file(file))
-        info = p[0].copy() if p else Info()
-        if not p or not info.name:
-            info.name = name or self.active
-        return self.save(name, info, text)
+        with self.lock:
+            file = self.theme_file(name)
+            p = parse_theme_json(read_text_file(file))
+            info = p[0].copy() if p else Info()
+            if not p or not info.name:
+                info.name = name or self.active
+            return self.save(name, info, text)
 
     def info_set(self, name, info):
-        text = self.read_text(name)
-        return bool(text) and self.save(name, info, text)
+        with self.lock:
+            text = self.read_text(name)
+            return bool(text) and self.save(name, info, text)
 
     def set_field(self, name, key, value):
         """`key: 'value'` of the theme's values (added at the top when missing)."""
-        text = self.read_text(name)
-        if not text:
-            return False
-        values = [list(kv) for kv in values_of_text(text)[0]]
-        new = "'" + value + "'"
-        for kv in values:
-            if kv[0] == key:
-                kv[1] = new
-                break
-        else:
-            values.insert(0, [key, new])
-        return self.write(name, text_of(values))
+        with self.lock:
+            text = self.read_text(name)
+            if not text:
+                return False
+            values = [list(kv) for kv in values_of_text(text)[0]]
+            new = "'" + value + "'"
+            for kv in values:
+                if kv[0] == key:
+                    kv[1] = new
+                    break
+            else:
+                values.insert(0, [key, new])
+            return self.write(name, text_of(values))
 
     def carry_personal(self, from_text, to_name):
         """The folders and custom tile choices follow the user from theme to theme."""
@@ -943,8 +955,16 @@ class Store:
                           'description': info.description, 'list': lst})
         return json.dumps({'active': self.active, 'themes': items}, ensure_ascii=False, separators=(',', ':'))
 
+    def disk_name(self, name):
+        """The name as its folder is spelt ("default" -> "Default" on Windows); the name itself when none fits."""
+        for n in self.theme_names():
+            if same_name(n, name):
+                return n
+        return name
+
     def use(self, name):
         with self.lock:
+            name = self.disk_name(name)
             if not self.exists(name):
                 return 'no theme ' + name
             old = self.active
@@ -995,10 +1015,15 @@ class Store:
                 return 'invalid name (letters, digits, . - _ only)'
             if to == name:
                 return ''
-            if self.taken(to):
-                return 'a theme called ' + to + ' already exists'
             try:
-                os.rename(self.theme_path(name), self.theme_path(to))
+                if name.lower() == to.lower():       # only the case changes: via a name in between (as api_rename)
+                    mid = os.path.join(self.themes_dir, '.rename-%d' % os.getpid())
+                    os.rename(self.theme_path(name), mid)
+                    os.rename(mid, self.theme_path(to))
+                elif self.taken(to):
+                    return 'a theme called ' + to + ' already exists'
+                else:
+                    os.rename(self.theme_path(name), self.theme_path(to))
             except OSError as e:
                 return 'cannot rename (%s)' % (e.strerror or e.errno)
             if same_name(self.active, name):
@@ -1087,8 +1112,10 @@ class Store:
             return on('footer')
         return True
 
-    def pack_plan(self, name):
-        """-> (error, plan); plan = theme, json, files [(rel, path, size)], missing, size."""
+    def pack_plan(self, name, full=False):
+        """-> (error, plan); plan = theme, json, files [(rel, path, size)], missing, size.
+        full (a backup): every file of the theme and its personal values too (folders, cover choices,
+        favourites), nothing blanked; only the SteamGridDB key never leaves this PC."""
         if not theme_name_ok(name):
             return 'invalid theme name', None
         text = self.read_text(name)
@@ -1101,9 +1128,14 @@ class Store:
 
         def add(kind, file):
             rel = kind + '/' + file
-            if rel in seen or not file_name_ok(file):
+            if rel in seen:
                 return
             seen.add(rel)
+            if not file_name_ok(file):
+                # the PS5 does not take this name from a .ztheme: say so instead of leaving it out silently
+                self.log.add('pack: %s: %s has a name the PS5 does not take, left out' % (name, rel))
+                missing[0] += 1
+                return
             path = os.path.join(self.theme_dir_of(name, kind), file)
             if not os.path.isfile(path) and kind != 'fonts':
                 legacy = os.path.join(self.assets_dir, 'backgrounds', file)
@@ -1115,12 +1147,12 @@ class Store:
                 return
             files.append((rel, path, os.path.getsize(path)))
         for k, value in values:
-            if k in PACK_PERSONAL:
+            if k in (('steamGridKey',) if full else PACK_PERSONAL):
                 continue
             v = unquote(value)
             wall = k in WALL_KEYS
             icon = is_icon_key(k)
-            if v and (wall or icon) and not self._pack_used(k, values):
+            if v and (wall or icon) and not full and not self._pack_used(k, values):
                 if wall or v.lower().endswith(('.png', '.jpg', '.jpeg', '.webp', '.gif', '.mp4', '.mp3', '.m4a',
                                                '.aac', '.wav', '.at9', '.ogg')):
                     value = "''"
@@ -1129,6 +1161,9 @@ class Store:
                     add('wallpapers', v)
                 elif icon and v.lower().endswith(('.png', '.jpg', '.jpeg', '.webp')):
                     add('icons', v)
+                elif icon and os.path.isfile(os.path.join(self.theme_dir_of(name, 'icons'), v)):
+                    self.log.add('pack: %s: icons/%s is not a PNG, JPEG or WebP, left out' % (name, v))
+                    missing[0] += 1
                 elif k in FONT_KEYS and v in fonts:
                     add('fonts', v)
                     stem = v[:v.rfind('.')] if '.' in v else v
@@ -1140,6 +1175,10 @@ class Store:
                             add('fonts', f)
             out += '    %s: %s,\n' % (k, value)
         out += '  };\n'
+        if full:
+            for kind in KINDS:
+                for f in list_files(self.theme_dir_of(name, kind)):
+                    add(kind, f)
         if len(files) > MAX_ASSETS:
             return 'too many files for one .ztheme (%d, at most %d)' % (len(files), MAX_ASSETS), None
         pvals, _ = values_of_text(out)
@@ -1287,7 +1326,7 @@ class Store:
             if not info.name:
                 info.name = n
             if replace and self.exists(replace):
-                n = replace
+                n = self.disk_name(replace)
             else:
                 asked = n
                 n = self.free_name(n)
@@ -1340,6 +1379,10 @@ class Store:
                 zf.close()
 
     def _unpack(self, zf, e, dest, allowed, total):
+        # pictures, videos and fonts hardly shrink in a ZIP: a file packed 100 times smaller is a ZIP bomb
+        # (a small backup of such packs would otherwise fill the disk)
+        if e.file_size > (1 << 20) and e.file_size > 100 * max(e.compress_size, 1):
+            return False, 'packed too small for its size'
         fd, tmp = temp_beside(dest, '.part')
         os.close(fd)
         head = b''
@@ -1634,7 +1677,7 @@ def value_js(v):
     if v is False:
         return 'false'
     if isinstance(v, str):
-        return "'" + v + "'" if "'" not in v and '\\' not in v else ''
+        return "'" + v + "'" if "'" not in v and '\\' not in v and '};' not in v else ''
     if isinstance(v, int):
         s = str(v)
     elif isinstance(v, float):
@@ -2790,18 +2833,20 @@ class ApiMixin:
         if want > MAX_ASSET_UPLOAD:
             refuse(ApiError(413, 'too-large', 'file too big (512 MB at most)'))
         dest = os.path.join(store.theme_dir_of(name, kind), file)
-        why = self._recv_checked(dest, want, allowed_types(kind, file))
+        why = self._recv_checked(dest, want, allowed_types(kind, file), theme=name)
         if why:
             be.log.add('api: upload %s/%s to %s: %s' % (kind, file, name, why))
             raise {'bad-type': ApiError(415, 'bad-type', 'the file is not the kind of file its name says'),
+                   'gone': ApiError(404, 'not-found', 'the theme was deleted'),
                    'incomplete': ApiError(400, 'incomplete', 'the upload did not arrive whole')}.get(
                        why, ApiError(500, 'write-failed', 'the file could not be written'))
         store.touch(name)
         be.log.add('api: upload %s/%s to %s (%d bytes)' % (kind, file, name, want))
         self._api_send({'kind': kind, 'file': file, 'size': want}, 201)
 
-    def _recv_checked(self, dest, want, allowed):
-        """The body to dest while it arrives, checked against its type; '' or bad-type / incomplete / write-failed."""
+    def _recv_checked(self, dest, want, allowed, theme=None):
+        """The body to dest while it arrives, checked against its type; '' or bad-type / incomplete / write-failed,
+        or gone when the theme (a file of a theme) was deleted while the file arrived."""
         fd, tmp = temp_beside(dest, '.part')
         os.close(fd)
         got = 0
@@ -2828,11 +2873,21 @@ class ApiMixin:
         if not type_ok(allowed, sniff(head)):
             self._unlink(tmp)
             return 'bad-type'
-        try:
-            replace_retry(tmp, dest)
-        except OSError:
-            self._unlink(tmp)
-            return 'write-failed'
+        with self.store.lock:
+            if theme is not None and not self.store.exists(theme):
+                # deleted meanwhile: on Windows the open .part kept its folders, which would block the name for good
+                self._unlink(tmp)
+                for d in (os.path.dirname(dest), os.path.dirname(os.path.dirname(dest))):
+                    try:
+                        os.rmdir(d)     # only when empty
+                    except OSError:
+                        pass
+                return 'gone'
+            try:
+                replace_retry(tmp, dest)
+            except OSError:
+                self._unlink(tmp)
+                return 'write-failed'
         return ''
 
     def _asset_path(self, name, kind, file):
@@ -2895,7 +2950,7 @@ class ApiMixin:
         with tmp:
             with zipfile.ZipFile(tmp, 'w', zipfile.ZIP_STORED, allowZip64=True) as z:
                 for n in store.theme_names():
-                    err, plan = store.pack_plan(n)
+                    err, plan = store.pack_plan(n, full=True)
                     if err:
                         items.append({'name': n, 'error': err})
                         continue
@@ -4181,12 +4236,23 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
     # -- POST
     def _post(self, path, q):
         be, store = self.be, self.store
-        want = int(self.headers.get('Content-Length') or 0)
+        try:
+            want = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            want = -1
+        if want < 0:
+            self.close_connection = True
+            return self._send(400, 'bad Content-Length header')
         if path == '/install':
             return self._install(q, want)
         if path in ('/font', '/background', '/customtile', '/custombg'):
             return self._upload(path, q, want)
         if want > MAX_BODY:
+            # read the body away first (as the API does), else Windows resets the connection before the answer
+            if want <= MAX_UPLOAD:
+                self._drain(want)
+            else:
+                self.close_connection = True
             return self._send(413, 'body too large')
         raw = self._body(want)
         if path == '/theme.js':
@@ -4369,8 +4435,11 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         if not allowed:
             self._drain(want)
             return self._send(400, 'file type not allowed')
-        why = self._recv_checked(os.path.join(folder, name), want, allowed)
+        why = self._recv_checked(os.path.join(folder, name), want, allowed,
+                                 theme=(theme or store.active) if sub in KINDS else None)
         be.log.add('web: upload %s %s (%d bytes) %s' % (sub, name, want, why or 'saved'))
+        if why == 'gone':
+            return self._send(400, 'no such theme')
         if why == 'bad-type':
             return self._send(400, 'not the kind of file its name says')
         return self._send(200, 'saved') if not why else self._send(500, 'write error')
@@ -4436,7 +4505,7 @@ def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='PS5 Theme Creator: local backend for the Studio and the ZhiThemes editor')
+    ap = argparse.ArgumentParser(description='PS5 Theme Studio: local backend for the Studio and the ZhiThemes editor')
     ap.add_argument('--port', type=int, default=4444, help='port on 127.0.0.1 (default 4444, 0 = any free one)')
     ap.add_argument('--data', default=os.path.join(APP_DIR, '..', 'data'), help='folder for themes, assets and logs')
     ap.add_argument('--studio', default=os.path.join(APP_DIR, '..', 'studio'), help='folder of the Studio web app')
@@ -4452,7 +4521,7 @@ def main(argv=None):
         print('cannot listen on 127.0.0.1:%d: %s' % (args.port, e), file=sys.stderr)
         return 1
     port = httpd.server_address[1]
-    print('PS5 Theme Creator (based on ZhiThemes by Zhi) running at http://127.0.0.1:%d/' % port, flush=True)
+    print('PS5 Theme Studio (based on ZhiThemes by Zhi) running at http://127.0.0.1:%d/' % port, flush=True)
     print('data: %s' % httpd.backend.data_dir, flush=True)
     print('studio: %s%s' % (httpd.backend.studio_dir, '' if os.path.isfile(os.path.join(httpd.backend.studio_dir, 'index.html'))
                             else ' (no index.html yet: / shows the classic editor, also at /classic)'), flush=True)

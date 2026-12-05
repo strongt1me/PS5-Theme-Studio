@@ -2,7 +2,7 @@
  "_note": "hand-written entries added after the translation chunks were made; merged on top of lang/fr.json by build_editor.py",
  "strings": {
   "· PS5 theme editor": "· Éditeur de thèmes PS5",
-  "This is a modified version of ZhiThemes (PS5 Theme Creator edition: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.": "Ceci est une version modifiée de ZhiThemes (édition PS5 Theme Creator : éditeur multilingue). Ce n’est pas l’original. Projet original : <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.",
+  "This is a modified version of ZhiThemes (PS5 Theme Studio: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.": "Ceci est une version modifiée de ZhiThemes (PS5 Theme Studio : éditeur multilingue). Ce n’est pas l’original. Projet original : <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.",
   "Drop games here": "Déposez les jeux ici",
   "Frames per second": "Images par seconde",
   "From this PS5. Click one to use it.": "Depuis cette PS5. Cliquez sur un thème pour l’utiliser.",

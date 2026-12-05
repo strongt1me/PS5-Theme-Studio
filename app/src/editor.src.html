@@ -2853,7 +2853,7 @@
   function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
   function logKind(name) {
     if (name === 'zhithemes.log') return 'all sessions (newest at the end)';
-    if (/^ZhiThemes-report-/.test(name)) return 'problem report made on the PS5 (send this file)';
+    if (/^(ZhiThemes|PS5-Theme-Studio)-report-/.test(name)) return 'problem report made on the PS5 (send this file)';
     return '';
   }
   function downloadLog(name) {
@@ -2957,12 +2957,13 @@
         var stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 15);
         var a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([t], { type: 'text/plain' }));
-        a.download = 'ZhiThemes-report-' + stamp + '.txt';
+        a.download = 'PS5-Theme-Studio-report-' + stamp + '.txt';
         document.body.appendChild(a); a.click(); a.remove();
         setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
         rmsg.textContent = 'saved: ' + a.download + ' (' + fmtSize(t.length) + ')';
-        /* where to send it: a GitHub issue with the file attached */
-        var issues = ((sysInfo && sysInfo.home) || 'https://github.com/itsRealZhi/ZhiThemes').replace(/\/$/, '') + '/issues/new';
+        /* where to send it: a GitHub issue with the file attached. PS5 Theme Studio (modified version): its own
+           repository, not ZhiThemes' (Zhi does not support this edition); sysInfo.home stays the original's */
+        var issues = 'https://github.com/strongt1me/PS5-Theme-Studio/issues/new';
         rdone.innerHTML = 'Now open an issue on GitHub: <a target="_blank" rel="noopener"></a> — say in a line what ' +
           'happened and <b>attach</b> the file <b></b> (drag it into the issue).';
         rdone.querySelector('a').href = issues;
@@ -8059,7 +8060,7 @@
     sec.innerHTML = '<h2>About ZhiThemes</h2>' +
       '<div class="card about"><img class="aboutlogo" alt="ZhiThemes logo"><div class="key">ZhiThemes <span class="ver"></span></div>' +
       '<p>Custom themes for the PS5 Home screen, made by <b>Zhi</b>.</p>' +
-      '<p>This is a modified version of ZhiThemes (PS5 Theme Creator edition: multilingual editor). It is not the original. ' +
+      '<p>This is a modified version of ZhiThemes (PS5 Theme Studio: multilingual editor). It is not the original. ' +
       'Original project: <a href="https://github.com/itsRealZhi/ZhiThemes" target="_blank" rel="noopener">ZhiThemes by Zhi</a>.</p>' +
       '<p>Change the tiles (square or vertical covers), the focus frame, fonts, colours, wallpapers (images or .mp4 ' +
       'video), game folders, custom covers and backgrounds per game, the Settings and Trophies screens, and more. ' +

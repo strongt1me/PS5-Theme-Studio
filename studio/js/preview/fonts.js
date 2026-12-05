@@ -10,6 +10,11 @@ const KINDS = [
   ['e', 'elementFont']
 ];
 
+/* the PS5's own font files (font fields offer them without a file in the theme): the preview has no copy,
+   so it keeps the stock font instead of asking the server for a theme file that is not there */
+const PS5_FONTS = new Set(['n023055ts.ttf', 'n023055ms.ttf', 'c041056ts.ttf', 'd013013ds.ttf', 'e046323ts.ttf',
+  'e046323ms.ttf', 'k006004ds.ttf', 'SSTTypewriter-Roman.otf', 'SSTTypewriter-Bd.otf', 'SST-Medium.otf', 'SST-Light.otf']);
+
 let instance = 0;
 
 export function createFonts(root) {
@@ -19,11 +24,11 @@ export function createFonts(root) {
 
   function load(kind, file, url) {
     const cur = loaded.get(kind);
-    if (cur && cur.file === file) return cur.family;
+    if (cur && cur.file === file && cur.url === url) return cur.family;
     if (cur && cur.face) { try { document.fonts.delete(cur.face); } catch (e) { /* ignore */ } }
-    if (!file || !url) { loaded.set(kind, { file: '', family: '' }); return ''; }
+    if (!file || !url) { loaded.set(kind, { file: file || '', url, family: '' }); return ''; }
     const family = `zt-pv${id}-${kind}-${++seq}`;
-    const entry = { file, family: '', face: null };
+    const entry = { file, url, family: '', face: null };
     loaded.set(kind, entry);
     try {
       const face = new FontFace(family, `url("${url}")`);
@@ -44,8 +49,9 @@ export function createFonts(root) {
     KINDS.forEach(([k, key]) => {
       const file = typeof E[key] === 'string' ? E[key] : '';
       const e = loaded.get(k);
-      if (!e || e.file !== file) {
-        load(k, file, file ? assetUrl('fonts', file) : '');
+      const url = file && !PS5_FONTS.has(file) ? assetUrl('fonts', file) : '';
+      if (!e || e.file !== file || e.url !== url) {
+        load(k, file, url);
         const n = loaded.get(k);
         if (n) n.owner = owner;
       }
@@ -67,7 +73,13 @@ export function createFonts(root) {
     set('--pv-fam-e', fam('e') || normal);
   }
 
-  return { update, STOCK };
+  /** the fonts of this preview leave document.fonts (every editor open makes a new preview) */
+  function destroy() {
+    for (const e of loaded.values()) { if (e.face) { try { document.fonts.delete(e.face); } catch (err) { /* ignore */ } } }
+    loaded.clear();
+  }
+
+  return { update, destroy, STOCK };
 }
 
 /** class for a font style field value ('', 'bold', 'italic', 'bold italic', 'element font') */

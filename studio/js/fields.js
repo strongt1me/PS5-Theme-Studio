@@ -35,8 +35,9 @@ export function normalize(f, v) {
       let n = Number(v);
       if (!Number.isFinite(n)) n = Number(f.default) || 0;
       if (f.min != null) n = Math.max(f.min, n);
-      if (f.max != null) n = Math.min(f.max, n);
-      if (f.step) { const inv = 1 / f.step; n = Math.round(n * inv) / inv; }
+      if (f.max != null && !f.maxFrom) n = Math.min(f.max, n);   // a maxFrom field's bound moves with another field
+      /* onto the slider's grid, except the stock value, which may be off it (0.18 with step 0.05) */
+      if (f.step && Math.abs(n - Number(f.default)) > 1e-9) { const inv = 1 / f.step; n = Math.round(n * inv) / inv; }
       return Math.round(n * 1e6) / 1e6;
     }
     case 'color': {
@@ -59,7 +60,7 @@ export function sameAsStock(f, v) {
 // ---------- tiny expression evaluator for visibleWhen / disabledWhen (no eval) ----------
 function tokenize(src) {
   const out = [];
-  const re = /\s*(&&|\|\||===|!==|==|!=|>=|<=|>|<|!|\(|\)|'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|[A-Za-z_$][\w$]*)/y;
+  const re = /\s*(&&|\|\||===|!==|==|!=|>=|<=|>|<|!|\?|:|\(|\)|'[^']*'|"[^"]*"|-?\d+(?:\.\d+)?|[A-Za-z_$][\w$]*)/y;
   let m;
   re.lastIndex = 0;
   while (re.lastIndex < src.length && (m = re.exec(src))) out.push(m[1]);
@@ -75,11 +76,15 @@ function compile(src) {
   function primary() {
     const t = next();
     if (t === undefined) return () => undefined;
-    if (t === '(') { const e = or(); if (peek() === ')') next(); return e; }
+    if (t === '(') { const e = cond(); if (peek() === ')') next(); return e; }
     if (/^['"]/.test(t)) { const s = t.slice(1, -1); return () => s; }
     if (/^-?\d/.test(t)) { const n = Number(t); return () => n; }
     if (t === 'true') return () => true;
     if (t === 'false') return () => false;
+    if (t === 'isVideo' && peek() === '(') {      // isVideo(x): x ends in .mp4 / .m4v (as the engine's isVideoName)
+      next(); const e = cond(); if (peek() === ')') next();
+      return ctx => /\.(mp4|m4v)$/i.test(String(e(ctx) ?? ''));
+    }
     return ctx => ctx(t);
   }
   function unary() {
@@ -105,7 +110,13 @@ function compile(src) {
   }
   function and() { let l = cmp(); while (peek() === '&&') { next(); const r = cmp(); const a = l; l = ctx => a(ctx) && r(ctx); } return l; }
   function or() { let l = and(); while (peek() === '||') { next(); const r = and(); const a = l; l = ctx => a(ctx) || r(ctx); } return l; }
-  const fn = or();
+  function cond() {                                 // a ? b : c
+    const c = or();
+    if (peek() !== '?') return c;
+    next(); const a = cond(); if (peek() === ':') next(); const b = cond();
+    return ctx => (c(ctx) ? a(ctx) : b(ctx));
+  }
+  const fn = cond();
   cache.set(src, fn);
   return fn;
 }
@@ -113,7 +124,9 @@ function compile(src) {
 /** evaluate a field condition against a settings object */
 export function evalWhen(expr, settings) {
   if (!expr) return true;
-  const ctx = k => (k === '__fake' ? effective(settings, 'titleMode') === 'fake' : effective(settings, k));
+  /* __mode: the title mode, "game" when empty (the classic editor's cur.__mode); __fake: it is "fake" */
+  const mode = () => effective(settings, 'titleMode') || 'game';
+  const ctx = k => (k === '__fake' ? mode() === 'fake' : k === '__mode' ? mode() : effective(settings, k));
   try { return Boolean(compile(expr)(ctx)); } catch { return true; }
 }
 

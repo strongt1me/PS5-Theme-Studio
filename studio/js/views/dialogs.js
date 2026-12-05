@@ -253,8 +253,9 @@ export async function importFiles(files) {
   for (const f of list) {
     try {
       const r = await api.importPack(f);
-      last = r.theme || r.name;
-      toast(t('import.ok', { name: last }), { kind: 'ok', action: { label: t('common.open'), onClick: () => go(`/edit/${encodeURIComponent(last)}`) } });
+      const name = r.theme || r.name;   // each toast opens its own theme
+      last = name;
+      toast(t('import.ok', { name }), { kind: 'ok', action: { label: t('common.open'), onClick: () => go(`/edit/${encodeURIComponent(name)}`) } });
     } catch (e) { toast(t('import.fail', { name: f.name, msg: e.message }), { kind: 'err' }); }
   }
   await loadThemes();

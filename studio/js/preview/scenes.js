@@ -96,9 +96,9 @@ export function createSettings(stage) {
         border: bw > 0 ? `${bw}px solid ${E.sysRowBorderColor || '#fff'}` : 'none', color: '#fff', fontSize: 30, outline: i === 0 ? '3px solid rgba(255,255,255,.75)' : 'none', outlineOffset: 3 });
       const [label, ic] = ITEMS[i];
       const sw = i === 2 || i === 5;
-      html(r, [i, icol, dim, E.sysSwitchOnColor, E.sysSwitchOffColor, E.sysSwitchThumbColor, E.sysSwitchCorners, E.sysTextDimColor].join('|'), () =>
+      html(r, [i, icol, dim, E.sysSwitchOnColor, E.sysSwitchOffColor, E.sysSwitchThumbColor, E.sysSwitchThumbOffColor, E.sysSwitchCorners, E.sysSwitchKnobCorners, E.sysTextDimColor].join('|'), () =>
         `<span style="display:inline-grid;place-items:center;width:52px;height:52px">${icon(i % 2 ? 'game_list' : 'settings', 44, icol, 3)}</span><span>${label}</span><span style="margin-left:auto;color:${esc(dim)};font-size:26px;${sw ? 'display:none' : ''}">›</span>` +
-        (sw ? `<span class="pv-switch" style="background:${esc(i === 2 ? (E.sysSwitchOnColor || '#2d8cff') : (E.sysSwitchOffColor || 'rgba(255,255,255,.28)'))};border-radius:${E.sysSwitchCorners === '' ? 22 : num(E.sysSwitchCorners, 22)}px"><i style="${i === 2 ? 'right:4px' : 'left:4px'};background:${esc(E.sysSwitchThumbColor || '#fff')};border-radius:${E.sysSwitchKnobCorners === '' ? 50 : num(E.sysSwitchKnobCorners, 50)}${E.sysSwitchKnobCorners === '' ? '%' : 'px'}"></i></span>` : ''));
+        (sw ? `<span class="pv-switch" style="background:${esc(i === 2 ? (E.sysSwitchOnColor || '#2d8cff') : (E.sysSwitchOffColor || 'rgba(255,255,255,.28)'))};border-radius:${E.sysSwitchCorners === '' ? 22 : num(E.sysSwitchCorners, 22)}px"><i style="${i === 2 ? 'right:4px' : 'left:4px'};background:${esc((i === 2 ? E.sysSwitchThumbColor : E.sysSwitchThumbOffColor) || '#fff')};border-radius:${E.sysSwitchKnobCorners === '' ? 50 : num(E.sysSwitchKnobCorners, 50)}${E.sysSwitchKnobCorners === '' ? '%' : 'px'}"></i></span>` : ''));
     });
     css(avatarEl, { position: 'absolute', left: 80, top: 56 });
     html(avatarEl, 'a', avatar(72));

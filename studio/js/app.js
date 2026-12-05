@@ -88,6 +88,17 @@ function renderHeader() {
   header.hidden = route.name === 'welcome';
 }
 
+/* a PS5 status change (every 45 s) swaps only the pill: a rebuilt header would take the theme name being
+   typed and the keyboard focus away */
+function updatePs5Pill() {
+  const old = header.querySelector('.ps5-pill');
+  if (!old) { renderHeader(); return; }
+  const had = document.activeElement === old;
+  const pill = ps5Pill();
+  old.replaceWith(pill);
+  if (had) pill.focus();
+}
+
 // ------------------------------------------------------------------ routing
 /* the open theme, kept across a redraw of the same theme (language switch, rename):
    its undo history stays */
@@ -170,6 +181,10 @@ window.addEventListener('dragenter', e => {
   if (++dragDepth === 1 && !overlay) { overlay = h('div', { class: 'drop-overlay' }, h('div', null, icon('import'), t('drop.title'), h('small', null, t('drop.sub')))); document.body.append(overlay); }
 });
 window.addEventListener('dragleave', e => { if (hasFiles(e) && --dragDepth <= 0) { dragDepth = 0; overlay && overlay.remove(); overlay = null; } });
+/* every drop ends the drag, also one a picture field or the Covers / Home view takes (they stop it on the way up) */
+const endDrag = () => { dragDepth = 0; overlay && overlay.remove(); overlay = null; };
+window.addEventListener('drop', endDrag, true);
+window.addEventListener('dragend', endDrag);
 window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
 window.addEventListener('drop', async e => {
   if (!hasFiles(e)) return;
@@ -198,7 +213,7 @@ async function start() {
       : [h('h3', null, 'Server not reachable'), h('p', null, 'Start the Studio with Start-Studio.bat and reload this page.')])));
     return;
   }
-  on('ps5', renderHeader);
+  on('ps5', updatePs5Pill);
   on('session', renderHeader);
   on('prefs', () => {});
   onLang(() => { renderRoute({ keepSession: true }); });
