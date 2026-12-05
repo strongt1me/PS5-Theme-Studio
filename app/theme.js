@@ -26,7 +26,7 @@
     rowBounce: false,        /* the row bounces at the end of the slide (false) */
     rowBounceStrength: 0.65, /* bounce strength, 0 to 1 (0.65) */
     rowMaxGames: 12,         /* games (and folders) in the Games row, 1 to 20; the Store and the Game Library stay; above 12 the row is filled from every installed title (12) */
-    rowMaxMedia: 0,          /* experimental, not tested on a console: apps in the Media row, 1 to 30, 0 = as the PS5; the system tiles stay; the row is filled from every installed media app when the Home lists fewer (0) */
+    rowMaxMedia: 0,          /* experimental, only briefly tried on a real console: apps in the Media row, 1 to 30, 0 = as the PS5; the system tiles stay; the row is filled from every installed media app when the Home lists fewer (0) */
     rowFastRepeat: true,     /* when pressing several times in a row, the row and animations use the stock speed (true) */
     rowRepeatWindow: 350,    /* ms between presses to count as "in a row"; more = more presses are fast (350) */
     rowX: 0,                 /* move the row horizontally, + = right (0) */

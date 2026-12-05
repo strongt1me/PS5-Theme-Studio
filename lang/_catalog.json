@@ -453,7 +453,7 @@
   "Every tile with an animated picture moves, not only the focused one (one video player each: heavy)",
   "Everything goes to one file,",
   "Experimental",
-  "Experimental, not tested on a console: how many apps the Media row shows, 1 to 30; 0 = as the PS5. The system tiles stay; with a higher number the row is filled from every installed media app",
+  "Experimental, only briefly tried on a real console: how many apps the Media row shows, 1 to 30; 0 = as the PS5. The system tiles stay; with a higher number the row is filled from every installed media app",
   "Experimental: Things still being tested (9 fields, 0 changed)",
   "Experimental: a box on the Home with live numbers (ShellUI fps, console RAM/VRAM, ShellUI free memory, mono, CPU use, temperatures, fan, uptime, loads). Move it in the Screen tab",
   "Experimental: a box on the Home with live numbers (ShellUI fps, console RAM/VRAM, ShellUI free memory, mono, CPU use, temperatures, fan, uptime, loads). Move it in the Screen tab ·",

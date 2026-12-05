@@ -32,7 +32,7 @@
   "real PS5 position": "posizione reale su PS5",
   "⚠ Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper": "⚠ Non può essere attivo insieme a «Sfondo PS5 semplice» (vince quello): disattivalo per usare il wallpaper.",
   "Apps in the Media row": "App nella riga Media",
-  "Experimental, not tested on a console: how many apps the Media row shows, 1 to 30; 0 = as the PS5. The system tiles stay; with a higher number the row is filled from every installed media app": "Sperimentale, non testato su una console: quante app mostra la riga Media, da 1 a 30; 0 = come la PS5. I riquadri di sistema restano; con un numero più alto la riga viene riempita con tutte le app multimediali installate",
+  "Experimental, only briefly tried on a real console: how many apps the Media row shows, 1 to 30; 0 = as the PS5. The system tiles stay; with a higher number the row is filled from every installed media app": "Sperimentale, provato solo brevemente su una console reale: quante app mostra la riga Media, da 1 a 30; 0 = come la PS5. I riquadri di sistema restano; con un numero più alto la riga viene riempita con tutte le app multimediali installate",
   "As the PS5": "Come la PS5"
  },
  "templates": {
