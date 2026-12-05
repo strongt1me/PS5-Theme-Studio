@@ -89,7 +89,7 @@ source of the binary is.
   `PS5-Theme-Studio-<version>.elf`. With several payload manager entries the update replaces PS5 Theme Studio's
   own (`PS5-Theme-Studio-*`, then `ZhiThemes-Creator*`) and an upstream ZhiThemes entry only when there is no
   other. `tools/make_update.py` makes and signs `update/latest.json` and refuses an ELF of another build or key
-  (tests: `tests/test_make_update.py`). While the repository is private the check finds nothing.
+  (tests: `tests/test_make_update.py`).
 - The published ELF carries no paths of the build machine: no RUNPATH, and the file names in log lines are
   relative (`build_elf.sh`, which also checks this after every build).
 - Crash fix for loading through a browser-based Payload Manager: the original ShellUI module switched the whole ShellUI

@@ -1,0 +1,9 @@
+{
+ "version": "1.0.0",
+ "build": 1000,
+ "size": 11078304,
+ "sha256": "420919e9bf5cdfce586054b6dce680e80227903513756ee9309aabb810e18c83",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.0/PS5-Theme-Studio-1.0.0.elf",
+ "notes": "First public release of PS5 Theme Studio.",
+ "sig": "rzzbuKhRSuq+LIaGOjaoFQNMOtZJNyWN2LvHgctiLI3NF9VZtimIcIxaWNck1mNo4TVi0gRcdD2dVPsB+SPVCg=="
+}
