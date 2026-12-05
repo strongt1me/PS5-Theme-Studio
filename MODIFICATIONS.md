@@ -27,6 +27,22 @@ source of the binary is.
   tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
   live wallpaper of LiveShell (ZiZc3, GPL-3.0), which comes with Home Hider: on/off, choose, upload and delete videos.
   The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. No code of either was copied.
+- "Music & sound" in the simple view: the engine's existing Home music and video sound fields. The music is made
+  into an MP4 with AAC sound in the browser before the upload, because the PS5 plays the Home music only in that
+  form. This is the classic editor's conversion (`musicMp4`, `mp4ProgressiveAll`), ported to `studio/js/music.js`.
+  There is also a Listen button.
+- A Gallery view for themes from the public list of PS5 Theme Studio's gallery repository
+  (`strongt1me/PS5-Theme-Studio-Gallery`, `index.json`):
+  - The local server (`/api/v1/gallery*`) reads only that address and only the paths the list names.
+  - It loads a theme only when the file has the size and SHA-256 the list gives, and then imports it like a
+    `.ztheme` from the PC.
+  - `gallery.json` in the data folder remembers which gallery theme is in the library.
+  - `gallery-template/` is the starting content for that repository: README, an empty list, and
+    `tools/add_theme.py`, which writes an entry.
+  - Tests: `tests/test_gallery.py`.
+- Covers: a note that the list holds every installed title, homebrew apps too (the payload's `/games` already
+  did). Each format also gets a "Download template" button: an empty picture in the format's size with the safe
+  area marked, drawn in the browser.
 - Languages: English, Deutsch, Español, Français, Italiano.
 - `studio/data/fields.json` is generated from the engine by `tools/extract_fields.py` (568 fields with ranges,
   defaults and conditions), so the Advanced view covers every field.
@@ -35,7 +51,7 @@ source of the binary is.
 - Stores themes on disk in the format the payload uses; `.ztheme` export/import follow `zt_theme_json.cpp` and
   `zt_install.cpp`. Listens on 127.0.0.1 only, checks Host and Origin, limits ZIP entries and sizes.
 - Serves the Studio at `/`, the original ZhiThemes editor at `/classic`, and a REST API under `/api/v1`.
-- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_covers.py`, `tests/test_home.py` (against
+- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_covers.py`, `tests/test_gallery.py`, `tests/test_home.py` (against
   `tests/homehider_standin.py`), `tests/studio/`.
 
 **Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)

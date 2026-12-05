@@ -12,6 +12,7 @@ import { buildControl } from '../ui/controls.js';
 import { buildMacro } from '../macros.js';
 import { btn, menu, toast, openDialog } from '../ui/kit.js';
 import { cropWallpaper } from '../ui/crop.js';
+import { AUDIO_FILE, musicMp4, musicSeconds } from '../music.js';
 import { extractPalette, averageLuminance, canvasToBlob } from '../gfx.js';
 import { PRESETS, applyPreset, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { checkTheme, worst } from '../health.js';
@@ -38,7 +39,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   const state = { cat: lastCat, query: '', scene: 'home', compare: false, guides: { safeArea: false, grid: false }, adv: { experimental: false, changedOnly: false } };
   let palette = [], wallLum = null, pv = null;
   const registry = new Set(); // built controls currently in the panel
-  const openGroups = new Set(JSON.parse(localStorage.getItem('studio.open') || '["presets","accent","rounding","shape","count","focus","wallpaper","fade","tabs","quick","font","title","glow","anims","sys","offline","hiderow"]'));
+  const openGroups = new Set(JSON.parse(localStorage.getItem('studio.open') || '["presets","accent","rounding","shape","count","focus","wallpaper","fade","tabs","quick","font","title","glow","anims","music","videosound","sys","offline","hiderow"]'));
 
   // ------------------------------------------------------------------ control context
   const ctx = {
@@ -46,7 +47,19 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     palette: () => palette,
     async upload(spec, file, setProgress) {
       let f = file;
-      if (spec.kind === 'wallpapers' && spec.key !== 'bgOverlay' && /^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      if (spec.key === 'homeMusic') {
+        /* the PS5 plays the Home music only as an MP4 with AAC sound: made here, in real time */
+        if (!AUDIO_FILE.test(file.name)) { toast(t('music.badType'), { kind: 'err' }); return null; }
+        const secs = await musicSeconds(file);
+        if (secs == null) { toast(t('music.noSound'), { kind: 'err' }); return null; }
+        const note = toast(t('music.converting', { name: file.name, sec: Math.max(1, Math.round(secs)) }), { kind: 'info', timeout: 0 });
+        let blob;
+        try { blob = await musicMp4(file, p => setProgress(p)); }
+        catch (e) { toast(t(e.code === 'no-recorder' ? 'music.noRecorder' : e.code === 'no-sound' ? 'music.noSound' : 'music.failed'), { kind: 'err' }); return null; }
+        finally { if (note && note.close) note.close(); }
+        f = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.mp4`, { type: 'video/mp4' });
+        setProgress(0);
+      } else if (spec.kind === 'wallpapers' && spec.key !== 'bgOverlay' && /^image\/(png|jpe?g|webp)$/.test(file.type)) {
         const blob = await cropWallpaper(file);
         if (!blob) return null;
         f = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });

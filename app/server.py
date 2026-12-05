@@ -24,6 +24,7 @@ Storage (like /user/data/ZhiThemes on the PS5):
   DIR/active_theme.txt, DIR/steamgrid.key, DIR/Logs/, DIR/Thumbs/, DIR/prefs.json, DIR/ps5.json
 """
 import argparse
+import hashlib
 import http.client
 import http.server
 import io
@@ -2208,11 +2209,84 @@ def sgdb_img_check(url, mimes=SGDB_MIMES):
     return mimes[ext], ''
 
 
+# ---------------------------------------------------------------------------
+# Theme gallery: a public list of themes (index.json) and the .ztheme files next to it, in PS5 Theme Studio's
+# gallery repository. Only that address is read, only paths the list names, and every theme file must have the
+# size and SHA-256 the list gives; then it goes through the same import as a .ztheme from the PC.
+
+GALLERY_REPO = 'strongt1me/PS5-Theme-Studio-Gallery'
+GALLERY_BASE = 'https://raw.githubusercontent.com/%s/main/' % GALLERY_REPO
+GALLERY_PAGE = 'https://github.com/%s' % GALLERY_REPO
+GALLERY_MAX_INDEX = 1 << 20
+GALLERY_MAX_ITEMS = 500
+GALLERY_MAX_THEME = 1 << 30
+GALLERY_MAX_PREVIEW = 4 << 20
+GALLERY_CACHE_SEC = 300
+GALLERY_ID = re.compile(r'[a-z0-9][a-z0-9-]{0,47}')
+GALLERY_PATH = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9][A-Za-z0-9._-]{0,99}){0,3}')
+GALLERY_PREVIEW = {'png': ('image/png', (b'\x89PNG\r\n\x1a\n',)), 'jpg': ('image/jpeg', (b'\xff\xd8\xff',)),
+                   'jpeg': ('image/jpeg', (b'\xff\xd8\xff',)), 'webp': ('image/webp', (b'RIFF',))}
+
+
+def gallery_text(v, limit):
+    """A line of text from the list: no control characters, at most `limit` characters ('' if not text)."""
+    if not isinstance(v, str):
+        return ''
+    v = ''.join(c for c in v if c.isprintable() or c == ' ')
+    return ' '.join(v.split())[:limit]
+
+
+def gallery_path_ok(v, exts):
+    return (isinstance(v, str) and GALLERY_PATH.fullmatch(v) is not None and '..' not in v
+            and v.rsplit('.', 1)[-1].lower() in exts)
+
+
+def gallery_item(e):
+    """One entry of index.json -> the entry the Studio gets, or None when it is not usable."""
+    if not isinstance(e, dict):
+        return None
+    gid, file, sha, size = e.get('id'), e.get('file'), e.get('sha256'), e.get('size')
+    if not isinstance(gid, str) or not GALLERY_ID.fullmatch(gid):
+        return None
+    if not gallery_path_ok(file, ('ztheme',)):
+        return None
+    if not isinstance(sha, str) or not re.fullmatch(r'[0-9a-fA-F]{64}', sha):
+        return None
+    if isinstance(size, bool) or not isinstance(size, int) or not 0 < size <= GALLERY_MAX_THEME:
+        return None
+    desc = e.get('description')
+    if isinstance(desc, dict):
+        desc = {k: gallery_text(v, 300) for k, v in list(desc.items())[:12]
+                if isinstance(k, str) and re.fullmatch(r'[a-z]{2}', k) and gallery_text(v, 300)}
+    else:
+        desc = gallery_text(desc, 300)
+    preview = e.get('preview')
+    added = e.get('added')
+    return {'id': gid, 'name': gallery_text(e.get('name'), 60) or gid, 'author': gallery_text(e.get('author'), 60),
+            'license': gallery_text(e.get('license'), 40), 'description': desc or '', 'size': size,
+            'sha256': sha.lower(), 'file': file,
+            'preview': preview if gallery_path_ok(preview, GALLERY_PREVIEW) else '',
+            'added': added if isinstance(added, str) and re.fullmatch(r'\d{4}-\d{2}-\d{2}', added) else ''}
+
+
+def gallery_items(obj):
+    """index.json -> ([usable entries], how many were left out). ValueError when it is no gallery list."""
+    if not isinstance(obj, dict) or obj.get('format') != 1 or not isinstance(obj.get('themes'), list):
+        raise ValueError('not a gallery list (format 1)')
+    out, seen = [], set()
+    for e in obj['themes'][:GALLERY_MAX_ITEMS]:
+        item = gallery_item(e)
+        if item is not None and item['id'] not in seen:
+            seen.add(item['id'])
+            out.append(item)
+    return out, len(obj['themes']) - len(out)
+
+
 class Backend:
     """What the request handlers share."""
 
     def __init__(self, data_dir, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
-                 scan_hosts=None):
+                 scan_hosts=None, gallery_base=GALLERY_BASE):
         self.app_dir = app_dir
         self.page = os.path.join(app_dir, 'editor.html')
         self.i18n = os.path.join(app_dir, 'i18n.js')
@@ -2223,6 +2297,9 @@ class Backend:
         self.scan_hosts = scan_hosts          # None = the PC's own /24; a list or a function (tests)
         self.scan_lock = threading.Lock()
         self.conf_lock = threading.Lock()     # prefs.json, ps5.json, steamgrid.key: one writer at a time
+        self.gallery_base = gallery_base      # another address only for tests
+        self.gallery_lock = threading.Lock()
+        self.gallery_cache = None             # (time, entries, left out)
         self.data_dir = os.path.abspath(data_dir)
         self.log = Log(os.path.join(self.data_dir, 'Logs'))
         template = read_text_file(os.path.join(app_dir, 'theme.js'), 64 << 20)
@@ -2251,6 +2328,21 @@ class Backend:
             return False
         with self.conf_lock:
             return write_atomic(path, key)
+
+    # -- gallery.json: which gallery theme (id, SHA-256) became which theme of the library
+    def gallery_record(self):
+        try:
+            obj = json.loads(read_text_file(os.path.join(self.data_dir, 'gallery.json'), 1 << 20) or '{}')
+        except ValueError:
+            return {}
+        return {k: v for k, v in obj.items() if isinstance(v, dict)} if isinstance(obj, dict) else {}
+
+    def gallery_remember(self, gid, sha, theme):
+        with self.conf_lock:
+            rec = self.gallery_record()
+            rec[gid] = {'sha256': sha, 'theme': theme}
+            return write_atomic(os.path.join(self.data_dir, 'gallery.json'),
+                                json.dumps(rec, ensure_ascii=False, indent=1))
 
     # -- the Studio's files: one folder, served from the root of the server
     def studio_path(self, rel):
@@ -2702,6 +2794,8 @@ class ApiMixin:
             return self._api_ps5(method, parts, only, q)
         if head == 'sgdb':
             return self._api_sgdb(method, parts, only, q)
+        if head == 'gallery':
+            return self._api_gallery(method, parts, only, q)
         raise ApiError(404, 'not-found', 'no such API route')
 
     def _api_info(self):
@@ -3788,6 +3882,126 @@ class ApiMixin:
         return data
 
 
+    # -- theme gallery (GALLERY_BASE: index.json, the previews and the .ztheme files it names)
+    def _api_gallery(self, method, parts, only, q):
+        sub = parts[1] if len(parts) > 1 else ''
+        if len(parts) > 2:
+            raise ApiError(404, 'not-found', 'no such API route')
+        if not sub:
+            only('GET')
+            items, skipped = self._gallery_list(q.get('refresh') == '1')
+            rec, store = self.be.gallery_record(), self.store
+            out = []
+            for it in items:
+                r = rec.get(it['id']) or {}
+                have = r.get('theme') if r.get('sha256') == it['sha256'] else ''
+                out.append(dict({k: v for k, v in it.items() if k != 'file'}, preview=bool(it['preview']),
+                                theme=have if isinstance(have, str) and theme_name_ok(have) and store.exists(have)
+                                else ''))
+            return self._api_send({'source': GALLERY_PAGE, 'items': out, 'skipped': skipped})
+        if sub == 'preview':
+            only('GET')
+            it = self._gallery_find(q.get('id', ''))
+            if not it['preview']:
+                raise ApiError(404, 'not-found', 'this theme has no preview')
+            mime, magics = GALLERY_PREVIEW[it['preview'].rsplit('.', 1)[-1].lower()]
+            data = self._gallery_read(it['preview'], GALLERY_MAX_PREVIEW)
+            if not data.startswith(magics) or (mime == 'image/webp' and data[8:12] != b'WEBP'):
+                raise ApiError(502, 'gallery-bad', 'the preview is not the picture its name says')
+            self._begin(200, mime, len(data), {'Cache-Control': 'private, max-age=3600',
+                                               'X-Content-Type-Options': 'nosniff'})
+            self.wfile.write(data)
+            return
+        if sub == 'install':
+            only('POST')
+            gid = self._json_body().get('id')
+            it = self._gallery_find(gid if isinstance(gid, str) else '')
+            return self._gallery_install(it)
+        raise ApiError(404, 'not-found', 'no such API route')
+
+    def _gallery_list(self, refresh=False):
+        be = self.be
+        with be.gallery_lock:
+            c = be.gallery_cache
+            if c and not refresh and time.time() - c[0] < GALLERY_CACHE_SEC:
+                return c[1], c[2]
+            try:
+                obj = json.loads(self._gallery_read('index.json', GALLERY_MAX_INDEX).decode('utf-8'),
+                                 parse_constant=_bad_constant)
+                items, skipped = gallery_items(obj)
+            except (ValueError, RecursionError) as e:
+                be.log.add('api: gallery list refused: %s' % str(e)[:120])
+                raise ApiError(502, 'gallery-bad', 'the gallery list cannot be read')
+            be.gallery_cache = (time.time(), items, skipped)
+            if skipped:
+                be.log.add('api: gallery: %d entries left out (incomplete or wrong)' % skipped)
+            return items, skipped
+
+    def _gallery_find(self, gid):
+        if not GALLERY_ID.fullmatch(gid or ''):
+            raise ApiError(400, 'bad-id', 'that is not a gallery theme')
+        for it in self._gallery_list()[0]:
+            if it['id'] == gid:
+                return it
+        raise ApiError(404, 'not-found', 'no such theme in the gallery')
+
+    def _gallery_open(self, path):
+        try:
+            return fetch(self.be.gallery_base + path)
+        except urllib.error.HTTPError as e:
+            e.close()
+            if e.code == 404:
+                raise ApiError(502, 'gallery-missing', 'the gallery has no %s yet' % path)
+            raise ApiError(502, 'gallery-unreachable', 'gallery: HTTP %d' % e.code)
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
+            raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % getattr(e, 'reason', e))
+
+    def _gallery_read(self, path, limit):
+        resp = self._gallery_open(path)
+        try:
+            with resp:
+                data = resp.read(limit + 1)
+        except (http.client.HTTPException, OSError, ValueError) as e:
+            raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % e)
+        if len(data) > limit:
+            raise ApiError(502, 'gallery-bad', 'gallery: %s is too big' % path)
+        return data
+
+    def _gallery_install(self, it):
+        be, store = self.be, self.store
+        d = os.path.join(be.data_dir, 'Install')
+        os.makedirs(d, exist_ok=True)
+        fd, tmp = tempfile.mkstemp(prefix='.gallery-', suffix='.part', dir=d)
+        os.close(fd)
+        try:
+            resp = self._gallery_open(it['file'])
+            digest, got = hashlib.sha256(), 0
+            try:
+                with resp, open(tmp, 'wb') as f:
+                    while got <= it['size']:
+                        chunk = resp.read(min(CHUNK, it['size'] + 1 - got))
+                        if not chunk:
+                            break
+                        digest.update(chunk)
+                        f.write(chunk)
+                        got += len(chunk)
+            except (http.client.HTTPException, OSError, ValueError) as e:
+                raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % e)
+            if got != it['size'] or digest.hexdigest() != it['sha256']:
+                be.log.add('api: gallery %s: the file does not match the list (%d bytes)' % (it['id'], got))
+                raise ApiError(502, 'gallery-mismatch', 'the file does not match the gallery list')
+            stem = it['file'].rsplit('/', 1)[-1]
+            err, theme = store.install_file(tmp, stem, '', activate=False)
+        finally:
+            self._unlink(tmp)
+        if err:
+            be.log.add('api: gallery %s: %s' % (it['id'], err))
+            raise ApiError(400, 'bad-pack', err)
+        be.gallery_remember(it['id'], it['sha256'], theme)
+        be.log.add('api: gallery theme %s installed as %s' % (it['id'], theme))
+        self._api_send({'theme': theme}, 201)
+
+
 class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
     server_version = 'PS5ThemeCreator'
     sys_version = ''
@@ -4495,9 +4709,9 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
-                scan_hosts=None, hh_port=HH_PORT):
+                scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE):
     """A server on 127.0.0.1 (port 0 = any free one); .backend has the store and the log."""
-    backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts)
+    backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base)
     backend.hh_port = hh_port
     httpd = Server(('127.0.0.1', port), Handler)
     httpd.backend = backend

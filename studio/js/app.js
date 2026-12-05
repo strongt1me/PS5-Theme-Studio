@@ -13,6 +13,7 @@ import { renderEditor } from './views/editor.js';
 import { renderWelcome } from './views/welcome.js';
 import { renderCovers } from './views/covers.js';
 import { renderHome } from './views/home.js';
+import { renderGallery } from './views/gallery.js';
 import { openSettings, openAbout, openNewTheme, importFiles, openSend } from './views/dialogs.js';
 import { PRESETS } from './presets.js';
 import { CATEGORIES } from './schema.js';
@@ -61,12 +62,12 @@ function renderHeader() {
     });
     parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), input));
   }
-  if (route.name === 'covers' || route.name === 'home') {
+  if (route.name === 'covers' || route.name === 'home' || route.name === 'gallery') {
     parts.push(h('div', { class: 'crumbs' }, h('button', { class: 'btn ghost sm', type: 'button', onClick: () => go('/') }, t('nav.library')), icon('chevR'), h('span', { class: 'crumb-title' }, t(`${route.name}.title`))));
   }
   parts.push(h('div', { class: 'grow' }), ps5Pill());
-  if (route.name === 'library' || route.name === 'covers' || route.name === 'home') {
-    for (const [name, ic, path] of [['covers', 'image', '/covers'], ['home', 'tiles', '/home']]) {
+  if (route.name === 'library' || route.name === 'covers' || route.name === 'home' || route.name === 'gallery') {
+    for (const [name, ic, path] of [['gallery', 'grid', '/gallery'], ['covers', 'image', '/covers'], ['home', 'tiles', '/home']]) {
       const here = route.name === name;
       const b = btn(t(`${name}.title`), { icon: ic, kind: here ? '' : 'subtle', size: 'sm', cls: `hdr-covers hdr-${name}${here ? ' toggled' : ''}`, tip: t(`${name}.tip`), onClick: () => go(path) });
       b.setAttribute('aria-label', t(`${name}.title`));
@@ -119,7 +120,7 @@ async function renderRoute({ keepSession = false } = {}) {
   root.classList.toggle('no-status', route.name !== 'edit');
   root.classList.toggle('no-header', route.name === 'welcome');
   status.hidden = route.name !== 'edit';
-  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' || route.name === 'home' ? `${t(`${route.name}.title`)} · ${app.brand.product}` : app.brand.product;
+  document.title = route.name === 'edit' ? `${route.theme} · ${app.brand.product}` : route.name === 'covers' || route.name === 'home' || route.name === 'gallery' ? `${t(`${route.name}.title`)} · ${app.brand.product}` : app.brand.product;
   try {
     if (route.name === 'edit') {
       const reuse = kept && kept.name === route.theme ? kept : null;
@@ -132,6 +133,7 @@ async function renderRoute({ keepSession = false } = {}) {
     else if (route.name === 'welcome') cleanup = renderWelcome(view);
     else if (route.name === 'covers') { view.classList.add('scroll'); cleanup = renderCovers(view); }
     else if (route.name === 'home') { view.classList.add('scroll'); cleanup = renderHome(view, route.tab); }
+    else if (route.name === 'gallery') { view.classList.add('scroll'); cleanup = renderGallery(view); }
     else { view.classList.add('scroll'); cleanup = renderLibrary(view); }
   } catch (e) { console.error(e); view.append(h('div', { class: 'empty' }, h('h3', null, t('error.title')), h('p', null, String(e.message || e)))); }
   renderHeader();
@@ -142,6 +144,7 @@ function commands() {
   const c = [];
   const ed = app.editor;
   c.push({ id: 'library', label: t('cmd.library'), icon: 'library', run: () => go('/') });
+  c.push({ id: 'gallery', label: t('cmd.gallery'), icon: 'grid', run: () => go('/gallery') });
   c.push({ id: 'covers', label: t('cmd.covers'), icon: 'image', run: () => go('/covers') });
   c.push({ id: 'home', label: t('cmd.home'), icon: 'tiles', run: () => go('/home') });
   c.push({ id: 'live', label: t('cmd.live'), icon: 'video', run: () => go('/home/live') });

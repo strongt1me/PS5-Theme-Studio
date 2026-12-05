@@ -60,6 +60,17 @@ button.st:hover { background: var(--bg-3); color: var(--text); }
 .tcard.new { align-items: center; justify-content: center; min-height: 100%; aspect-ratio: auto; border-style: dashed; border-color: var(--line-3); background: transparent; gap: 10px; color: var(--text-2); font-weight: 600; padding: var(--s-8) var(--s-4); }
 .tcard.new:hover { color: var(--accent); border-color: var(--accent-line); background: var(--accent-soft); }
 .tcard.new svg { width: 30px; height: 30px; }
+
+/* gallery: the same cards, with their buttons below */
+.gal-card { cursor: default; }
+.gal-card:hover { transform: none; }
+.gal-card .thumb { display: grid; place-items: center; color: var(--text-3); }
+.gal-card .thumb > svg { width: 40px; height: 40px; }
+.gal-desc { padding: 0 14px; margin-top: -4px; color: var(--text-2); font-size: var(--fs-sm); }
+.gal-have { display: flex; align-items: center; gap: 6px; padding: 8px 14px 0; color: var(--ok); font-size: var(--fs-sm); }
+.gal-have[hidden] { display: none; }
+.gal-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 14px; margin-top: auto; }
+.gal-foot { display: flex; justify-content: center; margin-top: var(--s-8); }
 .tcard .preset-tag { position: absolute; top: 10px; left: 10px; }
 .tcard.skeleton { aspect-ratio: 16 / 12; cursor: default; }
 

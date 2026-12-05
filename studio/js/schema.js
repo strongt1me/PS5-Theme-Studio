@@ -150,6 +150,21 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: 'sound', icon: 'music', target: null,
+    groups: [
+      { id: 'music', open: true, target: null, controls: [
+        S('homeMusic', { enableKey: 'homeMusicOn', labelKey: 'ctl.homeMusic', noteKey: 'ctl.homeMusic.note' }),
+        S('homeMusicGames', { labelKey: 'ctl.homeMusicGames', requires: 'homeMusicOn' }),
+        S('homeMusicVolume', { labelKey: 'ctl.homeMusicVolume', requires: 'homeMusicOn' }),
+      ] },
+      { id: 'videosound', open: true, target: 'background', controls: [
+        S('wallpaperVideoSound', { labelKey: 'ctl.wallpaperVideoSound', noteKey: 'ctl.wallpaperVideoSound.note' }),
+        S('sysBgVideoSound', { labelKey: 'ctl.sysBgVideoSound' }),
+        S('foldersNoSound', { labelKey: 'ctl.foldersNoSound' }),
+      ] },
+    ],
+  },
+  {
     id: 'screens', icon: 'layers', target: null,
     groups: [
       { id: 'sys', open: true, target: null, controls: [

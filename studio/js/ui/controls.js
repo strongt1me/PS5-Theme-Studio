@@ -8,6 +8,7 @@ import { t, fieldText, optionLabel } from '../i18n.js';
 import { F, field, stock, effective, normalize, displayFactor, toDisplay, fromDisplay, isVisible, isDisabled, groupColor, groupPatch } from '../fields.js';
 import { openColorPicker, DEFAULT_SWATCHES } from './colorpicker.js';
 import { toast, menu } from './kit.js';
+import { MUSIC_ACCEPT } from '../music.js';
 
 export function inferKind(f) {
   if (f.kind) return f.kind;
@@ -248,16 +249,48 @@ function numberField(spec, f, ctx) {
 }
 
 // ------------------------------------------------------------------ files (wallpaper, overlay, icons, fonts)
+/* one music preview at a time ("Listen" next to the Home music); it stops when the view changes */
+let player = null;
+function stopPlayer() {
+  if (!player) return;
+  const p = player;
+  player = null;
+  try { p.audio.pause(); p.audio.removeAttribute('src'); p.audio.load(); } catch { /* already gone */ }
+  p.done();
+}
+window.addEventListener('hashchange', stopPlayer);
 function fileField(spec, f, ctx) {
   const k = f.key, s = ctx.session, kind = f.fileKind;
+  const music = k === 'homeMusic';                 /* made into an MP4 before the upload (views/editor.js) */
+  const accept = music ? MUSIC_ACCEPT : (f.accept || []);
   const pic = h('div', { class: 'pic' });
   const name = h('b', null);
   const meta = h('small', null);
   const bar = h('div', { class: 'progress', hidden: true }, h('i'));
-  const input = h('input', { type: 'file', hidden: true, accept: (f.accept || []).join(',') });
+  const input = h('input', { type: 'file', hidden: true, accept: accept.join(',') });
   const choose = h('button', { class: 'btn sm', type: 'button', onClick: () => input.click() }, icon('upload'), t('asset.choose'));
   const clearBtn = h('button', { class: 'btn sm ghost', type: 'button', onClick: () => s.patch({ [k]: undefined, ...(spec.enableKey ? { [spec.enableKey]: false } : {}) }, { label: fieldText(f).label }) }, icon('trash'), t('common.remove'));
-  const card = h('div', { class: 'asset' }, pic, h('div', { class: 'info' }, name, meta, bar, h('div', { class: 'row', style: { marginTop: '8px' } }, choose, clearBtn)), input);
+  const listen = music ? h('button', { class: 'btn sm ghost', type: 'button', onClick: () => togglePlay() }, icon('play'), h('span', null, t('music.listen'))) : null;
+  const card = h('div', { class: 'asset' }, pic, h('div', { class: 'info' }, name, meta, bar, h('div', { class: 'row', style: { marginTop: '8px' } }, choose, listen, clearBtn)), input);
+  function setPlaying(on) {
+    if (!listen) return;
+    listen.replaceChildren(icon(on ? 'x' : 'play'), h('span', null, t(on ? 'music.stop' : 'music.listen')));
+    listen.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+  function togglePlay() {
+    if (player && player.owner === listen) { stopPlayer(); return; }
+    const v = String(s.get(k) || '');
+    if (!v) return;
+    stopPlayer();
+    const a = new Audio(s.assetUrl(kind, v));
+    a.volume = clamp(Number(s.get('homeMusicVolume')), 0, 1) || 0;
+    player = { audio: a, owner: listen, file: v, done: () => setPlaying(false) };
+    a.addEventListener('ended', stopPlayer);
+    /* stopped before it started: neither "Stop" nor an error */
+    const mine = () => player && player.audio === a;
+    a.play().then(() => { if (mine()) setPlaying(true); })
+      .catch(() => { if (mine()) { stopPlayer(); toast(t('music.cannotPlay'), { kind: 'err' }); } });
+  }
   const c = chrome(spec, f, ctx, [k], card);
   async function take(file) {
     if (!file) return;
@@ -279,7 +312,13 @@ function fileField(spec, f, ctx) {
     choose.lastChild.textContent = v ? t('asset.replace') : t('asset.choose');
     name.textContent = v || t('asset.none');
     const a = s.assets.find(x => x.kind === kind && x.file === v);
-    meta.textContent = a ? formatBytes(a.size) : (v ? '' : (f.accept || []).join('  ').toUpperCase().replace(/\./g, ''));
+    meta.textContent = a ? formatBytes(a.size) : (v ? '' : accept.join('  ').toUpperCase().replace(/\./g, ''));
+    if (listen) {
+      listen.hidden = !v;
+      if (player && player.owner === listen) {
+        if (player.file !== v) stopPlayer(); else player.audio.volume = clamp(Number(s.get('homeMusicVolume')), 0, 1) || 0;
+      }
+    }
     /* rebuilt only when the file changes: refresh runs on every edit, and a new
        <video> each time made the thumbnail flicker and reload while dragging */
     const sig = `${v}|${s.assetVersion}`;
@@ -287,7 +326,8 @@ function fileField(spec, f, ctx) {
     pic.dataset.sig = sig;
     pic.replaceChildren();
     pic.style.backgroundImage = '';
-    if (v && /\.(png|jpe?g|webp|gif)$/i.test(v)) pic.style.backgroundImage = `url("${s.assetUrl(kind, v)}")`;
+    if (v && music) pic.append(icon('music'));
+    else if (v && /\.(png|jpe?g|webp|gif)$/i.test(v)) pic.style.backgroundImage = `url("${s.assetUrl(kind, v)}")`;
     else if (v && /\.mp4$/i.test(v)) pic.append(h('video', { src: s.assetUrl(kind, v), muted: true, preload: 'metadata', playsinline: true }));
     else if (v && kind === 'fonts') pic.append(h('span', { style: { fontSize: '26px', fontWeight: '600', color: 'var(--text)' } }, 'Aa'));
     else pic.append(icon(kind === 'fonts' ? 'type' : 'image'));

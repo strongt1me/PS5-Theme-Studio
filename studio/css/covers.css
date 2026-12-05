@@ -159,3 +159,4 @@
   .cv-bar { padding-left: 14px; gap: var(--s-2); }
   .cv-bar .msg { font-size: var(--fs-sm); }
 }
+.cv-allnote { color: var(--text-3); font-size: var(--fs-sm); margin-top: 2px; }

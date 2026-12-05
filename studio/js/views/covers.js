@@ -1,7 +1,7 @@
 // Covers view: pick the picture each game shows on the Home (tile row, selected tile, background, logo).
 // Pictures live on the console; choices are staged here and written with "Apply to PS5".
 
-import { h, cx, mount } from '../util.js';
+import { h, cx, mount, downloadBlob } from '../util.js';
 import { icon } from '../icons.js';
 import { t, has } from '../i18n.js';
 import { api } from '../api.js';
@@ -19,6 +19,33 @@ const FLAG_NOTE = { customTilesOn: 'tiles', customBgOn: 'bg', logoOn: 'logo' };
 // what the view remembers while you are somewhere else
 const memo = { space: 'game', query: '', sel: '', fmt: 'sq', pending: null, used: {} };
 const usedKey = (k, id) => `${k}|${String(id).toUpperCase()}`;
+
+/** an empty picture of a format, with the safe area (5 % in from each edge) marked, for drawing a cover elsewhere */
+function downloadTemplate(k) {
+  const F = M.FORMATS[k];
+  const cv = document.createElement('canvas');
+  cv.width = F.w; cv.height = F.h;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#1b1f2a'; g.fillRect(0, 0, F.w, F.h);
+  g.strokeStyle = 'rgba(255,255,255,.08)'; g.lineWidth = Math.max(1, F.w / 600);
+  for (let i = 1; i < 10; i++) {
+    g.beginPath(); g.moveTo(F.w * i / 10, 0); g.lineTo(F.w * i / 10, F.h); g.stroke();
+    g.beginPath(); g.moveTo(0, F.h * i / 10); g.lineTo(F.w, F.h * i / 10); g.stroke();
+  }
+  const mx = Math.round(F.w * 0.05), my = Math.round(F.h * 0.05);
+  g.setLineDash([F.w / 60, F.w / 90]); g.strokeStyle = '#5b9bff'; g.lineWidth = Math.max(2, F.w / 300);
+  g.strokeRect(mx, my, F.w - 2 * mx, F.h - 2 * my);
+  g.setLineDash([]);
+  g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  const big = Math.round(Math.min(F.w, F.h) / 9);
+  g.font = `600 ${big}px system-ui, sans-serif`;
+  g.fillText(`${F.w} × ${F.h}`, F.w / 2, F.h / 2 - big * 0.35);
+  g.font = `${Math.round(big * 0.38)}px system-ui, sans-serif`; g.fillStyle = 'rgba(255,255,255,.6)';
+  g.fillText(`${t(`covers.format.${k}`)} · ${F.ratio}`, F.w / 2, F.h / 2 + big * 0.55);
+  g.fillStyle = '#5b9bff';
+  g.fillText(t('covers.template.safe'), F.w / 2, F.h - my - big * 0.45);
+  cv.toBlob(b => { if (b) downloadBlob(b, `Template_${F.fmt}_${F.w}x${F.h}.png`); }, 'image/png');
+}
 
 class Fail extends Error {
   constructor(reason, message) { super(message || reason); this.reason = reason; }
@@ -63,7 +90,7 @@ export function renderCovers(root) {
   const spaceSeg = h('div', { class: 'seg', role: 'group', 'aria-label': t('covers.title') });
   const tools = h('div', { class: 'lib-tools' }, h('div', { class: 'search' }, icon('search'), search), spaceSeg,
     btn('', { icon: 'refresh', iconOnly: true, kind: 'subtle', title: t('covers.reload'), onClick: () => load(true) }));
-  const head = h('div', { class: 'lib-head cv-head' }, h('div', null, h('h1', null, t('covers.title')), h('p', null, t('covers.subtitle'))), tools);
+  const head = h('div', { class: 'lib-head cv-head' }, h('div', null, h('h1', null, t('covers.title')), h('p', null, t('covers.subtitle')), h('p', { class: 'cv-allnote' }, t('covers.allTitles'))), tools);
   const switches = h('div', { class: 'cv-switches' });
   const grid = h('div', { class: 'cv-grid' });
   const gamesBox = h('div', { class: 'cv-games' }, grid);
@@ -295,7 +322,8 @@ export function renderCovers(root) {
       !pics.length && h('p', { class: 'cv-hint' }, t('covers.empty.pics')),
       h('div', { class: 'cv-actions' },
         btn(t('covers.add'), { kind: 'primary', icon: 'plus', onClick: async () => { const f = await pickFiles('image/*', true); if (f.length) await addFiles(f, k); } }),
-        btn(t('covers.sgdb'), { icon: 'search', onClick: () => openSteamGrid(g, k) })),
+        btn(t('covers.sgdb'), { icon: 'search', onClick: () => openSteamGrid(g, k) }),
+        k !== 'lg' && btn(t('covers.template'), { icon: 'export', kind: 'ghost', tip: t('covers.template.tip'), onClick: () => downloadTemplate(k) })),
       k === 'lg' && h('p', { class: 'ctl-note' }, t('covers.logo.note')),
       h('p', { class: 'ctl-note' }, t('covers.dropHint')),
       h('div', { class: 'cv-dropmsg' }, icon('import'), t('covers.drop')));

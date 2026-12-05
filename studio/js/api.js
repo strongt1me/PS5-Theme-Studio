@@ -116,6 +116,11 @@ export const api = {
   sgdbGrids: (id, fmt, page = 0) => get(`/sgdb/grids?id=${enc(id)}&fmt=${fmt}${page ? `&page=${page}` : ''}`),
   sgdbImgUrl: url => `${BASE}/sgdb/img?u=${enc(url)}`,
 
+  // theme gallery: a public list, read by the local server (only from PS5 Theme Studio's gallery repository)
+  gallery: refresh => get(`/gallery${refresh ? '?refresh=1' : ''}`),
+  galleryPreviewUrl: id => `${BASE}/gallery/preview?id=${enc(id)}`,
+  galleryInstall: id => req('POST', '/gallery/install', { json: { id } }),
+
   examples: () => get('/examples'),
   importExample: name => req('POST', `/examples/${enc(name)}/import`, { json: {} }),
 };
