@@ -186,7 +186,8 @@ def make(elf_path, notes, key_path, out_path, pldmgr_path=PLDMGR):
 
 def pldmgr_entry(m, day=None):
     """The Payload Manager entry for the release that latest.json names (same ELF, same checksum)."""
-    return {"payloads": [{
+    # also usable on its own as a source (then the manager shows "name" and "category")
+    return {"name": PLDMGR_NAME, "payloads": [{
         "id": PLDMGR_ID,
         "name": PLDMGR_NAME,
         "filename": m["url"].rsplit("/", 1)[1],
@@ -194,7 +195,9 @@ def pldmgr_entry(m, day=None):
         "description": PLDMGR_DESCRIPTION,
         "version": "v" + m["version"],
         "last_update": day or datetime.date.today().isoformat(),
+        "category": "Utilities & Tools",
         "checksum": m["sha256"],
+        "author": "strongt1me",
         "details_url": "https://raw.githubusercontent.com/%s/%s/README.md" % (rel.REPO, rel.BRANCH),
         "source": "https://github.com/%s/releases" % rel.REPO,
     }]}
