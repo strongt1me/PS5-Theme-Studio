@@ -61,7 +61,7 @@ source of the binary is.
   the report file is called `PS5-Theme-Studio-report-<time>.txt`. The links to the original project stay.
 
 **Theme engine** (`app/theme.js`)
-- New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Not tested on a real console.
+- New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Tried on a real PS5 (firmware 12.00) with 5 apps; filling the row beyond the stock count has not been tried there.
 - The Options menu entry on the PS5 is called "PS5 Theme Studio" (was "ZhiThemes"); so are the texts "not answering",
   "PS5 default (... off)" and "safe mode" in every language, and the About item says "PS5 Theme Studio <version>
   (ZhiThemes by Zhi)". The About QR code still leads to the original ZhiThemes, and "Support ZhiThemes"

@@ -175,7 +175,7 @@
   "opt.cover": "Cover 2:3",
   "opt.square": "Square 1:1",
   "badge.experimental": "Experimental",
-  "badge.experimental.tip": "Not tested on a real console yet. Try it and check the result on your PS5.",
+  "badge.experimental.tip": "New and only briefly tried on a real console. Check the result on your PS5.",
 
   "font.stock": "PS5 font",
   "font.upload": "Upload your own font",
@@ -312,7 +312,7 @@
   "health.row.fill.title": "{n} games in the row",
   "health.row.fill.text": "Above 12 the row is filled from all installed games.",
   "health.row.media.title": "Media row set to {n} apps",
-  "health.row.media.text": "This option is experimental and untested on a real console. If the Home looks wrong, set it back to 0.",
+  "health.row.media.text": "This option is experimental and has only been tried briefly on a real console. If the Home looks wrong, set it back to 0.",
   "health.dropped.title": "{n} values were left out",
   "health.dropped.text": "They weren't plain numbers, switches or text and were replaced by the PS5 defaults.",
   "health.size.total.title": "Big theme ({size} MB)",

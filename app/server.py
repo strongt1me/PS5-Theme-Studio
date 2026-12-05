@@ -1113,10 +1113,11 @@ class Store:
             return on('footer')
         return True
 
-    def pack_plan(self, name, full=False):
+    def pack_plan(self, name, full=False, fill=None):
         """-> (error, plan); plan = theme, json, files [(rel, path, size)], missing, size.
         full (a backup): every file of the theme and its personal values too (folders, cover choices,
-        favourites), nothing blanked; only the SteamGridDB key never leaves this PC."""
+        favourites), nothing blanked; only the SteamGridDB key never leaves this PC.
+        fill: {key: raw value} put in for keys the theme does not set itself."""
         if not theme_name_ok(name):
             return 'invalid theme name', None
         text = self.read_text(name)
@@ -1175,6 +1176,10 @@ class Store:
                         if f != v and f.startswith(stem + '-'):
                             add('fonts', f)
             out += '    %s: %s,\n' % (k, value)
+        own = {k for k, _v in values}
+        for k, value in (fill or {}).items():
+            if k not in own:
+                out += '    %s: %s,\n' % (k, value)
         out += '  };\n'
         if full:
             for kind in KINDS:
@@ -3259,6 +3264,20 @@ class ApiMixin:
         out.update(obj)
         self._api_send(out)
 
+    @staticmethod
+    def _ps5_cover_switches(link):
+        """The cover switches that are on in the console's active theme ({key: 'true'}). The Covers view writes
+        them there, not into the copy on this PC: sending that theme again keeps them unless it sets them itself."""
+        try:
+            status, data = link.request('GET', '/theme.js', limit=16 << 20)
+        except Ps5Error:
+            return {}
+        text = data.decode('utf-8', 'surrogateescape') if status == 200 else ''
+        if find_block(text, 'var THEME') is None:
+            return {}
+        flags = cover_settings(text)
+        return {k: 'true' for k in COVER_FLAGS if flags[k]}
+
     def _api_ps5_send(self, link, host, port, body):
         be, store = self.be, self.store
         theme = body.get('theme')
@@ -3287,6 +3306,12 @@ class ApiMixin:
             pass
         target = theme_safe(store.info_of(theme).name) or theme_safe(theme) or theme
         replace = target in names
+        kept = self._ps5_cover_switches(link) if replace and target == active_before else {}
+        if kept:
+            err, plan = store.pack_plan(theme, fill=kept)
+            if err:
+                raise ApiError(400, 'pack-failed', err)
+            be.log.add('api: %s: the PS5 has %s on, kept where the theme does not set it' % (theme, ', '.join(sorted(kept))))
         path = '/install?name=' + urllib.parse.quote(upload_name(theme + '.ztheme'), safe='')
         if replace:
             path += '&replace=' + urllib.parse.quote(target, safe='')

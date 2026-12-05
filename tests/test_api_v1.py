@@ -54,6 +54,7 @@ class FakePs5:
         self.sysinfo_status = sysinfo_status
         self.install_status, self.install_text, self.delay = install_status, install_text, delay
         self.installs, self.uses, self.hits = [], [], []
+        self.theme_js = None            # the active theme's /theme.js (None: 404)
         outer = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -80,6 +81,8 @@ class FakePs5:
                     return self.reply(outer.sysinfo_status, json.dumps(outer.sysinfo))
                 if u.path == '/themes':
                     return self.reply(200, self.themes_json())
+                if u.path == '/theme.js' and outer.theme_js is not None:
+                    return self.reply(200, outer.theme_js, 'application/javascript')
                 self.reply(404, 'not found', 'text/plain')
 
             def do_POST(self):
@@ -1094,6 +1097,30 @@ class Ps5Link(ApiCase):
         self.assertEqual(self.ps5.themes, ['Zed', 'Art'])
         self.assertEqual(self.ps5.uses, [])
         self.assertEqual(self.active(), 'Default')                                   # nothing changed on this PC
+
+    def test_resend_keeps_the_cover_switches_of_the_console(self):
+        # the Covers view writes its switches into the active theme on the console, not into the copy here
+        self.make_theme('Art', {'tileSize': 150, 'logoOn': False})
+        self.ok('POST', '/api/v1/ps5/send', {'theme': 'Art'})
+        self.assertEqual(self.ps5.active, 'Art')
+        self.ps5.theme_js = ('var THEME = {\n    tileSize: 150,\n    customTilesOn: true,\n    customBgOn: false,\n'
+                             '    logoOn: true,\n  };\n')
+        d = self.ok('POST', '/api/v1/ps5/send', {'theme': 'Art'})
+        self.assertEqual((d['ok'], d['replaced']), (True, True))
+        sent = json.loads(zipfile.ZipFile(io.BytesIO(self.ps5.installs[1][1])).read('theme.json'))['settings']
+        # tiles on stays on; the theme's own logoOn wins; nothing is added for a switch that is off
+        self.assertEqual(sent, {'tileSize': 150, 'logoOn': False, 'customTilesOn': True})
+        self.assertNotIn('customTilesOn', self.ok('GET', '/api/v1/themes/Art')['settings'])   # this PC's copy unchanged
+        # Art is not the active theme there: its switches are not known, nothing is added
+        self.ps5.active = 'Zed'
+        self.ok('POST', '/api/v1/ps5/send', {'theme': 'Art'})
+        sent = json.loads(zipfile.ZipFile(io.BytesIO(self.ps5.installs[2][1])).read('theme.json'))['settings']
+        self.assertEqual(sent, {'tileSize': 150, 'logoOn': False})
+        # no theme.js (an older payload) or not a theme: nothing is added either
+        self.ps5.theme_js = 'nonsense'
+        self.ok('POST', '/api/v1/ps5/send', {'theme': 'Art'})
+        sent = json.loads(zipfile.ZipFile(io.BytesIO(self.ps5.installs[3][1])).read('theme.json'))['settings']
+        self.assertEqual(sent, {'tileSize': 150, 'logoOn': False})
 
     def test_send_without_activating_switches_back(self):
         self.make_theme('Art', {'tileSize': 1})

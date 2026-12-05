@@ -175,7 +175,7 @@
   "opt.cover": "Cover 2:3",
   "opt.square": "Quadratisch 1:1",
   "badge.experimental": "Experimentell",
-  "badge.experimental.tip": "Noch nicht auf einer echten Konsole getestet. Probiere es aus und prüfe das Ergebnis auf deiner PS5.",
+  "badge.experimental.tip": "Neu und erst kurz auf einer echten Konsole ausprobiert. Prüfe das Ergebnis auf deiner PS5.",
 
   "font.stock": "PS5-Schrift",
   "font.upload": "Eigene Schrift hochladen",
@@ -312,7 +312,7 @@
   "health.row.fill.title": "{n} Spiele in der Reihe",
   "health.row.fill.text": "Ab 13 wird die Reihe mit allen installierten Spielen aufgefüllt.",
   "health.row.media.title": "Medien-Reihe auf {n} Apps gesetzt",
-  "health.row.media.text": "Diese Option ist experimentell und auf einer echten Konsole ungetestet. Wenn der Startbildschirm falsch aussieht, setze sie zurück auf 0.",
+  "health.row.media.text": "Diese Option ist experimentell und erst kurz auf einer echten Konsole ausprobiert. Wenn der Startbildschirm falsch aussieht, setze sie zurück auf 0.",
   "health.dropped.title": "{n} Werte wurden weggelassen",
   "health.dropped.text": "Es waren keine einfachen Zahlen, Schalter oder Texte und sie wurden durch die PS5-Standardwerte ersetzt.",
   "health.size.total.title": "Großes Theme ({size} MB)",

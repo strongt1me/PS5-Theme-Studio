@@ -175,7 +175,7 @@
   "opt.cover": "Carátula 2:3",
   "opt.square": "Cuadrado 1:1",
   "badge.experimental": "Experimental",
-  "badge.experimental.tip": "Aún no se ha probado en una consola real. Pruébalo y comprueba el resultado en tu PS5.",
+  "badge.experimental.tip": "Nuevo y solo probado brevemente en una consola real. Comprueba el resultado en tu PS5.",
 
   "font.stock": "Fuente de la PS5",
   "font.upload": "Subir tu propia fuente",
@@ -312,7 +312,7 @@
   "health.row.fill.title": "{n} juegos en la fila",
   "health.row.fill.text": "Por encima de 12, la fila se completa con todos los juegos instalados.",
   "health.row.media.title": "Fila Multimedia ajustada a {n} apps",
-  "health.row.media.text": "Esta opción es experimental y no se ha probado en una consola real. Si la pantalla de inicio se ve mal, vuelve a ponerla en 0.",
+  "health.row.media.text": "Esta opción es experimental y solo se ha probado brevemente en una consola real. Si la pantalla de inicio se ve mal, vuelve a ponerla en 0.",
   "health.dropped.title": "Se omitieron {n} valores",
   "health.dropped.text": "No eran números, interruptores ni texto simple, así que se sustituyeron por los valores originales de la PS5.",
   "health.size.total.title": "Tema pesado ({size} MB)",
