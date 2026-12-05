@@ -25,3 +25,6 @@ studio/dev/samples/
 .idea/
 .DS_Store
 Thumbs.db
+
+# private keys (the update key stays outside the repository)
+*.pem

@@ -58,7 +58,7 @@ export function ps5Editor({ onChange } = {}) {
     const ok = app.ps5.status === 'online';
     const i = app.ps5.info || {};
     result.style.color = ok ? 'var(--ok)' : 'var(--err)';
-    result.textContent = ok ? t('ps5.ok', { name: i.name || 'ZhiThemes', version: i.version || '', fw: i.fw || '?' }) : t(`ps5.err.${i.reason || 'unreachable'}`);
+    result.textContent = ok ? t('ps5.ok', { name: payloadName(i), version: i.version || '', fw: i.fw || '?' }) : t(`ps5.err.${i.reason || 'unreachable'}`);
     onChange && onChange();
   }
   async function discover() {
@@ -68,7 +68,7 @@ export function ps5Editor({ onChange } = {}) {
     try {
       const found = await api.ps5Discover();
       list.replaceChildren(...(found.length ? found.map(f => h('button', { class: 'btn subtle', type: 'button', style: { justifyContent: 'flex-start' }, onClick: () => { host.value = f.host; list.hidden = true; test(); } },
-        icon('controller'), h('span', null, f.host), h('span', { class: 'dim' }, `${f.name || 'ZhiThemes'} ${f.version || ''} · FW ${f.fw || '?'}`))) : [h('div', { class: 'hint-box warn' }, icon('warn'), t('ps5.none'))]));
+        icon('controller'), h('span', null, f.host), h('span', { class: 'dim' }, `${payloadName(f)} ${f.version || ''} · FW ${f.fw || '?'}`))) : [h('div', { class: 'hint-box warn' }, icon('warn'), t('ps5.none'))]));
     } catch (e) { list.replaceChildren(h('div', { class: 'hint-box err' }, icon('warn'), e.message)); }
     findBtn.classList.remove('busy');
   }
@@ -79,6 +79,12 @@ export function ps5Editor({ onChange } = {}) {
     h('div', { class: 'hint-box' }, icon('info'), h('div', null, t('ps5.help'))));
   host.addEventListener('keydown', e => { if (e.key === 'Enter') test(); });
   return { el, save, test, host };
+}
+
+/* the payload's own name: PS5 Theme Studio builds (1000 and up) report the engine's name
+   "ZhiThemes" (kept for the attribution in its logs); older payloads are shown as they report */
+function payloadName(i) {
+  return Number(i.build) >= 1000 ? 'PS5 Theme Studio' : (i.name || 'ZhiThemes');
 }
 
 // ---------------------------------------------------------------- send to PS5
@@ -97,7 +103,7 @@ export async function openSend(name, session) {
 
   function conn() {
     const s = app.ps5.status, i = app.ps5.info || {};
-    const line = s === 'online' ? `${app.ps5.cfg.host} · ${i.name || 'ZhiThemes'} ${i.version || ''} · FW ${i.fw || '?'}`
+    const line = s === 'online' ? `${app.ps5.cfg.host} · ${payloadName(i)} ${i.version || ''} · FW ${i.fw || '?'}`
       : s === 'unset' ? t('send.noPs5') : s === 'checking' ? t('ps5.checking') : t(`ps5.err.${(i && i.reason) || 'unreachable'}`);
     return h('div', { class: 'row', style: { gap: '14px', padding: '14px 16px', borderRadius: 'var(--r-md)', background: 'var(--bg-1)', border: '1px solid var(--line)' } },
       h('div', { style: { width: '42px', height: '42px', borderRadius: '12px', display: 'grid', placeItems: 'center', background: s === 'online' ? 'color-mix(in srgb, var(--ok) 14%, transparent)' : 'var(--bg-3)', color: s === 'online' ? 'var(--ok)' : 'var(--text-2)' } }, icon('wifi', 22)),

@@ -1,0 +1,35 @@
+"""Version and update source of the PS5 payload of PS5 Theme Studio (one place for both).
+
+apply_creator_patches.py builds them into the payload and the ShellUI module; tools/make_update.py
+writes update/latest.json for them. A new release: raise VERSION and BUILD, build the ELF, run
+tools/make_update.py, publish the release, push update/latest.json (see README, "Releasing an update").
+"""
+
+# shown on the PS5 ("version 1.0.1 is available"); also app/server.py STUDIO_VERSION
+VERSION = "1.0.0"
+# what the console compares: an update is a higher BUILD. PS5 Theme Studio builds start at 1000,
+# above every ZhiThemes build, and the payload never installs an update below that.
+BUILD = 1000
+FIRST_BUILD = 1000
+# the ZhiThemes version the payload is based on (kept in the start notification and the logs)
+BASE_VERSION = "0.1.1-alpha"
+
+REPO = "strongt1me/PS5-Theme-Studio"
+BRANCH = "main"
+MANIFEST_URL = "https://raw.githubusercontent.com/%s/%s/update/latest.json" % (REPO, BRANCH)
+DOWNLOAD_PREFIX = "https://github.com/%s/releases/download/" % REPO
+# the ELF of a release, as the payload manager entry and the release asset are named
+ASSET = "PS5-Theme-Studio-%s.elf"
+# the text that is signed starts with this line (an update signed for ZhiThemes never fits)
+SIGNED_TAG = "PS5-Theme-Studio-update"
+# the public half of the update key (Ed25519, hex); the private half stays on the publisher's PC
+PUBLIC_KEY_FILE = "update_public_key.txt"
+
+
+def public_key(build_dir):
+    import os
+    with open(os.path.join(build_dir, PUBLIC_KEY_FILE), encoding="ascii") as f:
+        key = bytes.fromhex(f.read().strip())
+    if len(key) != 32:
+        raise ValueError("%s: an Ed25519 public key has 32 bytes, this one %d" % (PUBLIC_KEY_FILE, len(key)))
+    return key

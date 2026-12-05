@@ -2305,7 +2305,8 @@ class Backend:
                 info = ps5_sysinfo(Ps5Link([h], port), connect_timeout=0.4, timeout=0.4)
                 if not info.get('ok'):
                     return None
-                return {'host': h, 'name': info['name'], 'version': info['version'], 'fw': info['fw']}
+                return {'host': h, 'name': info['name'], 'version': info['version'], 'build': info['build'],
+                        'fw': info['fw']}
             with ThreadPoolExecutor(max_workers=64) as pool:
                 found = [r for r in pool.map(probe, hosts) if r]
             found.sort(key=lambda r: [int(x) if x.isdigit() else x for x in re.split(r'[.:]', r['host'])])

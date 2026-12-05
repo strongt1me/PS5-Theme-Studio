@@ -18,7 +18,8 @@ source of the binary is.
 **PS5 Theme Studio** (`studio/`, new, by strongt1me)
 - A new editor in front of the unchanged `.ztheme` format: simple settings in plain language, live preview of the
   Home, Game page, Settings and Trophies, presets, undo/redo, theme check, command palette, backups.
-- Sends themes to a PS5 over the local network (`/api/v1/ps5/*` in the local server).
+- Sends themes to a PS5 over the local network (`/api/v1/ps5/*` in the local server). A console running the
+  PS5 Theme Studio payload (build 1000 and up) is shown as "PS5 Theme Studio <version>".
 - A Covers view for the per-game pictures the engine already supports (square, vertical, Steam, background, logo): lists the
   console's games and pictures, adds pictures from the PC (cropper) or SteamGridDB, and writes the choice into the active
   theme with the same `GET`/`POST /theme.js` and `/reload` calls the original editor uses. The payload is unchanged.
@@ -43,12 +44,32 @@ source of the binary is.
 
 **Theme engine** (`app/theme.js`)
 - New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Not tested on a real console.
+- The Options menu entry on the PS5 is called "PS5 Theme Studio" (was "ZhiThemes"); so are the texts "not answering",
+  "PS5 default (... off)" and "safe mode" in every language, and the About item says "PS5 Theme Studio <version>
+  (ZhiThemes by Zhi)". The About QR code still leads to the original ZhiThemes, and "Support ZhiThemes"
+  (ko-fi.com/zhi) stays Zhi's.
   Everything else in the engine is unchanged.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `0.1.1-alpha+creator`; the start notification, log headers and editor say "modified: PS5 Theme Creator edition".
-- The payload's self-update is switched off, so an upstream ELF cannot replace this build.
+- Version `1.0.0` (build 1000) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.0 ... by Zhi".
+- The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
+  version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
+  The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.
+- Every other PS5 notification of the payload and the ShellUI module (installing, tools, errors, safe mode) is shown
+  in the same languages and names the product "PS5 Theme Studio". The texts are a table in
+  `build/creator_notify_texts.py`, written into the build as `zt_notify_i18n.hpp`; the payload's `notify()` and the
+  module's `tell()`/`menu_tell()` translate each message by that table, and a message it does not know is shown
+  unchanged. They name the menu "Options > PS5 Theme Studio"; the folders `/data/ZhiThemes` and `ZhiThemes/no_theme`
+  keep their names. Tests: `tests/test_notify_texts.py`.
+- The payload's self-update (Options > PS5 Theme Studio > Updates, the editor's update button) asks PS5 Theme Studio's
+  repository (`strongt1me/PS5-Theme-Studio`), not ZhiThemes': its `update/latest.json`, signed with PS5 Theme
+  Studio's own Ed25519 key (public half in `build/update_public_key.txt`) over a signed text of its own, and the ELF
+  from its releases. An update signed for ZhiThemes is refused, and the payload never installs a build below 1000, so
+  an upstream ELF cannot replace this build. Updates are written to the payload manager as
+  `PS5-Theme-Studio-<version>.elf`. `tools/make_update.py` makes and signs `update/latest.json`
+  (tests: `tests/test_make_update.py`). While the repository is private the check finds nothing.
 - Crash fix for loading through a browser-based Payload Manager: the original ShellUI module switched the whole ShellUI
   process to the ptrace authid while it started. When ShellUI was busy in that moment (right after the Payload Manager's
   browser closed), its memory allocator failed (`[PMalloc Error] Failed to commit 80d40009` in the kernel log) and

@@ -1180,7 +1180,8 @@ class Ps5Link(ApiCase):
         other = self.fake_ps5(sysinfo={'name': 'NotOurs'})
         self.httpd.backend.scan_hosts = ['127.0.0.1']
         found = self.ok('POST', '/api/v1/ps5/discover', {'port': self.ps5.port})
-        self.assertEqual(found, [{'host': '127.0.0.1', 'name': 'ZhiThemes', 'version': '0.1.1-alpha', 'fw': '9.60'}])
+        self.assertEqual(found, [{'host': '127.0.0.1', 'name': 'ZhiThemes', 'version': '0.1.1-alpha', 'build': 451,
+                                  'fw': '9.60'}])
         self.assertEqual(self.ok('POST', '/api/v1/ps5/discover', {'port': other.port}), [])      # not a ZhiThemes answer
         self.assertEqual(self.ok('POST', '/api/v1/ps5/discover', {'port': closed_port()}), [])
         self.httpd.backend.scan_hosts = lambda: ['127.0.0.1', '8.8.8.8', 'nonsense host']       # only own-network hosts

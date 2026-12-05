@@ -35,7 +35,9 @@ Deine PS5 braucht einen Jailbreak, der ELF-Payloads ausführt, und die laufende 
 1. *Einstellungen > PS5-Verbindung*: IP-Adresse der Konsole eintragen oder **Netzwerk durchsuchen**.
 2. Im Editor **An PS5 senden**. Das Theme wird installiert und aktiviert.
 
-Ohne Verbindung kopierst du die exportierte `.ztheme` auf einen USB-Stick (`ZhiThemes/Themes/`) und installierst sie über *Optionen > ZhiThemes*. Das Studio spricht nur mit Adressen in deinem eigenen Netzwerk.
+Beim Start der Payload zeigt die PS5 „Willkommen bei PS5 Theme Studio!“ mit der Adresse der Konsole. Diese und alle anderen Meldungen auf der PS5 (Installation, Werkzeuge, Fehler) erscheinen in der Systemsprache der PS5 (Deutsch, Italienisch, Spanisch, Französisch, sonst Englisch).
+
+Ohne Verbindung kopierst du die exportierte `.ztheme` auf einen USB-Stick (`ZhiThemes/Themes/`) und installierst sie über *Optionen > PS5 Theme Studio*. Das Studio spricht nur mit Adressen in deinem eigenen Netzwerk.
 
 ### Cover
 
@@ -61,6 +63,17 @@ Das Studio ruft nur die eigenen HTTP-Schnittstellen von Home Hider und LiveShell
 Siehe die [englische Anleitung](README.md#for-developers). Wichtig: Der Server lauscht nur auf `127.0.0.1`, die REST-API liegt unter `/api/v1`, Texte stehen in `studio/i18n/<code>.json`. Die experimentelle Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist eine Ergänzung der Engine und auf einer echten Konsole noch nicht getestet. Das gilt auch für das Senden von Themes, die Cover-Ansicht und die Startbildschirm-Seite: sie wurden nur gegen Test-Nachbauten von Konsole, Home Hider (2.1) und LiveShell auf dem PC geprüft. Für Tests ohne Konsole: `tests/homehider_standin.py --hh-port 8090 --live-port 9050`.
 
 Die Payload lässt sich vom PC (elfldr, Port 9021) oder über einen Payload Manager im Browser starten. War der Browser offen, brachte das Original-Modul auf PS5 12.00 die ShellUI direkt nach dem Schließen des Managers zum Absturz. Diese Ausgabe behebt das (siehe [MODIFICATIONS.md](MODIFICATIONS.md)). Gebaut wird sie mit `build/build_elf.ps1` (`-Clean`, `-Diag`, `-Baseline`). Die Voraussetzungen stehen in der [englischen Anleitung](README.md#for-developers).
+
+### Updates veröffentlichen
+
+Die PS5-Payload aktualisiert sich aus diesem Repository (*Optionen > PS5 Theme Studio > Updates* auf der PS5 oder die Update-Taste im Editor). Sie liest `update/latest.json` im Branch `main` und lädt die ELF aus dem dort genannten GitHub-Release. Die Datei ist signiert, und die Payload nimmt nur Dateien an, die mit dem Schlüssel dieses Projekts signiert sind.
+
+1. Einmalig: `python tools/make_update.py --new-key` erzeugt den Schlüssel. Der private Teil liegt in `~/.ps5-theme-studio/update-key.pem` (sichern, nie committen), der öffentliche in `build/update_public_key.txt`.
+2. `VERSION` und `BUILD` in `build/studio_release.py` (und `STUDIO_VERSION` in `app/server.py`) erhöhen, dann die ELF bauen.
+3. `python tools/make_update.py --notes "Was ist neu"` prüft die ELF und schreibt `update/latest.json`.
+4. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) hochladen und `update/latest.json` pushen.
+
+Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update/latest.json` und das Release) öffentlich ist.
 
 ## Credits und Lizenz
 

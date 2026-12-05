@@ -9,16 +9,21 @@ that build_elf.sh made. Every edit asserts that the expected text is there.
 What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribution
 "ZhiThemes by Zhi" stays everywhere, and a modified version must say that it is modified):
 
- 1. zt_brand.hpp   ZT_VERSION gets "+creator"; ZT_EDITION (printed after the name in
-                   every log header and the payload start line) becomes
-                   " (modified: PS5 Theme Creator edition)"; the note is a macro.
- 2. main.cpp       the start notification says "Welcome to ZhiThemes <ver> by Zhi
-                   (modified: PS5 Theme Creator edition)!".
- 3. zt_update.cpp  the real updater is compiled out (the file's own stub branch is used):
-                   no request to raw.githubusercontent.com, no download of the original
-                   ELF, /update answers "{}" so the editor offers nothing.
- 4. main.cpp       install_staged() returns at once, so a staged ELF left on the console
-                   by an upstream ZhiThemes can never replace this modified build.
+ 1. zt_brand.hpp   ZT_VERSION / ZT_BUILD are PS5 Theme Studio's (studio_release.py: 1.0.0, build
+                   1000 and up); ZT_BASE_VERSION keeps the ZhiThemes version it is based on.
+                   ZT_EDITION (printed after the name in every log header and the payload start
+                   line) becomes " (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha)".
+ 2. main.cpp       the start notification says "Welcome to PS5 Theme Studio!" and "Based on
+                   ZhiThemes by Zhi <ver> (modified version).", in the PS5's system language
+                   (German, Italian, Spanish, French; English for any other language).
+ 3. zt_update.cpp  the updater asks PS5 Theme Studio's repository (studio_release.py), not
+                   ZhiThemes': its update/latest.json, signed with PS5 Theme Studio's own key
+                   (update_public_key.txt) and a signed text of its own, and the ELF from its
+                   releases. An update signed for ZhiThemes is refused.
+ 4. main.cpp       install_staged() only installs a PS5 Theme Studio build (1000 and up): an
+                   update an upstream ZhiThemes left on the console is removed. A payload
+                   manager entry may be named PS5-Theme-Studio*.elf; an update is written as
+                   PS5-Theme-Studio-<version>.elf.
  5. main.cpp       diagnostic build only (ZT_DIAG): two more payload lines after the injection
                    (address read, welcome notification sent), each on the disk at once, to place a
                    crash in the gap between "injection 1" and the module's first "[boot]" line.
@@ -32,25 +37,145 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    says "authid kept" instead of "authid ptrace".
  7. prx.cpp        diagnostic build only: the module list (zt_diag_modules) switches to the ptrace
                    authid just for its few system calls and back, so it is no longer empty.
+ 8. main.cpp, zt_install.cpp, new zt_notify_i18n.hpp
+                   every other PS5 notification of the payload and the module is shown in the
+                   PS5's system language too, and says "PS5 Theme Studio" instead of "ZhiThemes"
+                   (the folders keep their names; the menu entry is "PS5 Theme Studio" too). The
+                   texts and the rules are in creator_notify_texts.py; a message the table does
+                   not know is sent unchanged.
 """
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import creator_notify_texts  # noqa: E402
+import studio_release  # noqa: E402
 
-def patch(path, old, new, done=None):
-    """old -> new, exactly once. `done`: text only the patched file has, for a patch whose new
-    text still contains the old one (then "old not in data" cannot tell that it is in)."""
+
+# 2. the start notification (main.cpp): the original block ...
+START_OLD = r"""  char extra[200] = "";
+  if (loads >= kInjectWarn)
+    snprintf(extra, sizeof(extra),
+             "\n\xE2\x9A\xA0 Loaded %d times without a restart: restart the PS5 before testing more.",
+             loads);
+  /* a theme still in Install/ is being installed by the module: the
+     old theme's name would be wrong (the module tells the new one) */
+  const int pending = themes_to_install();
+  std::string loading;
+  if (pending == 1)
+    loading = "Installing the new theme from the Install folder";
+  else if (pending > 1)
+    loading = "Installing " + std::to_string(pending) + " themes from the Install folder";
+  else if (stock_mode())
+    loading = "ZhiThemes is off (PS5 default): Options on a tile > ZhiThemes to pick a theme";
+  else
+    loading = "Now loading " + current_theme();
+  notify("%sWelcome to ZhiThemes %s by %s! \xF0\x9F\x8E\xA8\nOpen %s:%d to manage your themes.\n%s%s",
+         updated.empty() ? "" : "Updated! ", ZT_VERSION, ZT_AUTHOR, ip.empty() ? "the console's IP" : ip.c_str(), kPort,
+         loading.c_str(), extra);
+"""
+
+# ... and the new one: "PS5 Theme Studio" in the PS5's system language (German, Italian, Spanish,
+# French, else English). "ZhiThemes by Zhi" and "modified version" stay in every language
+# (NOTICE: the start notification must keep the attribution and say that it is modified).
+START_NEW = r"""  char extra[200] = "";
+  /* PS5 Theme Creator edition: the start notification says "PS5 Theme Studio", in the
+     PS5's system language (German, Italian, Spanish, French; English for any other).
+     "ZhiThemes by Zhi" and "modified version" stay in every language (NOTICE). */
+  struct StartText {
+    const char *welcome, *based, *open, *no_ip, *one, *many, *off, *now, *loads, *updated;
+  };
+  static const StartText kStartText[] = {
+    {"Welcome to PS5 Theme Studio! \xF0\x9F\x8E\xA8", "Based on ZhiThemes by %s %s (modified version).",
+     "Open %s:%d to manage your themes.", "the console's IP",
+     "Installing the new theme from the Install folder", "Installing %d themes from the Install folder",
+     "PS5 Theme Studio is off (PS5 default): Options on a tile > PS5 Theme Studio to pick a theme", "Now loading %s",
+     "\xE2\x9A\xA0 Loaded %d times without a restart: restart the PS5 before testing more.", "Updated! "},
+    {"Willkommen bei PS5 Theme Studio! \xF0\x9F\x8E\xA8", "Basiert auf ZhiThemes by %s %s (geänderte Version).",
+     "Öffne %s:%d, um deine Themes zu verwalten.", "die IP der Konsole",
+     "Installiere das neue Theme aus dem Install-Ordner", "Installiere %d Themes aus dem Install-Ordner",
+     "PS5 Theme Studio ist aus (PS5-Standard): Optionen auf einer Kachel > PS5 Theme Studio, um ein Theme zu wählen",
+     "Lade jetzt %s",
+     "\xE2\x9A\xA0 %d-mal ohne Neustart geladen: Starte die PS5 neu, bevor du weiter testest.", "Aktualisiert! "},
+    {"Benvenuto in PS5 Theme Studio! \xF0\x9F\x8E\xA8", "Basato su ZhiThemes by %s %s (versione modificata).",
+     "Apri %s:%d per gestire i tuoi temi.", "l'IP della console",
+     "Installazione del nuovo tema dalla cartella Install", "Installazione di %d temi dalla cartella Install",
+     "PS5 Theme Studio è disattivato (predefinito PS5): Opzioni su un riquadro > PS5 Theme Studio per scegliere un tema",
+     "Caricamento di %s",
+     "\xE2\x9A\xA0 Caricato %d volte senza riavvio: riavvia la PS5 prima di altri test.", "Aggiornato! "},
+    {"¡Bienvenido a PS5 Theme Studio! \xF0\x9F\x8E\xA8", "Basado en ZhiThemes by %s %s (versión modificada).",
+     "Abre %s:%d para gestionar tus temas.", "la IP de la consola",
+     "Instalando el nuevo tema de la carpeta Install", "Instalando %d temas de la carpeta Install",
+     "PS5 Theme Studio está desactivado (predeterminado de PS5): Opciones en un icono > PS5 Theme Studio para elegir un tema",
+     "Cargando %s",
+     "\xE2\x9A\xA0 Cargado %d veces sin reiniciar: reinicia la PS5 antes de seguir probando.", "¡Actualizado! "},
+    {"Bienvenue dans PS5 Theme Studio ! \xF0\x9F\x8E\xA8", "Basé sur ZhiThemes by %s %s (version modifiée).",
+     "Ouvrez %s:%d pour gérer vos thèmes.", "l'IP de la console",
+     "Installation du nouveau thème depuis le dossier Install", "Installation de %d thèmes depuis le dossier Install",
+     "PS5 Theme Studio est désactivé (PS5 par défaut) : Options sur une vignette > PS5 Theme Studio pour choisir un thème",
+     "Chargement de %s",
+     "\xE2\x9A\xA0 Chargé %d fois sans redémarrage : redémarrez la PS5 avant d'autres tests.", "Mis à jour ! "},
+  };
+  int sys_lang = 1; /* SCE_SYSTEM_SERVICE_PARAM_ID_LANG: 1 = English */
+  if (sceSystemServiceParamGetInt(1, &sys_lang) < 0)
+    sys_lang = 1;
+  const StartText &tx = kStartText[sys_lang == 4 ? 1                       /* German */
+                                   : sys_lang == 5 ? 2                     /* Italian */
+                                   : (sys_lang == 3 || sys_lang == 20) ? 3 /* Spanish, Latin America */
+                                   : (sys_lang == 2 || sys_lang == 22) ? 4 /* French, Canada */
+                                   : 0];
+  if (loads >= kInjectWarn) {
+    extra[0] = '\n';
+    snprintf(extra + 1, sizeof(extra) - 1, tx.loads, loads);
+  }
+  /* a theme still in Install/ is being installed by the module: the
+     old theme's name would be wrong (the module tells the new one) */
+  const int pending = themes_to_install();
+  char line[256];
+  if (pending == 1)
+    snprintf(line, sizeof(line), "%s", tx.one);
+  else if (pending > 1)
+    snprintf(line, sizeof(line), tx.many, pending);
+  else if (stock_mode())
+    snprintf(line, sizeof(line), "%s", tx.off);
+  else
+    snprintf(line, sizeof(line), tx.now, current_theme().c_str());
+  const std::string loading = line;
+  const std::string version = ZT_BASE_VERSION; /* the ZhiThemes version it is based on */
+  char based[160], open_at[160];
+  snprintf(based, sizeof(based), tx.based, ZT_AUTHOR, version.c_str());
+  snprintf(open_at, sizeof(open_at), tx.open, ip.empty() ? tx.no_ip : ip.c_str(), kPort);
+  notify("%s%s\n%s\n%s\n%s%s", updated.empty() ? "" : tx.updated, tx.welcome, based, open_at,
+         loading.c_str(), extra);
+"""
+
+
+def patch(path, old, new, done=None, count=1):
+    """old -> new, exactly `count` times. `done`: text only the patched file has, for a patch whose
+    new text still contains the old one (then "old not in data" cannot tell that it is in)."""
     with open(path, "rb") as f:
         data = f.read()
     if (done is not None and done in data) or (done is None and new in data and old not in data):
         print("  already patched:", os.path.relpath(path))
         return
     n = data.count(old)
-    if n != 1:
-        sys.exit("ERROR: %s: expected exactly 1 occurrence of %r, found %d" % (path, old, n))
+    if n != count:
+        sys.exit("ERROR: %s: expected exactly %d occurrence(s) of %r, found %d" % (path, count, old, n))
     with open(path, "wb") as f:
-        f.write(data.replace(old, new, 1))
+        f.write(data.replace(old, new, count))
     print("  patched:", os.path.relpath(path))
+
+
+def write_file(path, data):
+    """A new file of this edition (written again only when it differs)."""
+    if os.path.exists(path):
+        with open(path, "rb") as f:
+            if f.read() == data:
+                print("  already written:", os.path.relpath(path))
+                return
+    with open(path, "wb") as f:
+        f.write(data)
+    print("  written:", os.path.relpath(path))
 
 
 def main():
@@ -60,24 +185,48 @@ def main():
     src = os.path.join(tree, "src", "source")
 
     brand = os.path.join(src, "shellui", "include", "zt_brand.hpp")
+    rel = studio_release
     patch(brand,
-          b'#define ZT_VERSION "0.1.1-alpha"',
-          b'#define ZT_VERSION "0.1.1-alpha+creator"')
+          b'#define ZT_VERSION "%s"' % rel.BASE_VERSION.encode(),
+          b'#define ZT_VERSION "%s" /* PS5 Theme Studio (build/studio_release.py) */\n'
+          b'#define ZT_BASE_VERSION "%s" /* the ZhiThemes version it is based on */'
+          % (rel.VERSION.encode(), rel.BASE_VERSION.encode()))
+    patch(brand,
+          b'#define ZT_BUILD 451',
+          b'#define ZT_BUILD %d /* PS5 Theme Studio builds: %d and up */' % (rel.BUILD, rel.FIRST_BUILD))
     patch(brand,
           b'#define ZT_EDITION (ZT_DIAG ? " diag" : "")',
           b'/* modified version (NOTICE, GPL-3.0 section 7(b)): says so wherever the name is printed */\n'
-          b'#define ZT_MODIFIED_NOTE "(modified: PS5 Theme Creator edition)"\n'
+          b'#define ZT_MODIFIED_NOTE "(modified: PS5 Theme Studio, based on ZhiThemes " ZT_BASE_VERSION ")"\n'
           b'#define ZT_EDITION (ZT_DIAG ? " diag " ZT_MODIFIED_NOTE : " " ZT_MODIFIED_NOTE)')
 
     main_cpp = os.path.join(src, "zhithemes", "source", "main.cpp")
+    # 2. the start notification: PS5 Theme Studio, in the PS5's system language
     patch(main_cpp,
-          b'Welcome to ZhiThemes %s by %s! \\xF0',
-          b'Welcome to ZhiThemes %s by %s " ZT_MODIFIED_NOTE "! \\xF0')
+          b'int sceKernelSendNotificationRequest(int, void *, size_t, int);\n}\n',
+          b'int sceKernelSendNotificationRequest(int, void *, size_t, int);\n'
+          b'int sceSystemServiceParamGetInt(int, int *); /* PS5 Theme Creator edition: system language */\n'
+          b'}\n')
+    patch(main_cpp, START_OLD.encode('utf-8'), START_NEW.encode('utf-8'))
     patch(main_cpp,
           b'std::string install_staged() {\n  const std::string st = state();',
           b'std::string install_staged() {\n'
-          b'  if (true) return std::string(); /* PS5 Theme Creator edition: self-update disabled */\n'
-          b'  const std::string st = state();')
+          b'  /* PS5 Theme Creator edition: only a PS5 Theme Studio build (an update a ZhiThemes\n'
+          b'     module left here is removed, never installed) */\n'
+          b'  if (atoi(kv(state(), "staged_build").c_str()) < %d) {\n'
+          b'    logf("update: the staged update is not a PS5 Theme Studio build, removed");\n'
+          b'    state_set({{"staged_version", ""}, {"staged_build", ""}, {"staged_from_version", ""},\n'
+          b'               {"staged_from_build", ""}, {"staged_mode", ""}});\n'
+          b'    unlink(upd("staged.elf").c_str());\n'
+          b'    return "";\n'
+          b'  }\n'
+          b'  const std::string st = state();' % studio_release.FIRST_BUILD)
+    patch(main_cpp,
+          b'    if (low.rfind("zhithemes", 0) != 0 || low.size() < 5 ||',
+          b'    if ((low.rfind("zhithemes", 0) != 0 && low.rfind("ps5-theme-studio", 0) != 0) || low.size() < 5 ||')
+    patch(main_cpp,
+          b'  const std::string name = "ZhiThemes-" + safe + ".elf";',
+          b'  const std::string name = "PS5-Theme-Studio-" + safe + ".elf"; /* PS5 Theme Creator edition */')
 
     patch(main_cpp,
           b'  const std::string ip = console_ip();\n  char extra[200] = "";',
@@ -149,10 +298,71 @@ def main():
           b'#if ZT_DIAG\n',
           done=b'static void zt_diag_modules_list(pid_t pid) {')
 
+    # 8. every other notification in the PS5's system language, named "PS5 Theme Studio"
+    #    (the table: creator_notify_texts.py; a message it does not know is sent unchanged)
+    write_file(os.path.join(src, "shellui", "include", "zt_notify_i18n.hpp"),
+               creator_notify_texts.header().encode("utf-8"))
+    patch(main_cpp,
+          b'#include "../../shellui/include/zt_brand.hpp"\n',
+          b'#include "../../shellui/include/zt_brand.hpp"\n'
+          b'#include "../../shellui/include/zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n',
+          done=b'#include "../../shellui/include/zt_notify_i18n.hpp"')
+    patch(main_cpp,
+          b'  vsnprintf(req.message, sizeof(req.message), fmt, ap);\n'
+          b'  va_end(ap);\n'
+          b'  sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);\n',
+          b'  vsnprintf(req.message, sizeof(req.message), fmt, ap);\n'
+          b'  va_end(ap);\n'
+          b'  { /* PS5 Theme Creator edition: in the PS5\'s system language (zt_notify_i18n.hpp) */\n'
+          b'    int sys_lang = 1;\n'
+          b'    if (sceSystemServiceParamGetInt(1, &sys_lang) < 0)\n'
+          b'      sys_lang = 1;\n'
+          b'    const std::string text = zt_i18n::text(req.message, sys_lang);\n'
+          b'    snprintf(req.message, sizeof(req.message), "%s", text.c_str());\n'
+          b'  }\n'
+          b'  sceKernelSendNotificationRequest(0, &req, sizeof(req), 0);\n')
+    install = os.path.join(src, "shellui", "src", "zt_install.cpp")
+    patch(install,
+          b'#include "external_symbols.hpp"\n',
+          b'#include "external_symbols.hpp"\n'
+          b'#include "zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n',
+          done=b'#include "zt_notify_i18n.hpp"')
+    # tell() and menu_tell(): the same line twice
+    patch(install,
+          b'  snprintf(req.message, sizeof(req.message), "ZhiThemes: %s", text.c_str());\n',
+          b'  int sys_lang = 1; /* PS5 Theme Creator edition: in the PS5\'s system language */\n'
+          b'  if (!sceSystemServiceParamGetInt || sceSystemServiceParamGetInt(1, &sys_lang) < 0)\n'
+          b'    sys_lang = 1;\n'
+          b'  snprintf(req.message, sizeof(req.message), "%s", zt_i18n::prefixed(text, sys_lang).c_str());\n',
+          count=2)
+
+    # 3. the updater: PS5 Theme Studio's repository, key and signed text
     upd = os.path.join(src, "shellui", "src", "zt_update.cpp")
     patch(upd,
-          b'#if defined(ZHITHEMES) && ZHITHEMES\n\n#include <arpa/inet.h>',
-          b'#if 0 /* PS5 Theme Creator edition: self-update compiled out (stub branch below) */\n\n#include <arpa/inet.h>')
+          b'constexpr const char *kManifestUrl = "https://raw.githubusercontent.com/itsRealZhi/ZhiThemes/main/update/latest.json";\n'
+          b'constexpr const char *kDownloadPrefix = "https://github.com/itsRealZhi/ZhiThemes/releases/download/";\n',
+          b'/* PS5 Theme Creator edition: PS5 Theme Studio\'s repository (build/studio_release.py) */\n'
+          b'constexpr const char *kManifestUrl = "%s";\n'
+          b'constexpr const char *kDownloadPrefix = "%s";\n'
+          % (rel.MANIFEST_URL.encode(), rel.DOWNLOAD_PREFIX.encode()))
+    key = rel.public_key(os.path.dirname(os.path.abspath(__file__)))
+    key_c = b", ".join(b"0x%02x" % k for k in key)
+    patch(upd,
+          b'/* the author\'s update key (Ed25519, public half); the private half signs\n'
+          b'   update/latest.json and never leaves the author\'s PC */\n'
+          b'const unsigned char kUpdateKey[32] = {0x42, 0x82, 0xe1, 0xcb, 0x90, 0xf6, 0x0f, 0xb6, 0x46, 0x87, 0x68,\n'
+          b'                                      0x2d, 0x35, 0x01, 0x0e, 0x25, 0x33, 0xe3, 0xe8, 0x80, 0x54, 0x64,\n'
+          b'                                      0xd2, 0xd9, 0xd3, 0xc7, 0x87, 0xc9, 0x61, 0x8c, 0x8b, 0x6c};\n',
+          b'/* PS5 Theme Creator edition: PS5 Theme Studio\'s update key (Ed25519, public half,\n'
+          b'   build/update_public_key.txt); the private half signs update/latest.json and\n'
+          b'   never leaves the publisher\'s PC */\n'
+          b'const unsigned char kUpdateKey[32] = {%s};\n' % key_c)
+    patch(upd,
+          b'  return "ZhiThemes-update\\n" + l.version',
+          b'  return "%s\\n" + l.version' % rel.SIGNED_TAG.encode())
+    patch(upd,
+          b'"the update information is not signed by ZhiThemes\' author"',
+          b'"the update information is not signed by PS5 Theme Studio"')
 
 
 if __name__ == "__main__":

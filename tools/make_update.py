@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Makes update/latest.json for a release of the PS5 payload of PS5 Theme Studio.
+
+The consoles read that file (raw.githubusercontent.com, branch main) and download the ELF it names
+from the GitHub release. Its fields are signed with the publisher's Ed25519 key; the payload only
+takes a file that this key signed (the public half is built into it: build/update_public_key.txt).
+
+  python tools/make_update.py --new-key            once: makes the key (kept outside the repository)
+  python tools/make_update.py [ELF] --notes "..."  for a release (ELF: release/ZhiThemes-Creator.elf)
+  python tools/make_update.py --check              checks update/latest.json against the public key
+
+Version, build and repository: build/studio_release.py. Needs the openssl command (OpenSSL 3; Git
+for Windows has one). Never commit the private key; lose it and installed consoles can only be
+updated by sending a new ELF by hand.
+"""
+import argparse
+import base64
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path.insert(0, os.path.join(ROOT, "build"))
+import studio_release as rel  # noqa: E402
+
+DEFAULT_KEY = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "update-key.pem")
+DEFAULT_ELF = os.path.join(ROOT, "release", "ZhiThemes-Creator.elf")
+LATEST = os.path.join(ROOT, "update", "latest.json")
+# DER header of an Ed25519 public key (SubjectPublicKeyInfo), followed by its 32 bytes
+ED25519_DER = bytes.fromhex("302a300506032b6570032100")
+MAX_ELF = 48 << 20  # the module refuses bigger files
+MAX_NOTES = 600
+
+
+def openssl(*args, data=None):
+    exe = shutil.which("openssl")
+    if not exe:
+        sys.exit("ERROR: the openssl command was not found (Git for Windows: C:\\Program Files\\Git\\usr\\bin)")
+    r = subprocess.run([exe] + list(args), input=data, capture_output=True)
+    if r.returncode != 0:
+        raise RuntimeError("openssl %s: %s" % (args[0], r.stderr.decode(errors="replace").strip()))
+    return r.stdout
+
+
+def signed_text(m):
+    """Exactly what the module checks (zt_update.cpp signed_text())."""
+    return "\n".join([rel.SIGNED_TAG, m["version"], str(m["build"]), str(m["size"]), m["sha256"], m["url"],
+                      m["notes"]]).encode("utf-8")
+
+
+def sign(text, key_path):
+    with tempfile.TemporaryDirectory() as tmp:
+        msg = os.path.join(tmp, "msg")
+        with open(msg, "wb") as f:
+            f.write(text)
+        sig = openssl("pkeyutl", "-sign", "-inkey", key_path, "-rawin", "-in", msg)
+    if len(sig) != 64:
+        raise RuntimeError("the key did not give an Ed25519 signature (%d bytes)" % len(sig))
+    return base64.b64encode(sig).decode("ascii")
+
+
+def verify(text, sig_b64, public_key):
+    sig = base64.b64decode(sig_b64)
+    with tempfile.TemporaryDirectory() as tmp:
+        paths = {n: os.path.join(tmp, n) for n in ("msg", "sig", "pub.der", "pub.pem")}
+        for name, data in (("msg", text), ("sig", sig), ("pub.der", ED25519_DER + public_key)):
+            with open(paths[name], "wb") as f:
+                f.write(data)
+        openssl("pkey", "-pubin", "-inform", "DER", "-in", paths["pub.der"], "-out", paths["pub.pem"])
+        try:
+            out = openssl("pkeyutl", "-verify", "-pubin", "-inkey", paths["pub.pem"], "-rawin", "-in", paths["msg"],
+                          "-sigfile", paths["sig"])
+        except RuntimeError:
+            return False
+    return b"Success" in out
+
+
+def public_of(key_path):
+    der = openssl("pkey", "-in", key_path, "-pubout", "-outform", "DER")
+    if len(der) != 44 or not der.startswith(ED25519_DER):
+        raise RuntimeError("%s is not an Ed25519 key" % key_path)
+    return der[-32:]
+
+
+def new_key(key_path, build_dir):
+    if os.path.exists(key_path):
+        sys.exit("ERROR: %s exists already; a new key would lock out every console that has the old one" % key_path)
+    if os.path.abspath(key_path).startswith(ROOT + os.sep):
+        sys.exit("ERROR: the private key must not be inside the repository")
+    os.makedirs(os.path.dirname(key_path), exist_ok=True)
+    openssl("genpkey", "-algorithm", "ed25519", "-out", key_path)
+    pub = public_of(key_path)
+    with open(os.path.join(build_dir, rel.PUBLIC_KEY_FILE), "w", encoding="ascii", newline="\n") as f:
+        f.write(pub.hex() + "\n")
+    print("private key: %s (back it up; never commit it)" % key_path)
+    print("public key:  build/%s = %s" % (rel.PUBLIC_KEY_FILE, pub.hex()))
+
+
+def check_elf(data):
+    """The ELF must be the build of build/studio_release.py (else the console would never take it over)."""
+    if not data.startswith(b"\x7fELF"):
+        sys.exit("ERROR: not an ELF file")
+    if len(data) > MAX_ELF:
+        sys.exit("ERROR: the ELF is bigger than the %d MB the console takes" % (MAX_ELF >> 20))
+    if rel.MANIFEST_URL.encode() not in data or (rel.SIGNED_TAG + "\n").encode() not in data:
+        sys.exit("ERROR: this ELF does not check %s for updates (an older or other build?)" % rel.REPO)
+    if b"\0" + rel.VERSION.encode() + b"\0" not in data:
+        sys.exit("ERROR: this ELF is not version %s (build it again after changing build/studio_release.py)"
+                 % rel.VERSION)
+
+
+def make(elf_path, notes, key_path, out_path):
+    if not os.path.exists(key_path):
+        sys.exit("ERROR: no key at %s (python tools/make_update.py --new-key)" % key_path)
+    if len(notes) > MAX_NOTES:
+        sys.exit("ERROR: the notes may have %d characters, these have %d" % (MAX_NOTES, len(notes)))
+    if public_of(key_path) != rel.public_key(os.path.join(ROOT, "build")):
+        sys.exit("ERROR: this key does not belong to build/%s" % rel.PUBLIC_KEY_FILE)
+    with open(elf_path, "rb") as f:
+        data = f.read()
+    check_elf(data)
+    asset = rel.ASSET % rel.VERSION
+    m = {"version": rel.VERSION, "build": rel.BUILD, "size": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+         "url": "%sv%s/%s" % (rel.DOWNLOAD_PREFIX, rel.VERSION, asset), "notes": notes}
+    m["sig"] = sign(signed_text(m), key_path)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(m, f, indent=1, ensure_ascii=False)
+        f.write("\n")
+    print("written: %s" % os.path.relpath(out_path, ROOT))
+    print("1. GitHub release with the tag v%s, the ELF uploaded as %s (%d bytes, sha256 %s)"
+          % (rel.VERSION, asset, m["size"], m["sha256"]))
+    print("2. commit and push update/latest.json to %s (branch %s)" % (rel.REPO, rel.BRANCH))
+
+
+def check(path):
+    with open(path, encoding="utf-8") as f:
+        m = json.load(f)
+    ok = verify(signed_text(m), m.get("sig", ""), rel.public_key(os.path.join(ROOT, "build")))
+    print("%s: version %s, build %s: signature %s" % (os.path.relpath(path, ROOT), m.get("version"), m.get("build"),
+                                                       "OK" if ok else "WRONG"))
+    return ok
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("elf", nargs="?", default=DEFAULT_ELF)
+    ap.add_argument("--notes", default="", help="what is new (shown on the PS5, at most 600 characters)")
+    ap.add_argument("--key", default=DEFAULT_KEY, help="private key (default: %(default)s)")
+    ap.add_argument("--out", default=LATEST)
+    ap.add_argument("--new-key", action="store_true", help="make the update key (once)")
+    ap.add_argument("--check", action="store_true", help="check the signature of update/latest.json")
+    a = ap.parse_args()
+    if a.new_key:
+        new_key(a.key, os.path.join(ROOT, "build"))
+    elif a.check:
+        sys.exit(0 if check(a.out) else 1)
+    else:
+        make(a.elf, a.notes, a.key, a.out)
+
+
+if __name__ == "__main__":
+    main()

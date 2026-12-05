@@ -35,7 +35,9 @@ Your PS5 needs a jailbreak that runs ELF payloads and the ZhiThemes payload runn
 1. *Settings > PS5 connection*: enter the console's IP address, or use **Search network**.
 2. **Send to PS5** in the editor. The theme is installed and activated.
 
-Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/Themes/`) and install it from *Options > ZhiThemes*. The Studio only talks to addresses on your own network.
+When the payload starts, the PS5 shows "Welcome to PS5 Theme Studio!" with the console's address. This and every other notification on the PS5 (installing, tools, errors) are in the PS5's system language (German, Italian, Spanish, French, otherwise English).
+
+Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/Themes/`) and install it from *Options > PS5 Theme Studio*. The Studio only talks to addresses on your own network.
 
 ### Covers
 
@@ -81,6 +83,17 @@ tests/       python -I -m unittest discover -s tests
 
   Machine-specific paths go into `build/local.env` (`PS5_PAYLOAD_SDK`, `ZT_UPSTREAM`, `ZT_WORK`, `ZT_LLVM`). Options: `-Clean` (empty build folder), `-Diag` (diagnostic ELF with extra log lines), `-Baseline` (the unmodified upstream, for comparison). The changes to the ZhiThemes sources are the patches in `build/apply_creator_patches.py`. The payload embeds the classic editor; the Studio runs on your PC.
 - The payload can be started from the PC (elfldr, port 9021) or from a browser-based payload manager. When a browser was open, the original module crashed ShellUI on PS5 12.00 right after the manager closed; this edition fixes that (see [MODIFICATIONS.md](MODIFICATIONS.md)). `tools/klog_record.py <ip>` records a console's kernel log (klogsrv, port 3232) for such cases.
+
+### Releasing an update
+
+The PS5 payload updates itself from this repository (Options > PS5 Theme Studio > Updates on the PS5, or the update button in the editor). The console reads `update/latest.json` on the `main` branch and downloads the ELF from the GitHub release it names; the file is signed, and the payload only takes files signed with this project's key.
+
+1. Once: `python tools/make_update.py --new-key` makes the key. The private half goes to `~/.ps5-theme-studio/update-key.pem` (back it up, never commit it), the public half to `build/update_public_key.txt`, which every build embeds.
+2. Raise `VERSION` and `BUILD` in `build/studio_release.py` (and `STUDIO_VERSION` in `app/server.py`), then build the ELF.
+3. `python tools/make_update.py --notes "what is new"` checks the ELF and writes `update/latest.json`.
+4. Make a GitHub release with the tag `v<version>` and upload the ELF under the name the tool prints (`PS5-Theme-Studio-<version>.elf`), then push `update/latest.json`.
+
+The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 
 The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. The same goes for sending themes, the Covers view and the Home screen view: they were tested against stand-ins for the console, Home Hider (2.1) and LiveShell on the PC only.
 

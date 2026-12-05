@@ -172,7 +172,7 @@ echo "file   : ${OUT}"
 echo "size   : $(stat -c %s "${OUT}") bytes"
 echo "sha256 : $(sha256sum "${OUT}" | cut -d' ' -f1)"
 echo "-- version / brand strings --"
-strings -a "${OUT}" | grep -E '0\.1\.1-alpha|modified: PS5 Theme Creator|Welcome to ZhiThemes|itsRealZhi' | sort -u | head -20
-echo "-- upstream update URLs in the ELF (expect none for the creator build) --"
-strings -a "${OUT}" | grep -E 'raw\.githubusercontent\.com/itsRealZhi|releases/download' | sort -u || true
+strings -a "${OUT}" | grep -E '0\.1\.1-alpha|modified: PS5 Theme Studio|Welcome to ZhiThemes|itsRealZhi' | sort -u | head -20
+echo "-- update URLs in the ELF (expect PS5-Theme-Studio only, no itsRealZhi) --"
+strings -a "${OUT}" | grep -E 'raw\.githubusercontent\.com/|releases/download' | sort -u || true
 echo "done."
