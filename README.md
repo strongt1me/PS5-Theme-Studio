@@ -137,7 +137,7 @@ The PS5 payload updates itself from this repository (Options > PS5 Theme Studio 
 
 The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 
-The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list and the Covers view have been tried. Sending themes, uploading covers and the Home screen view were tested against stand-ins for the console, Home Hider (2.1) and LiveShell on the PC only.
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine and has not been tested on a real console. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list, the Covers view and sending a theme (installed and activated) have been tried. Uploading covers and the Home screen view were tested against stand-ins for the console, Home Hider (2.1) and LiveShell on the PC only.
 
 ## Credits and license
 
