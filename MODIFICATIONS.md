@@ -63,15 +63,17 @@ source of the binary is.
 **Theme engine** (`app/theme.js`)
 - New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Tried on a real PS5 (firmware 12.00) with 5 apps; filling the row beyond the stock count has not been tried there.
 - The Options menu entry on the PS5 is called "PS5 Theme Studio" (was "ZhiThemes"); so are the texts "not answering",
-  "PS5 default (... off)" and "safe mode" in every language, and the About item says "PS5 Theme Studio <version>
-  (ZhiThemes by Zhi)". The About QR code still leads to the original ZhiThemes, and "Support ZhiThemes"
-  (ko-fi.com/zhi) stays Zhi's.
-  Everything else in the engine is unchanged.
+  "PS5 default (... off)" and "safe mode" in every language, and the About item says "PS5 Theme Studio <version>"
+  and opens PS5 Theme Studio's GitHub page in the PS5 browser (the original showed a QR code of ZhiThemes'
+  page there). "Support ZhiThemes" (the ko-fi.com/zhi QR code) stays Zhi's.
+- Tools > Editor opens the editor in the PS5 browser (the original only showed its address).
+
+Everything else in the engine is unchanged.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `1.0.1` (build 1001) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
-  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.1 ... by Zhi".
+- Version `1.0.2` (build 1002) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.2 ... by Zhi".
 - The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
   version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
   The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.
@@ -104,6 +106,9 @@ source of the binary is.
   its helpers (`onion_util`, then kstuff, then `onion_daemon`) seconds before its module goes in, so PS5 Theme
   Studio's module leaves ShellUI first (hooks out), the watcher stops and a notification says why. Restart the PS5
   to use the themes again.
+- The Options menu opens the PS5 web browser (Tools > Editor, About): the ShellUI module looks up
+  `sceSystemServiceLaunchWebBrowser` with its other system calls and calls it in a thread of its own. If the
+  browser does not open, a notification gives the address to open on a PC or phone.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start

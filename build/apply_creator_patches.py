@@ -51,6 +51,12 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    3 s. OnionHEN starts onion_util and onion_daemon seconds before its module goes
                    in: when one is found, our module leaves (POST /quit, hooks out), the watcher
                    stops (no new injection after a ShellUI restart) and a notification says why.
+10. prx.cpp, zt_tools.cpp
+                   the Options menu opens the PS5 web browser: Tools > Editor with the editor's
+                   address, About with PS5 Theme Studio's GitHub page (studio_release.HOMEPAGE).
+                   sceSystemServiceLaunchWebBrowser is looked up with the module's other system
+                   calls and called in a thread of its own; when it fails, a notification gives
+                   the address to open on a PC or phone.
 """
 import os
 import sys
@@ -157,6 +163,37 @@ START_NEW = r"""  char extra[200] = "";
          loading.c_str(), extra);
 """
 
+
+
+# 10. the Options menu opens the PS5 web browser (zt_tools.cpp, before zt_tool_run)
+BROWSER_FUNCS = r"""/* PS5 Theme Creator edition: Options menu > PS5 Theme Studio > Tools > Editor and
+   About open the PS5 web browser (sceSystemServiceLaunchWebBrowser, looked up in
+   prx.cpp). Called in a thread of its own: the menu's JavaScript thread never waits. */
+extern int (*zt_launch_web_browser)(const char *uri, void *param);
+static void *zt_browser_thread(void *arg) {
+  std::string *url = static_cast<std::string *>(arg);
+  const int rc = zt_launch_web_browser ? zt_launch_web_browser(url->c_str(), nullptr) : -1;
+  if (rc != 0) {
+    zt_log("tools: the browser did not open for %s (0x%x)", url->c_str(), (unsigned)rc);
+    zt_menu_notify("the PS5 browser could not be opened. Open " + *url + " on your PC or phone.");
+  } else
+    zt_log("tools: browser opened with %s", url->c_str());
+  delete url;
+  return nullptr;
+}
+static std::string zt_open_browser(const std::string &url) {
+  zt_log("tools: opening the browser with %s", url.c_str());
+  std::string *arg = new std::string(url);
+  pthread_t t;
+  if (pthread_create(&t, nullptr, zt_browser_thread, arg) != 0) {
+    delete arg;
+    return "cannot start the browser";
+  }
+  pthread_detach(t);
+  return "";
+}
+
+"""
 
 # 9. the watcher's wait, watching for another HEN loaded after this one (main.cpp, before main())
 GUARD_FUNCS = r"""
@@ -476,6 +513,43 @@ def main():
     patch(upd,
           b'"the update information is not signed by ZhiThemes\' author"',
           b'"the update information is not signed by PS5 Theme Studio"')
+
+
+    # 10. the Options menu opens the PS5 web browser (Tools > Editor, About)
+    patch(prx,
+          b'// Globals (referenced by other shellui translation units)\n'
+          b'// ---------------------------------------------------------------------------\n'
+          b'\n',
+          b'// Globals (referenced by other shellui translation units)\n'
+          b'// ---------------------------------------------------------------------------\n'
+          b'\n'
+          b'/* PS5 Theme Creator edition: the PS5 web browser (zt_tools.cpp), looked up with the rest */\n'
+          b'int (*zt_launch_web_browser)(const char *uri, void *param) = nullptr;\n',
+          done=b'int (*zt_launch_web_browser)(const char *uri, void *param) = nullptr;')
+    patch(prx,
+          b'  KERNEL_DLSYM(system_service, sceSystemServiceGetAppTitleId);\n',
+          b'  KERNEL_DLSYM(system_service, sceSystemServiceGetAppTitleId);\n'
+          b'  { /* PS5 Theme Creator edition: the PS5 web browser (Options menu > Tools > Editor, About) */\n'
+          b'    void* sceSystemServiceLaunchWebBrowser = nullptr; /* local: check_dlsym.py knows this form */\n'
+          b'    KERNEL_DLSYM(system_service, sceSystemServiceLaunchWebBrowser);\n'
+          b'    zt_launch_web_browser = reinterpret_cast<int (*)(const char *, void *)>(sceSystemServiceLaunchWebBrowser);\n'
+          b'    if (!zt_launch_web_browser)\n'
+          b'      LOG_ERROR("Failed to resolve sceSystemServiceLaunchWebBrowser");\n'
+          b'  }\n',
+          done=b'zt_launch_web_browser = reinterpret_cast')
+    tools = os.path.join(src, "shellui", "src", "zt_tools.cpp")
+    patch(tools,
+          b'std::string zt_tool_run(const std::string &tool, void (*reload)()) {\n',
+          BROWSER_FUNCS.encode('utf-8') +
+          b'std::string zt_tool_run(const std::string &tool, void (*reload)()) {\n'
+          b'  if (tool == "opengithub") /* PS5 Theme Creator edition: About */\n'
+          b'    return zt_open_browser("%s");\n'
+          b'  if (tool == "openeditor") { /* PS5 Theme Creator edition: Tools > Editor */\n'
+          b'    char ip[ONION_NET_IP_ADDRESS_SIZE] = {};\n'
+          b'    const bool net = onion_net_get_ip_address(ip, sizeof(ip)) == ONION_NET_IP_OK;\n'
+          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
+          b'  }\n' % rel.HOMEPAGE.encode(),
+          done=b'static std::string zt_open_browser(')
 
 
 if __name__ == "__main__":

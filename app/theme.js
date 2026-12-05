@@ -7984,7 +7984,10 @@
     out.push(['zt-upd', '⬇ ' + tx('mUpdates') + (updateNews(u) ? '  ❗' : ''), updateItems(u, tools)]);
     /* Tools */
     var t = [];
-    t.push(infoItem('zt-t-ed', tools.ip ? tx('tEditor', { v: 'http://' + tools.ip + ':' + (tools.port || 4444) }) : tx('tNoNet')));
+    /* PS5 Theme Studio: the editor's address opens the PS5 browser with it */
+    t.push(tools.ip ? menuItem('zt-t-ed', tx('tEditor', { v: 'http://' + tools.ip + ':' + (tools.port || 4444) }),
+                               'ztthemes:tool?openeditor')
+                    : infoItem('zt-t-ed', tx('tNoNet')));
     if (!off) t.push(menuItem('zt-t-reload', tx('tReload'), 'ztthemes:tool?reload'));
     var cache = menuItem('zt-t-cache', tx('tCache') + (tools.cache ? ' (' + tools.cache + ')' : ''), 'ztthemes:tool?cache');
     if (!tools.cacheFiles) cache.disabled = true;
@@ -8006,12 +8009,13 @@
     }
     out.push(['zt-tools', '🛠 ' + tx('mTools'), t]);
     /* About */
-    /* PS5 Theme Studio: its own name and version; the item opens ZhiThemes' QR code (the original) */
-    var verText = 'PS5 Theme Studio ' + (tools.version || '') + ' (ZhiThemes by Zhi)' +
+    /* PS5 Theme Studio: its own name and version; the item opens its GitHub page in the
+       PS5 browser (also with the themes off: the browser needs no theme) */
+    var verText = 'PS5 Theme Studio ' + (tools.version || '') +
                   (tools.fw ? '  ·  FW ' + tools.fw : '');
     out.push(['zt-about', 'ℹ ' + tx('mAbout'), [
-      /* the logo and the QR codes are drawn by the theme: not with ZhiThemes off */
-      off ? infoItem('zt-a-ver', verText) : menuItem('zt-a-ver', verText, 'ztthemes:qr?github'),
+      menuItem('zt-a-ver', verText, 'ztthemes:tool?opengithub'),
+      /* the Ko-fi QR code is drawn by the theme: not with the themes off */
       off ? infoItem('zt-a-kofi', tx('aSupport'))
           : menuItem('zt-a-kofi', tx('aSupportQr'), 'ztthemes:qr')
     ]]);

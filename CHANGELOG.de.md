@@ -5,6 +5,16 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## 1.0.2 – 05.12.2026
+
+- **Editor im PS5-Browser:** *Optionen > PS5 Theme Studio > Werkzeuge > Editor* öffnet jetzt den Browser der PS5 mit dem Editor. Bisher stand dort nur die Adresse.
+- **Info:** Der Versions-Eintrag unter *Info* öffnet die GitHub-Seite von PS5 Theme Studio im Browser der PS5 und heißt nur noch „PS5 Theme Studio <Version>“. Bisher zeigte er den QR-Code des Original-ZhiThemes. *Unterstützen* zeigt weiter den Ko-fi-QR-Code von Zhi.
+- Beides geht auch, wenn die Themes ausgeschaltet sind. Öffnet sich der Browser nicht, nennt die PS5 die Adresse für PC oder Handy.
+
+Konsolen mit 1.0.0 oder 1.0.1 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.2](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.2)
+
 ## 1.0.1 – 05.12.2026
 
 Ein Sicherheits-Update für die PS5-Payload.

@@ -326,6 +326,13 @@ _MODULE = [
      "Cache delle immagini svuotata ({1} file, {2}). La Home ricrea ciò che le serve.",
      "Caché de imágenes vaciada ({1} archivos, {2}). La pantalla de inicio vuelve a crear lo que necesita.",
      "Cache d'images vidé ({1} fichiers, {2}). L'écran d'accueil recrée ce dont il a besoin."),
+    # PS5 Theme Creator edition (patch 10): Tools > Editor and About open the PS5 browser
+    ("the PS5 browser could not be opened. Open %s on your PC or phone.",
+     "the PS5 browser could not be opened. Open {1} on your PC or phone.",
+     "Der PS5-Browser ließ sich nicht öffnen. Öffne {1} auf dem PC oder Handy.",
+     "Impossibile aprire il browser della PS5. Apri {1} sul PC o sul telefono.",
+     "No se pudo abrir el navegador de la PS5. Abre {1} en el PC o en el móvil.",
+     "Impossible d'ouvrir le navigateur de la PS5. Ouvrez {1} sur le PC ou le téléphone."),
     # the updater (zt_update.cpp)
     ("version %s is the latest.",
      "version {1} is the latest.",
@@ -495,6 +502,8 @@ _REASONS = [
      "comando di aggiornamento sconosciuto {1}", "comando de actualización desconocido {1}",
      "commande de mise à jour inconnue {1}"),
     # before "cannot start %s"
+    ("cannot start the browser", "cannot start the browser", "der Browser kann nicht starten",
+     "impossibile avviare il browser", "no se puede iniciar el navegador", "impossible de lancer le navigateur"),
     ("cannot start the update", "cannot start the update", "das Update kann nicht starten",
      "impossibile avviare l'aggiornamento", "no se puede iniciar la actualización",
      "impossible de lancer la mise à jour"),

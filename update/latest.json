@@ -1,9 +1,9 @@
 {
- "version": "1.0.1",
- "build": 1001,
+ "version": "1.0.2",
+ "build": 1002,
  "size": 11078304,
- "sha256": "b54b6120eacf46b046f68a0cefaa9327d7e7c4929f1e486ffbb6eb2ec35c85fb",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.1/PS5-Theme-Studio-1.0.1.elf",
- "notes": "Safety update: if another HEN (OnionHEN, etaHEN, ...) is loaded after PS5 Theme Studio, the theme turns itself off before the Home crashes.",
- "sig": "o3Ah3qYIrvkRcExEpF82G4dySx0gwEygTc2hK9rSOpN4A45iaKAUS0+Lf8BWkjpKYc3o3x1wjh7Naszdh9+WDQ=="
+ "sha256": "466f672fd384be88f995e5eb0f125882701fac2158486e20a5b7a8778536c769",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.2/PS5-Theme-Studio-1.0.2.elf",
+ "notes": "The Options menu opens the PS5 browser: Tools > Editor opens the editor, About opens PS5 Theme Studio's GitHub page.",
+ "sig": "C9uflENtMgX6MwY+Vp8ac+r0TLe2lKt+zzPAcWvKjGqHGQsiY1g7SHHoqJ+s4mgnK+S69aSKmlwHpiWuBBxZCA=="
 }
