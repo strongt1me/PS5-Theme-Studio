@@ -2,9 +2,32 @@
 
 A friendly studio for **PS5 custom themes**. Design your home screen with a live preview and send it to your console in one click.
 
+<p>
+  <a href="#firmware"><img alt="PS5 firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5%20firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-2ea44f"></a>
+  <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
+  <img alt="Languages: EN, DE, ES, FR, IT" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
+  <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%203-555">
+</p>
+
 by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English, Deutsch, Español, Français, Italiano
 
 > This project is a modified version of [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes) by Zhi (GPL-3.0). The theme engine, the payload and the `.ztheme` format are Zhi's work and are built on [OnionHEN](https://github.com/aydencharles/onionHEN). The Studio adds a new editor in front of them. It is **not** the original ZhiThemes. See [Credits](#credits-and-license).
+
+![The editor: settings on the left, the live preview of the PS5 home screen on the right](docs/screenshots/en/editor-home.webp)
+
+## A look inside
+
+| | |
+| :---: | :---: |
+| ![Library with your themes and presets](docs/screenshots/en/library.webp) | ![Tiles and the game page](docs/screenshots/en/editor-hub.webp) |
+| **Your themes** – start from a preset or import a `.ztheme` | **Tiles** – shape, size and count, previewed on the game page |
+| ![Background settings with the Settings screen](docs/screenshots/en/editor-settings.webp) | ![The Trophies screen](docs/screenshots/en/editor-trophies.webp) |
+| **Background** – wallpaper, darkening, particles; here on the Settings screen | **Trophies** – every screen the theme changes, in the preview |
+| ![Music and sound](docs/screenshots/en/editor-music.webp) | |
+| **Music & sound** – your own Home music, made into the MP4 the PS5 plays | |
+
+Download: [latest release](https://github.com/strongt1me/PS5-Theme-Studio/releases/latest) (the Studio as a ZIP and the PS5 payload).
 
 ## What it does
 
@@ -16,6 +39,8 @@ by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English
 - **Wallpapers** from images (with a cropper to 1920 × 1080) or MP4 video. Colours can be picked from your wallpaper.
 - **Covers per game.** Choose the square, vertical, Steam, background and logo picture of every game: add your own (with a cropper) or search SteamGridDB, see which one the Home Screen uses, and apply it to the console.
 - **Home screen tiles and live wallpaper** (with Home Hider on the PS5): hide, rename and sort tiles, move them between the Games and Media tabs, and play an MP4 behind the Home Screen with LiveShell.
+- **Music & sound:** your own Home music from MP3, M4A, AAC, WAV, OGG or MP4. The Studio makes it into the MP4 with AAC sound that the PS5 plays, and you can listen to it first.
+- **Gallery:** load themes from the community gallery. Every file is checked against the gallery list before it is loaded. The gallery opens with its first themes.
 - **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
 - **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
 - **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.
@@ -30,7 +55,7 @@ by **strongt1me** · English · [Deutsch](README.de.md) · UI languages: English
 
 ### Sending to your PS5
 
-Your PS5 needs a jailbreak that runs ELF payloads and the ZhiThemes payload running (firmware 9.00 to 13.60, as supported by ZhiThemes). Then:
+Your PS5 needs a jailbreak that runs ELF payloads and the PS5 Theme Studio payload (or the original ZhiThemes payload) running. Then:
 
 1. *Settings > PS5 connection*: enter the console's IP address, or use **Search network**.
 2. **Send to PS5** in the editor. The theme is installed and activated.
@@ -38,6 +63,17 @@ Your PS5 needs a jailbreak that runs ELF payloads and the ZhiThemes payload runn
 When the payload starts, the PS5 shows "Welcome to PS5 Theme Studio!" with the console's address. This and every other notification on the PS5 (installing, tools, errors) are in the PS5's system language (German, Italian, Spanish, French, otherwise English).
 
 Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/Themes/`) and install it from *Options > PS5 Theme Studio*. The Studio only talks to addresses on your own network.
+
+### Firmware
+
+| Firmware | Status |
+| --- | --- |
+| **1.00 – 14.22** | Supported: the payload is made for every firmware on which a jailbreak runs ELF payloads. |
+| 12.00 | Tested with PS5 Theme Studio. |
+| 9.60 and 13.60 | ZhiThemes was made on 9.60 and confirmed on 13.60. |
+| 4.03 – 7.00 | Testers of ZhiThemes: the theme shows, but parts of the older Home do not follow it yet. |
+
+Other firmware versions have not been tested yet. Reports are welcome in the [issues](https://github.com/strongt1me/PS5-Theme-Studio/issues).
 
 ### Covers
 
