@@ -20,7 +20,7 @@ PS5 Theme Studio is a modified version of [ZhiThemes](https://github.com/itsReal
 - **Music & sound:** Home music from MP3, M4A, AAC, WAV, OGG or MP4, converted in the browser to the MP4 the PS5 plays, with a Listen button.
 - **Covers per game:** square, vertical, Steam, background and logo pictures for every installed title (homebrew apps too), from your PC or SteamGridDB, plus empty templates in the right size.
 - **Home screen** (with Home Hider on the PS5): hide, rename, sort and move tiles; live wallpaper with LiveShell.
-- **Gallery:** a page for themes from the community gallery, each checked against the gallery list before it is loaded. The gallery itself opens with its first themes.
+- **Gallery:** a page for themes from the community gallery, each checked against the gallery list before it is loaded. The gallery starts empty; themes are added through pull requests to the [gallery repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery).
 - **Send to PS5** over your network, with network search and a theme check before sending.
 - Undo/redo with history, autosave, backups, command palette (`Ctrl K`).
 - UI languages: English, Deutsch, Español, Français, Italiano. The PS5 notifications follow the console's system language.

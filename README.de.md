@@ -46,7 +46,7 @@ Download: [neueste Version](https://github.com/strongt1me/PS5-Theme-Studio/relea
 - **Cover pro Spiel.** Wähle für jedes Spiel das quadratische, hochkante, Steam-, Hintergrund- und Logo-Bild: eigene Bilder (mit Zuschnitt) oder SteamGridDB-Suche, mit Anzeige, welches der Startbildschirm gerade nutzt, und Übernahme auf die Konsole.
 - **Kacheln und Live-Hintergrund des Startbildschirms** (mit Home Hider auf der PS5): Kacheln ausblenden, umbenennen und sortieren, zwischen Spiele- und Medien-Tab verschieben und mit LiveShell ein MP4 hinter dem Startbildschirm abspielen.
 - **Musik & Ton:** eigene Musik für den Startbildschirm aus MP3, M4A, AAC, WAV, OGG oder MP4. Das Studio macht daraus die MP4 mit AAC-Ton, die die PS5 abspielt, und du kannst vorher reinhören.
-- **Galerie:** Themes aus der Community-Galerie laden. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie startet mit ihren ersten Themes.
+- **Galerie:** Themes aus der Community-Galerie laden. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie startet leer; Themes kommen über Pull Requests im [Galerie-Repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery) dazu.
 - **An PS5 senden** übers Netzwerk. Das Studio findet die Konsole, prüft das Theme und installiert es.
 - **Gefahrlos ausprobieren:** Rückgängig/Wiederholen mit Verlauf, Autospeichern, Theme-Prüfung vor dem Senden, Zurücksetzen pro Einstellung, Backups.
 - **Erweitert** hält alle über 560 Felder der Theme-Engine durchsuchbar bereit. Der Original-ZhiThemes-Editor bleibt unter `/classic` erreichbar.

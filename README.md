@@ -46,7 +46,7 @@ Download: [latest release](https://github.com/strongt1me/PS5-Theme-Studio/releas
 - **Covers per game.** Choose the square, vertical, Steam, background and logo picture of every game: add your own (with a cropper) or search SteamGridDB, see which one the Home Screen uses, and apply it to the console.
 - **Home screen tiles and live wallpaper** (with Home Hider on the PS5): hide, rename and sort tiles, move them between the Games and Media tabs, and play an MP4 behind the Home Screen with LiveShell.
 - **Music & sound:** your own Home music from MP3, M4A, AAC, WAV, OGG or MP4. The Studio makes it into the MP4 with AAC sound that the PS5 plays, and you can listen to it first.
-- **Gallery:** load themes from the community gallery. Every file is checked against the gallery list before it is loaded. The gallery opens with its first themes.
+- **Gallery:** load themes from the community gallery. Every file is checked against the gallery list before it is loaded. The gallery starts empty; themes are added through pull requests to the [gallery repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery).
 - **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
 - **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
 - **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.

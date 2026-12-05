@@ -20,7 +20,7 @@ PS5 Theme Studio ist eine geänderte Version von [ZhiThemes](https://github.com/
 - **Musik & Ton:** Musik für den Startbildschirm aus MP3, M4A, AAC, WAV, OGG oder MP4. Der Browser wandelt sie in die MP4 um, die die PS5 abspielt; mit „Anhören“-Knopf.
 - **Cover pro Spiel:** quadratische, hochkante, Steam-, Hintergrund- und Logo-Bilder für jeden installierten Titel (auch Homebrew-Apps), vom PC oder von SteamGridDB, dazu leere Vorlagen in der richtigen Größe.
 - **Startbildschirm** (mit Home Hider auf der PS5): Kacheln ausblenden, umbenennen, sortieren und verschieben; Live-Hintergrund mit LiveShell.
-- **Galerie:** eine Seite für Themes aus der Community-Galerie. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie selbst startet mit ihren ersten Themes.
+- **Galerie:** eine Seite für Themes aus der Community-Galerie. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie startet leer; Themes kommen über Pull Requests im [Galerie-Repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery) dazu.
 - **An PS5 senden** übers Netzwerk, mit Netzwerksuche und Theme-Prüfung vor dem Senden.
 - Rückgängig/Wiederholen mit Verlauf, Autospeichern, Backups, Befehlspalette (`Strg K`).
 - Sprachen der Oberfläche: Deutsch, English, Español, Français, Italiano. Die Meldungen auf der PS5 folgen der Systemsprache der Konsole.
