@@ -134,8 +134,8 @@ The PS5 payload updates itself from this repository (Options > PS5 Theme Studio 
 
 1. Once: `python tools/make_update.py --new-key` makes the key. The private half goes to `~/.ps5-theme-studio/update-key.pem` (back it up, never commit it), the public half to `build/update_public_key.txt`, which every build embeds.
 2. Raise `VERSION` and `BUILD` in `build/studio_release.py` (and `STUDIO_VERSION` in `app/server.py`), then build the ELF.
-3. `python tools/make_update.py --notes "what is new"` checks the ELF and writes `update/latest.json`.
-4. Make a GitHub release with the tag `v<version>` and upload the ELF under the name the tool prints (`PS5-Theme-Studio-<version>.elf`), then push `update/latest.json`.
+3. `python tools/make_update.py --notes "what is new"` checks the ELF and writes `update/latest.json` and `payload-manager/ps5-theme-studio.json` (the entry for itsPLK's PS5 Payload Manager).
+4. Make a GitHub release with the tag `v<version>` and upload the ELF under the name the tool prints (`PS5-Theme-Studio-<version>.elf`), then push `update/latest.json` and `payload-manager/`. The payload source [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) picks up the new entry within an hour.
 
 The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 

@@ -73,16 +73,39 @@ class Signing(unittest.TestCase):
                 f.write(b"\x7fELF" + rel.MANIFEST_URL.encode() + b"\0" + (rel.SIGNED_TAG + "\n").encode() + b"\0" +
                         rel.VERSION.encode() + b"\0" + str(rel.BUILD).encode() + b"\0" + pub + b"x" * 100)
             out = os.path.join(tmp, "latest.json")
+            pld = os.path.join(tmp, "pldmgr.json")
             with mock.patch.object(rel, "public_key", return_value=pub):
-                mu.make(elf, "Neu: alles", key, out)
+                mu.make(elf, "Neu: alles", key, out, pld)
                 self.assertTrue(mu.check(out))
                 with self.assertRaises(SystemExit):              # bytes count, not characters
-                    mu.make(elf, "\U0001F600" * 200, key, out)
+                    mu.make(elf, "\U0001F600" * 200, key, out, pld)
             with open(out, encoding="utf-8") as f:
                 m = json.load(f)
             self.assertEqual((m["version"], m["build"]), (rel.VERSION, rel.BUILD))
             self.assertTrue(m["url"].startswith(rel.DOWNLOAD_PREFIX + "v" + rel.VERSION + "/"))
             self.assertEqual(m["size"], os.path.getsize(elf))
+            # the Payload Manager entry names the same ELF
+            self.assertTrue(mu.check_pldmgr(m, pld))
+            with open(pld, encoding="utf-8") as f:
+                p = json.load(f)["payloads"][0]
+            self.assertEqual(p["filename"], rel.ASSET % rel.VERSION)
+            self.assertEqual(p["checksum"], m["sha256"])
+
+
+class PayloadManager(unittest.TestCase):
+    def test_entry_fits_the_manager(self):
+        m = {"version": "9.9.9", "sha256": "ab" * 32,
+             "url": rel.DOWNLOAD_PREFIX + "v9.9.9/" + rel.ASSET % "9.9.9"}
+        p = mu.pldmgr_entry(m, "2026-01-02")["payloads"][0]
+        self.assertRegex(p["id"], r"^[a-z0-9._-]+$")                 # what the source's build_source.py takes
+        self.assertRegex(p["filename"], r"^[A-Za-z0-9._-]+\.elf$")  # a safe file name for the manager
+        self.assertEqual((p["version"], p["last_update"]), ("v9.9.9", "2026-01-02"))
+        self.assertLess(len(p["description"].encode("utf-8")), 512)
+        self.assertIn("ZhiThemes by Zhi", p["description"])          # NOTICE: credit the original
+
+    def test_repository_entry_matches_latest_json(self):
+        with open(mu.LATEST, encoding="utf-8") as f:
+            self.assertTrue(mu.check_pldmgr(json.load(f), mu.PLDMGR))
 
 
 if __name__ == "__main__":

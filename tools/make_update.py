@@ -8,6 +8,10 @@ takes a file that this key signed (the public half is built into it: build/updat
   python tools/make_update.py --new-key            once: makes the key (kept outside the repository)
   python tools/make_update.py [ELF] --notes "..."  for a release (ELF: release/ZhiThemes-Creator.elf)
   python tools/make_update.py --check              checks update/latest.json against the public key
+  python tools/make_update.py --pldmgr             writes only the Payload Manager entry from update/latest.json
+
+A release also writes payload-manager/ps5-theme-studio.json: the entry for itsPLK's PS5 Payload
+Manager. The source https://github.com/strongt1me/ps5-payload-source reads it from branch main.
 
 Version, build and repository: build/studio_release.py. Needs the openssl command (OpenSSL 3; Git
 for Windows has one). Never commit the private key; lose it and installed consoles can only be
@@ -15,6 +19,7 @@ updated by sending a new ELF by hand.
 """
 import argparse
 import base64
+import datetime
 import hashlib
 import json
 import os
@@ -31,6 +36,15 @@ import studio_release as rel  # noqa: E402
 DEFAULT_KEY = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "update-key.pem")
 DEFAULT_ELF = os.path.join(ROOT, "release", "ZhiThemes-Creator.elf")
 LATEST = os.path.join(ROOT, "update", "latest.json")
+PLDMGR = os.path.join(ROOT, "payload-manager", "ps5-theme-studio.json")
+# the entry in the Payload Manager (English, like the other entries of the source)
+PLDMGR_ID = "ps5-theme-studio"
+PLDMGR_NAME = "PS5 Theme Studio"
+PLDMGR_DESCRIPTION = (
+    "Custom themes for the PS5 home screen (modified version of ZhiThemes by Zhi). Design them on your PC "
+    "with PS5 Theme Studio (live preview, one click to the PS5) or edit them in any browser at "
+    "http://PS5-IP:4444. Options > PS5 Theme Studio on the PS5. "
+    "Do not run together with etaHEN, OnionHEN or AniketosHEN.")
 # DER header of an Ed25519 public key (SubjectPublicKeyInfo), followed by its 32 bytes
 ED25519_DER = bytes.fromhex("302a300506032b6570032100")
 MAX_ELF = 48 << 20  # the module refuses bigger files
@@ -139,7 +153,7 @@ def check_older(out_path):
                  % (os.path.relpath(out_path, ROOT), old_build, old_version))
 
 
-def make(elf_path, notes, key_path, out_path):
+def make(elf_path, notes, key_path, out_path, pldmgr_path=PLDMGR):
     if not os.path.exists(key_path):
         sys.exit("ERROR: no key at %s (python tools/make_update.py --new-key)" % key_path)
     if len(notes.encode("utf-8")) > MAX_NOTES:
@@ -164,9 +178,48 @@ def make(elf_path, notes, key_path, out_path):
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write("\n")
     print("written: %s" % os.path.relpath(out_path, ROOT))
+    write_pldmgr(m, pldmgr_path)
     print("1. GitHub release with the tag v%s, the ELF uploaded as %s (%d bytes, sha256 %s)"
           % (rel.VERSION, asset, m["size"], m["sha256"]))
-    print("2. commit and push update/latest.json to %s (branch %s)" % (rel.REPO, rel.BRANCH))
+    print("2. commit and push update/latest.json and payload-manager/ to %s (branch %s)" % (rel.REPO, rel.BRANCH))
+
+
+def pldmgr_entry(m, day=None):
+    """The Payload Manager entry for the release that latest.json names (same ELF, same checksum)."""
+    return {"payloads": [{
+        "id": PLDMGR_ID,
+        "name": PLDMGR_NAME,
+        "filename": m["url"].rsplit("/", 1)[1],
+        "url": m["url"],
+        "description": PLDMGR_DESCRIPTION,
+        "version": "v" + m["version"],
+        "last_update": day or datetime.date.today().isoformat(),
+        "checksum": m["sha256"],
+        "details_url": "https://raw.githubusercontent.com/%s/%s/README.md" % (rel.REPO, rel.BRANCH),
+        "source": "https://github.com/%s/releases" % rel.REPO,
+    }]}
+
+
+def write_pldmgr(m, path, day=None):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        json.dump(pldmgr_entry(m, day), f, indent=2, ensure_ascii=False)
+        f.write("\n")
+    print("written: %s" % os.path.relpath(path, ROOT))
+
+
+def check_pldmgr(m, path):
+    """The Payload Manager entry must name the same ELF as latest.json."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            p = json.load(f)["payloads"][0]
+    except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
+        print("%s: cannot read it (%s)" % (os.path.relpath(path, ROOT), e))
+        return False
+    ok = (p.get("url"), p.get("checksum"), p.get("version")) == (m["url"], m["sha256"], "v" + m["version"])
+    print("%s: %s" % (os.path.relpath(path, ROOT), "matches" if ok else
+                      "does NOT match update/latest.json (python tools/make_update.py --pldmgr)"))
+    return ok
 
 
 def check(path):
@@ -187,11 +240,19 @@ def main():
     ap.add_argument("--new-key", action="store_true", help="make the update key (once)")
     ap.add_argument("--force", action="store_true", help="with --new-key: replace the key in build/ (locks out consoles)")
     ap.add_argument("--check", action="store_true", help="check the signature of update/latest.json")
+    ap.add_argument("--pldmgr", action="store_true", help="write the Payload Manager entry from update/latest.json")
     a = ap.parse_args()
     if a.new_key:
         new_key(a.key, os.path.join(ROOT, "build"), a.force)
     elif a.check:
-        sys.exit(0 if check(a.out) else 1)
+        ok = check(a.out)
+        if a.out == LATEST:
+            with open(a.out, encoding="utf-8") as f:
+                ok = check_pldmgr(json.load(f), PLDMGR) and ok
+        sys.exit(0 if ok else 1)
+    elif a.pldmgr:
+        with open(a.out, encoding="utf-8") as f:
+            write_pldmgr(json.load(f), PLDMGR)
     else:
         make(a.elf, a.notes, a.key, a.out)
 
