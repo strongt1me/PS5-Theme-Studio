@@ -10,7 +10,7 @@ A friendly studio for **PS5 custom themes**. Design your home screen with a live
 
 <p>
   <a href="#firmware"><img alt="PS5 firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5%20firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.1" src="https://img.shields.io/badge/version-1.0.1-2ea44f"></a>
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Languages: EN, DE, ES, FR, IT" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%203-555">
@@ -65,6 +65,8 @@ Your PS5 needs a jailbreak that runs ELF payloads and the PS5 Theme Studio paylo
 
 1. *Settings > PS5 connection*: enter the console's IP address, or use **Search network**.
 2. **Send to PS5** in the editor. The theme is installed and activated.
+
+**Not together with other HENs:** etaHEN, OnionHEN, AniketosHEN (and Yoncore, kylin-core, wmdw-jwm, CheatRunner) also load into the Home, and two of them there crash it. If one is running, the payload does not start. If one is loaded later, PS5 Theme Studio turns itself off before the other one loads into the Home. Restart the PS5 to use the themes again. Use kstuff and an ELF loader only.
 
 When the payload starts, the PS5 shows "Welcome to PS5 Theme Studio!" with the console's address. This and every other notification on the PS5 (installing, tools, errors) are in the PS5's system language (German, Italian, Spanish, French, otherwise English).
 

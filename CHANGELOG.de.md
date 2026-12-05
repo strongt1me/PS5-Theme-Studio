@@ -5,6 +5,17 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## 1.0.1 – 05.12.2026
+
+Ein Sicherheits-Update für die PS5-Payload.
+
+- **Später geladene andere HENs:** etaHEN, OnionHEN, AniketosHEN (sowie Yoncore, kylin-core, wmdw-jwm, CheatRunner) laden sich ebenfalls in den Startbildschirm, und zwei davon bringen ihn zum Absturz. Läuft einer davon schon, startete die Payload bisher schon nicht. Wird einer *nach* PS5 Theme Studio geladen, schaltet sich das Theme jetzt ab, bevor der andere in den Startbildschirm lädt, und die PS5 sagt warum. Starte danach die PS5 neu, um die Themes wieder zu nutzen.
+- Der Hinweis zu *Apps in der Medien-Reihe* sagt jetzt, dass die Option erst kurz auf einer echten Konsole ausprobiert wurde.
+
+Konsolen mit 1.0.0 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.1](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.1)
+
 ## 1.0.0 – 05.12.2026
 
 Die erste öffentliche Version: ein freundliches Studio für eigene PS5-Themes. Gestalte deinen Startbildschirm mit Live-Vorschau und sende ihn mit einem Klick an deine Konsole.

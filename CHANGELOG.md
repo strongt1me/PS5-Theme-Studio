@@ -5,6 +5,17 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## 1.0.1 – 2026-12-05
+
+A safety update for the PS5 payload.
+
+- **Other HENs loaded later:** etaHEN, OnionHEN, AniketosHEN (and Yoncore, kylin-core, wmdw-jwm, CheatRunner) also load into the Home, and two of them there crash it. The payload already refused to start when one of them was running. If one is loaded *after* PS5 Theme Studio, the theme now turns itself off before the other one loads into the Home, and the PS5 says why. Restart the PS5 to use the themes again.
+- The hint of *Apps in the Media row* says it was only briefly tried on a real console.
+
+Consoles running 1.0.0 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [release 1.0.1](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.1)
+
 ## 1.0.0 – 2026-12-05
 
 The first public release: a friendly studio for PS5 custom themes. Design your home screen with a live preview and send it to your console in one click.

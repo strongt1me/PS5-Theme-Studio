@@ -70,8 +70,8 @@ source of the binary is.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `1.0.0` (build 1000) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
-  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.0 ... by Zhi".
+- Version `1.0.1` (build 1001) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.1 ... by Zhi".
 - The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
   version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
   The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.
@@ -97,6 +97,13 @@ source of the binary is.
   browser closed), its memory allocator failed (`[PMalloc Error] Failed to commit 80d40009` in the kernel log) and
   ShellUI died with SIGILL in `libScePsm` (seen on PS5 12.00). ShellUI now keeps its own authid; the module looks up
   system modules through the kernel's module list (`kernel_dynlib_handle`) instead. Tested on 12.00 via pldmgr.
+- Another HEN loaded *after* PS5 Theme Studio (OnionHEN, AniketosHEN, etaHEN, Yoncore, kylin-core, wmdw-jwm,
+  CheatRunner): the original only refuses to start when one is already running. OnionHEN does not know ZhiThemes and
+  puts its own module into ShellUI next to it, and two modules in one ShellUI crash it. The payload's watcher now
+  reads the process list every 250 ms; when a process starts it runs the original's check for 3 s. OnionHEN starts
+  its helpers (`onion_util`, then kstuff, then `onion_daemon`) seconds before its module goes in, so PS5 Theme
+  Studio's module leaves ShellUI first (hooks out), the watcher stops and a notification says why. Restart the PS5
+  to use the themes again.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start

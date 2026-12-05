@@ -57,6 +57,19 @@ _PAYLOAD = [
      "PS5 Theme Studio non può funzionare insieme a {1}.\nRiavvia la PS5 e carica PS5 Theme Studio senza di esso.",
      "PS5 Theme Studio no puede funcionar junto con {1}.\nReinicia la PS5 y carga PS5 Theme Studio sin él.",
      "PS5 Theme Studio ne peut pas fonctionner avec {1}.\nRedémarrez la PS5 et chargez PS5 Theme Studio sans lui."),
+    # PS5 Theme Creator edition (patch 9): another HEN loaded after PS5 Theme Studio
+    ("ZhiThemes turned itself off: %s was loaded.\n"
+     "Two of them in the Home crash it. Restart the PS5 to use ZhiThemes again.",
+     "PS5 Theme Studio turned itself off: {1} was loaded.\n"
+     "Both together would crash the Home screen. Restart the PS5 to use PS5 Theme Studio again.",
+     "PS5 Theme Studio hat sich ausgeschaltet: {1} wurde geladen.\n"
+     "Beide zusammen würden den Startbildschirm abstürzen lassen. Starte die PS5 neu, um PS5 Theme Studio wieder zu nutzen.",
+     "PS5 Theme Studio si è disattivato: è stato caricato {1}.\n"
+     "Insieme farebbero bloccare la schermata Home. Riavvia la PS5 per usare di nuovo PS5 Theme Studio.",
+     "PS5 Theme Studio se ha desactivado: se ha cargado {1}.\n"
+     "Juntos harían fallar la pantalla de inicio. Reinicia la PS5 para volver a usar PS5 Theme Studio.",
+     "PS5 Theme Studio s'est désactivé : {1} a été chargé.\n"
+     "Ensemble, ils feraient planter l'écran d'accueil. Redémarrez la PS5 pour réutiliser PS5 Theme Studio."),
     ("ZhiThemes %s crashed twice. Theme off (safe mode).\n"
      "Send your previous ZhiThemes.elf, then Options > ZhiThemes > Updates to report it.",
      "PS5 Theme Studio {1} crashed twice. Theme off (safe mode).\n"

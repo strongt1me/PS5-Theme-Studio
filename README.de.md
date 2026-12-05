@@ -10,7 +10,7 @@ Ein freundliches Studio für **eigene PS5-Themes**. Gestalte deine Startseite mi
 
 <p>
   <a href="#firmware"><img alt="PS5-Firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5--Firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.0" src="https://img.shields.io/badge/Version-1.0.0-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.1" src="https://img.shields.io/badge/Version-1.0.1-2ea44f"></a>
   <a href="LICENSE"><img alt="Lizenz GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue"></a>
   <img alt="Sprachen: DE, EN, ES, FR, IT" src="https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%203-555">
@@ -65,6 +65,8 @@ Deine PS5 braucht einen Jailbreak, der ELF-Payloads ausführt, und die laufende 
 
 1. *Einstellungen > PS5-Verbindung*: IP-Adresse der Konsole eintragen oder **Netzwerk durchsuchen**.
 2. Im Editor **An PS5 senden**. Das Theme wird installiert und aktiviert.
+
+**Nicht zusammen mit anderen HENs:** etaHEN, OnionHEN, AniketosHEN (sowie Yoncore, kylin-core, wmdw-jwm, CheatRunner) laden sich ebenfalls in den Startbildschirm, und zwei davon bringen ihn zum Absturz. Läuft einer davon, startet die Payload nicht. Wird einer später geladen, schaltet sich PS5 Theme Studio ab, bevor der andere in den Startbildschirm lädt. Starte danach die PS5 neu, um die Themes wieder zu nutzen. Verwende nur kstuff und einen ELF-Loader.
 
 Beim Start der Payload zeigt die PS5 „Willkommen bei PS5 Theme Studio!“ mit der Adresse der Konsole. Diese und alle anderen Meldungen auf der PS5 (Installation, Werkzeuge, Fehler) erscheinen in der Systemsprache der PS5 (Deutsch, Italienisch, Spanisch, Französisch, sonst Englisch).
 

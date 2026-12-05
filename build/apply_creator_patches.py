@@ -43,6 +43,14 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    (the folders keep their names; the menu entry is "PS5 Theme Studio" too). The
                    texts and the rules are in creator_notify_texts.py; a message the table does
                    not know is sent unchanged.
+ 9. main.cpp       another HEN loaded AFTER PS5 Theme Studio (OnionHEN, AniketosHEN, etaHEN, ...).
+                   The original only refuses to start when one is already running; OnionHEN does not
+                   know ZhiThemes and puts its own module into ShellUI next to ours, and two modules
+                   in one ShellUI crash it. The watcher now reads the process list every 250 ms;
+                   when a new process shows up it runs the original's check (foreign_payload) for
+                   3 s. OnionHEN starts onion_util and onion_daemon seconds before its module goes
+                   in: when one is found, our module leaves (POST /quit, hooks out), the watcher
+                   stops (no new injection after a ShellUI restart) and a notification says why.
 """
 import os
 import sys
@@ -147,6 +155,79 @@ START_NEW = r"""  char extra[200] = "";
   snprintf(open_at, sizeof(open_at), tx.open, ip.empty() ? tx.no_ip : ip.c_str(), kPort);
   notify("%s%s\n%s\n%s\n%s%s", updated.empty() ? "" : tx.updated, tx.welcome, based, open_at,
          loading.c_str(), extra);
+"""
+
+
+# 9. the watcher's wait, watching for another HEN loaded after this one (main.cpp, before main())
+GUARD_FUNCS = r"""
+/* PS5 Theme Creator edition: another HEN that puts its own module into ShellUI
+   (OnionHEN, AniketosHEN, etaHEN, ...) loaded AFTER this one. refuse_foreign()
+   only covers one that was there first; OnionHEN does not know ZhiThemes and
+   would put its module next to ours, and two modules in one ShellUI crash it.
+   OnionHEN starts its helpers (onion_util, then kstuff, then onion_daemon)
+   seconds before its module goes in: when one of them shows up, our module
+   leaves (hooks out) and the watcher stops, so the other HEN finds the plain
+   ShellUI. */
+
+/* one value for the set of running processes (changes when one starts or ends) */
+unsigned long long zt_process_set() {
+  int mib[3] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC};
+  size_t len = 0;
+  if (sysctl(mib, 3, nullptr, &len, nullptr, 0) != 0 || !len)
+    return 0;
+  std::string buf(len + 8192, '\0');
+  len = buf.size();
+  if (sysctl(mib, 3, &buf[0], &len, nullptr, 0) != 0)
+    return 0;
+  buf.resize(len);
+  unsigned long long set = 1469598103934665603ULL;
+  each_entry(buf, [&](const struct kinfo_proc &kp) {
+    set = (set ^ (unsigned long long)(unsigned)kp.ki_pid) * 1099511628211ULL;
+  });
+  return set;
+}
+
+/* waits ms milliseconds. Every 250 ms one look at the process list; when it
+   changed, the full check (foreign_payload, several lookups) for the next 3 s,
+   because a new payload names itself a moment after it starts. True when
+   another HEN was found: our module has left and the watcher must stop. */
+bool zt_wait_watching_hens(int ms) {
+  static unsigned long long last_set = 0;
+  static int checks_left = 0;
+  for (int waited = 0; waited < ms; waited += 250) {
+    usleep(250 * 1000);
+    const unsigned long long set = zt_process_set();
+    if (set != last_set) {
+      last_set = set;
+      checks_left = 12;
+    }
+    if (checks_left <= 0)
+      continue;
+    --checks_left;
+    const char *other = foreign_payload();
+    if (!other)
+      continue;
+    logf("%s was loaded after PS5 Theme Studio: our module leaves ShellUI before its module "
+         "goes in (two modules in ShellUI crash it)", other);
+    /* swapping modules while someone moved on the Home crashed ShellUI:
+       wait up to 1 s for a still Home (wait_still_home() waits up to 30 s,
+       too long here: the other HEN's module comes within seconds) */
+    for (int i = 0; i < 4; ++i) {
+      const std::string idle = ask_module("GET", "/idle");
+      char *end = nullptr;
+      const long still = strtol(idle.c_str(), &end, 10);
+      if (idle.empty() || end == idle.c_str() || still < 0 || still >= 1000)
+        break;
+      usleep(250 * 1000);
+    }
+    const std::string bye = ask_module("POST", "/quit");
+    logf("quit -> '%s'; watcher stops (no injection after a ShellUI restart)", bye.c_str());
+    notify("ZhiThemes turned itself off: %s was loaded.\n"
+           "Two of them in the Home crash it. Restart the PS5 to use ZhiThemes again.", other);
+    return true;
+  }
+  return false;
+}
 """
 
 
@@ -354,6 +435,19 @@ def main():
           b'    sys_lang = 1;\n'
           b'  snprintf(req.message, sizeof(req.message), "%s", zt_i18n::prefixed(text, sys_lang).c_str());\n',
           count=2)
+
+    # 9. another HEN loaded after this one: our module leaves before the other one's goes in
+    patch(main_cpp,
+          b'\nint main() {\n',
+          GUARD_FUNCS.encode('utf-8') + b'\nint main() {\n',
+          done=b'bool zt_wait_watching_hens(int ms) {')
+    patch(main_cpp,
+          b'  for (;;) {\n    sleep(3);\n    if (!still_the_watcher()) {',
+          b'  for (;;) {\n'
+          b'    /* PS5 Theme Creator edition: the 3 s wait also watches for another HEN */\n'
+          b'    if (zt_wait_watching_hens(3000))\n'
+          b'      return 0;\n'
+          b'    if (!still_the_watcher()) {')
 
     # 3. the updater: PS5 Theme Studio's repository, key and signed text
     upd = os.path.join(src, "shellui", "src", "zt_update.cpp")
