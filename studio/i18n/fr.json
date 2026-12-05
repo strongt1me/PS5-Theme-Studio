@@ -645,5 +645,9 @@
   "covers.allTitles": "Tous les titres installés sur la PS5 sont listés ici, applications homebrew comprises.",
   "covers.template": "Télécharger le modèle",
   "covers.template.tip": "Une image vide exactement à cette taille, avec la marge de sécurité indiquée",
-  "covers.template.safe": "L’essentiel à l’intérieur du cadre en pointillés"
+  "covers.template.safe": "L’essentiel à l’intérieur du cadre en pointillés",
+  "music.busy": "La musique est en cours de conversion. Attendez la fin.",
+  "gallery.broken": "La liste de la galerie est défectueuse pour le moment. Réessayez plus tard.",
+  "gallery.badPack": "Ce thème est endommagé et n’a pas été chargé.",
+  "gallery.writeFail": "Le thème n’a pas pu être enregistré sur le PC. Le disque est-il plein ?"
 }

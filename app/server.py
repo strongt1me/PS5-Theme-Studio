@@ -2222,6 +2222,8 @@ GALLERY_MAX_ITEMS = 500
 GALLERY_MAX_THEME = 1 << 30
 GALLERY_MAX_PREVIEW = 4 << 20
 GALLERY_CACHE_SEC = 300
+GALLERY_READ_SEC = 60          # the list or a preview, in all
+GALLERY_INSTALL_SEC = 1800     # a theme file, in all
 GALLERY_ID = re.compile(r'[a-z0-9][a-z0-9-]{0,47}')
 GALLERY_PATH = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9][A-Za-z0-9._-]{0,99}){0,3}')
 GALLERY_PREVIEW = {'png': ('image/png', (b'\x89PNG\r\n\x1a\n',)), 'jpg': ('image/jpeg', (b'\xff\xd8\xff',)),
@@ -2341,6 +2343,22 @@ class Backend:
         with self.conf_lock:
             rec = self.gallery_record()
             rec[gid] = {'sha256': sha, 'theme': theme}
+            return write_atomic(os.path.join(self.data_dir, 'gallery.json'),
+                                json.dumps(rec, ensure_ascii=False, indent=1))
+
+    def gallery_moved(self, name, to=''):
+        """A theme of the library was renamed (to) or deleted (to ''): gallery.json follows, so a later theme of the
+        old name is not taken for the gallery's."""
+        with self.conf_lock:
+            rec = self.gallery_record()
+            hit = [k for k, v in rec.items() if isinstance(v.get('theme'), str) and v['theme'].lower() == name.lower()]
+            if not hit:
+                return True
+            for k in hit:
+                if to:
+                    rec[k]['theme'] = to
+                else:
+                    del rec[k]
             return write_atomic(os.path.join(self.data_dir, 'gallery.json'),
                                 json.dumps(rec, ensure_ascii=False, indent=1))
 
@@ -2841,6 +2859,7 @@ class ApiMixin:
         err = self.store.api_delete(name)
         if err:
             raise self._store_error(err, name)
+        self.be.gallery_moved(name)
         self._api_send({'deleted': name})
 
     def _api_theme_dup(self, name):
@@ -2861,6 +2880,7 @@ class ApiMixin:
         err = self.store.api_rename(name, to)
         if err:
             raise self._store_error(err, to)
+        self.be.gallery_moved(name, to)
         self._api_send(self.store.detail(to))
 
     def _api_pack(self, name, q):
@@ -3889,7 +3909,9 @@ class ApiMixin:
             raise ApiError(404, 'not-found', 'no such API route')
         if not sub:
             only('GET')
-            items, skipped = self._gallery_list(q.get('refresh') == '1')
+            items, skipped, missing = self._gallery_list(q.get('refresh') == '1')
+            if missing:                 # no list in the repository yet: an empty gallery, not an error
+                return self._api_send({'source': GALLERY_PAGE, 'items': [], 'skipped': 0, 'missing': True})
             rec, store = self.be.gallery_record(), self.store
             out = []
             for it in items:
@@ -3908,7 +3930,7 @@ class ApiMixin:
             data = self._gallery_read(it['preview'], GALLERY_MAX_PREVIEW)
             if not data.startswith(magics) or (mime == 'image/webp' and data[8:12] != b'WEBP'):
                 raise ApiError(502, 'gallery-bad', 'the preview is not the picture its name says')
-            self._begin(200, mime, len(data), {'Cache-Control': 'private, max-age=3600',
+            self._begin(200, mime, len(data), {'Cache-Control': 'private, max-age=%d' % GALLERY_CACHE_SEC,
                                                'X-Content-Type-Options': 'nosniff'})
             self.wfile.write(data)
             return
@@ -3920,22 +3942,30 @@ class ApiMixin:
         raise ApiError(404, 'not-found', 'no such API route')
 
     def _gallery_list(self, refresh=False):
+        """-> (entries, left out, missing). The list is read without holding the lock, so a slow answer of the
+        repository never holds up the other gallery requests; they keep the cached list meanwhile."""
         be = self.be
         with be.gallery_lock:
             c = be.gallery_cache
             if c and not refresh and time.time() - c[0] < GALLERY_CACHE_SEC:
-                return c[1], c[2]
-            try:
-                obj = json.loads(self._gallery_read('index.json', GALLERY_MAX_INDEX).decode('utf-8'),
-                                 parse_constant=_bad_constant)
-                items, skipped = gallery_items(obj)
-            except (ValueError, RecursionError) as e:
-                be.log.add('api: gallery list refused: %s' % str(e)[:120])
-                raise ApiError(502, 'gallery-bad', 'the gallery list cannot be read')
-            be.gallery_cache = (time.time(), items, skipped)
-            if skipped:
-                be.log.add('api: gallery: %d entries left out (incomplete or wrong)' % skipped)
-            return items, skipped
+                return c[1], c[2], c[3]
+        try:
+            obj = json.loads(self._gallery_read('index.json', GALLERY_MAX_INDEX).decode('utf-8'),
+                             parse_constant=_bad_constant)
+            items, skipped = gallery_items(obj)
+            missing = False
+        except ApiError as e:
+            if e.code != 'gallery-missing':
+                raise
+            items, skipped, missing = [], 0, True
+        except (ValueError, RecursionError) as e:
+            be.log.add('api: gallery list refused: %s' % str(e)[:120])
+            raise ApiError(502, 'gallery-bad', 'the gallery list cannot be read')
+        with be.gallery_lock:
+            be.gallery_cache = (time.time(), items, skipped, missing)
+        if skipped:
+            be.log.add('api: gallery: %d entries left out (incomplete or wrong)' % skipped)
+        return items, skipped, missing
 
     def _gallery_find(self, gid):
         if not GALLERY_ID.fullmatch(gid or ''):
@@ -3944,6 +3974,10 @@ class ApiMixin:
             if it['id'] == gid:
                 return it
         raise ApiError(404, 'not-found', 'no such theme in the gallery')
+
+    def _gallery_forget_list(self):
+        with self.be.gallery_lock:
+            self.be.gallery_cache = None
 
     def _gallery_open(self, path):
         try:
@@ -3956,13 +3990,27 @@ class ApiMixin:
         except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
             raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % getattr(e, 'reason', e))
 
-    def _gallery_read(self, path, limit):
-        resp = self._gallery_open(path)
+    @staticmethod
+    def _gallery_chunks(resp, limit, seconds):
+        """The body of a gallery answer in pieces, at most limit + 1 bytes, and no longer than `seconds` in all (the
+        socket's timeout counts each read only, so a server that sends a byte now and then would never end)."""
+        end, got = time.monotonic() + seconds, 0
         try:
-            with resp:
-                data = resp.read(limit + 1)
+            while got <= limit:
+                if time.monotonic() > end:
+                    raise ApiError(502, 'gallery-unreachable', 'gallery: the answer takes too long')
+                chunk = resp.read(min(CHUNK, limit + 1 - got))
+                if not chunk:
+                    return
+                got += len(chunk)
+                yield chunk
         except (http.client.HTTPException, OSError, ValueError) as e:
             raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % e)
+
+    def _gallery_read(self, path, limit):
+        resp = self._gallery_open(path)
+        with resp:
+            data = b''.join(self._gallery_chunks(resp, limit, GALLERY_READ_SEC))
         if len(data) > limit:
             raise ApiError(502, 'gallery-bad', 'gallery: %s is too big' % path)
         return data
@@ -3970,25 +4018,34 @@ class ApiMixin:
     def _gallery_install(self, it):
         be, store = self.be, self.store
         d = os.path.join(be.data_dir, 'Install')
-        os.makedirs(d, exist_ok=True)
-        fd, tmp = tempfile.mkstemp(prefix='.gallery-', suffix='.part', dir=d)
-        os.close(fd)
+        try:
+            os.makedirs(d, exist_ok=True)
+            fd, tmp = tempfile.mkstemp(prefix='.gallery-', suffix='.part', dir=d)
+            os.close(fd)
+        except OSError as e:
+            be.log.add('api: gallery %s: no temp file: %s' % (it['id'], e))
+            raise ApiError(500, 'write-failed', 'the theme could not be written')
         try:
             resp = self._gallery_open(it['file'])
             digest, got = hashlib.sha256(), 0
-            try:
-                with resp, open(tmp, 'wb') as f:
-                    while got <= it['size']:
-                        chunk = resp.read(min(CHUNK, it['size'] + 1 - got))
-                        if not chunk:
-                            break
+            with resp:
+                try:
+                    f = open(tmp, 'wb')
+                except OSError as e:
+                    be.log.add('api: gallery %s: %s' % (it['id'], e))
+                    raise ApiError(500, 'write-failed', 'the theme could not be written')
+                with f:
+                    for chunk in self._gallery_chunks(resp, it['size'], GALLERY_INSTALL_SEC):
                         digest.update(chunk)
-                        f.write(chunk)
+                        try:
+                            f.write(chunk)
+                        except OSError as e:      # the PC's disk, not the gallery
+                            be.log.add('api: gallery %s: %s' % (it['id'], e))
+                            raise ApiError(500, 'write-failed', 'the theme could not be written')
                         got += len(chunk)
-            except (http.client.HTTPException, OSError, ValueError) as e:
-                raise ApiError(502, 'gallery-unreachable', 'gallery: %s' % e)
             if got != it['size'] or digest.hexdigest() != it['sha256']:
                 be.log.add('api: gallery %s: the file does not match the list (%d bytes)' % (it['id'], got))
+                self._gallery_forget_list()      # the list may have changed meanwhile: read it again next time
                 raise ApiError(502, 'gallery-mismatch', 'the file does not match the gallery list')
             stem = it['file'].rsplit('/', 1)[-1]
             err, theme = store.install_file(tmp, stem, '', activate=False)
@@ -3997,7 +4054,8 @@ class ApiMixin:
         if err:
             be.log.add('api: gallery %s: %s' % (it['id'], err))
             raise ApiError(400, 'bad-pack', err)
-        be.gallery_remember(it['id'], it['sha256'], theme)
+        if not be.gallery_remember(it['id'], it['sha256'], theme):
+            be.log.add('api: gallery.json could not be written')
         be.log.add('api: gallery theme %s installed as %s' % (it['id'], theme))
         self._api_send({'theme': theme}, 201)
 
@@ -4605,6 +4663,10 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         if err:
             be.log.add('web: %s %s: %s' % (path, name, err))
             return self._send(400, err)
+        if path == '/themes/rename':
+            be.gallery_moved(name, q.get('to', ''))
+        elif path == '/themes/delete':
+            be.gallery_moved(name)
         be.log.add('theme %s %s (editor)' % (path[8:], name))
         self._json(store.themes_json())
 

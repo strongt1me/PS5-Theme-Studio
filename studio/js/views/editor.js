@@ -12,7 +12,7 @@ import { buildControl } from '../ui/controls.js';
 import { buildMacro } from '../macros.js';
 import { btn, menu, toast, openDialog } from '../ui/kit.js';
 import { cropWallpaper } from '../ui/crop.js';
-import { AUDIO_FILE, musicMp4, musicSeconds } from '../music.js';
+import { AUDIO_FILE, musicMp4 } from '../music.js';
 import { extractPalette, averageLuminance, canvasToBlob } from '../gfx.js';
 import { PRESETS, applyPreset, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { checkTheme, worst } from '../health.js';
@@ -47,19 +47,8 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     palette: () => palette,
     async upload(spec, file, setProgress) {
       let f = file;
-      if (spec.key === 'homeMusic') {
-        /* the PS5 plays the Home music only as an MP4 with AAC sound: made here, in real time */
-        if (!AUDIO_FILE.test(file.name)) { toast(t('music.badType'), { kind: 'err' }); return null; }
-        const secs = await musicSeconds(file);
-        if (secs == null) { toast(t('music.noSound'), { kind: 'err' }); return null; }
-        const note = toast(t('music.converting', { name: file.name, sec: Math.max(1, Math.round(secs)) }), { kind: 'info', timeout: 0 });
-        let blob;
-        try { blob = await musicMp4(file, p => setProgress(p)); }
-        catch (e) { toast(t(e.code === 'no-recorder' ? 'music.noRecorder' : e.code === 'no-sound' ? 'music.noSound' : 'music.failed'), { kind: 'err' }); return null; }
-        finally { if (note && note.close) note.close(); }
-        f = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.mp4`, { type: 'video/mp4' });
-        setProgress(0);
-      } else if (spec.kind === 'wallpapers' && spec.key !== 'bgOverlay' && /^image\/(png|jpe?g|webp)$/.test(file.type)) {
+      if (spec.key === 'homeMusic') return uploadMusic(spec, file, setProgress);
+      if (spec.kind === 'wallpapers' && spec.key !== 'bgOverlay' && /^image\/(png|jpe?g|webp)$/.test(file.type)) {
         const blob = await cropWallpaper(file);
         if (!blob) return null;
         f = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
@@ -70,6 +59,42 @@ export async function renderEditor(view, status, name, stale = () => false, reus
       return res.file;
     },
   };
+
+  /* Home music: the PS5 plays it only as an MP4 with AAC sound, made here in real time. One at a time per theme;
+     session.music is the running job ({ctrl, subs}): a rebuilt panel shows its progress, "Remove" and leaving the
+     theme stop it (app.js), and nothing of a stopped job reaches the theme. */
+  async function uploadMusic(spec, file, setProgress) {
+    if (!AUDIO_FILE.test(file.name)) { toast(t('music.badType'), { kind: 'err' }); return null; }
+    if (session.music) { toast(t('music.busy'), { kind: 'warn' }); return null; }
+    const job = session.music = { ctrl: new AbortController(), subs: new Set([setProgress]) };
+    const step = p => job.subs.forEach(fn => { try { fn(p); } catch { /* a control that is gone */ } });
+    const signal = job.ctrl.signal;
+    let note = null;
+    try {
+      let blob;
+      try {
+        blob = await musicMp4(file, p => step(p), signal,
+          secs => { note = toast(t('music.converting', { name: file.name, sec: Math.max(1, Math.round(secs)) }), { kind: 'info', timeout: 0 }); });
+      } catch (e) {
+        if (e.code !== 'aborted') toast(t(e.code === 'no-recorder' ? 'music.noRecorder' : e.code === 'no-sound' ? 'music.noSound' : 'music.failed'), { kind: 'err' });
+        return null;
+      }
+      step(0);
+      /* its own name: a wallpaper or Settings background video of the same name is not replaced */
+      const base = `${file.name.replace(/\.[^.]+$/, '')}-music`;
+      const used = new Set(Object.entries(session.settings).filter(([k, v]) => k !== spec.key && typeof v === 'string').map(([, v]) => v.toLowerCase()));
+      let name = `${base}.mp4`;
+      for (let i = 2; used.has(name.toLowerCase()); i++) name = `${base}-${i}.mp4`;
+      try {
+        const res = await session.uploadAsset(spec.kind, new File([blob], name, { type: 'video/mp4' }), step, signal);
+        return signal.aborted ? null : res.file;
+      } catch (e) { if (signal.aborted) return null; throw e; }
+    } finally {
+      if (note && note.close) note.close();
+      if (session.music === job) session.music = null;
+      step(null);   /* done: rebuilt controls drop their progress bar */
+    }
+  }
 
   /* colours and brightness of the wallpaper; an answer about a wallpaper that is no longer set is dropped */
   let wallSeq = 0, gone = false;
@@ -407,7 +432,11 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   const onKeyUp = e => { if (e.key.toLowerCase() === 'v' && state.compare && !typing(e.target)) setCompare(false); };
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', onKeyUp);
-  const onUnload = e => { if (session.saveState !== 'saved') { session.flush().catch(() => {}); e.preventDefault(); e.returnValue = ''; } };
+  const onUnload = e => {
+    const unsaved = session.saveState !== 'saved';
+    if (unsaved) session.flush().catch(() => {});
+    if (unsaved || session.music) { e.preventDefault(); e.returnValue = ''; } /* a running music conversion would be lost too */
+  };
   window.addEventListener('beforeunload', onUnload);
 
   async function exportCurrent() {

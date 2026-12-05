@@ -672,5 +672,9 @@
   "covers.allTitles": "Aquí aparecen todos los títulos instalados en la PS5, también las apps homebrew.",
   "covers.template": "Descargar plantilla",
   "covers.template.tip": "Una imagen vacía con este tamaño exacto y el margen de seguridad marcado",
-  "covers.template.safe": "Lo importante, dentro del marco discontinuo"
+  "covers.template.safe": "Lo importante, dentro del marco discontinuo",
+  "music.busy": "La música se está convirtiendo. Espera a que termine.",
+  "gallery.broken": "La lista de la galería tiene errores en este momento. Inténtalo más tarde.",
+  "gallery.badPack": "Este tema está dañado y no se ha cargado.",
+  "gallery.writeFail": "No se pudo guardar el tema en el PC. ¿Está lleno el disco?"
 }

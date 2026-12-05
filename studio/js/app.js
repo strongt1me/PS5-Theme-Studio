@@ -114,6 +114,8 @@ async function renderRoute({ keepSession = false } = {}) {
   if (token !== renderToken) return;
   if (!keepSession) kept = null;
   else if (open) kept = open;
+  /* the theme is left (not just redrawn): a music conversion for it stops, nothing of it reaches the theme later */
+  if (open && open !== kept && open.music) open.music.ctrl.abort();
   clear(view); clear(status);
   view.classList.remove('scroll');
   if (!app.prefs.welcomed && route.name === 'library' && app.themes.length === 0) { go('/welcome'); return; }

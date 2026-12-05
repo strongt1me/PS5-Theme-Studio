@@ -21,6 +21,7 @@ export class ThemeSession extends EventTarget {
       this.settings[k] = v;
     }
     this.assets = theme.assets || [];
+    this.music = null;   /* the running Home music conversion (views/editor.js), or null */
     this.assetVersion = Date.now();
     this.undoStack = [];
     this.redoStack = [];

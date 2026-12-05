@@ -672,5 +672,9 @@
   "covers.allTitles": "Hier stehen alle installierten Titel der PS5, auch Homebrew-Apps.",
   "covers.template": "Vorlage herunterladen",
   "covers.template.tip": "Ein leeres Bild in genau dieser Größe, mit markiertem Sicherheitsrand",
-  "covers.template.safe": "Wichtiges innerhalb des gestrichelten Rahmens"
+  "covers.template.safe": "Wichtiges innerhalb des gestrichelten Rahmens",
+  "music.busy": "Die Musik wird gerade umgewandelt. Warte, bis das fertig ist.",
+  "gallery.broken": "Die Liste der Galerie ist gerade fehlerhaft. Versuche es später noch einmal.",
+  "gallery.badPack": "Dieses Theme ist beschädigt und wurde nicht geladen.",
+  "gallery.writeFail": "Das Theme konnte nicht auf dem PC gespeichert werden. Ist die Festplatte voll?"
 }

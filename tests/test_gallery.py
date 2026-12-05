@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 import zipfile
 
@@ -149,6 +150,16 @@ class GalleryApi(ApiCase):
         self.ok('GET', '/api/v1/gallery?refresh=1')
         self.ok('DELETE', '/api/v1/themes/' + name)
         self.assertEqual(self.ok('GET', '/api/v1/gallery')['items'][0]['theme'], '')
+        # ... and another theme of that name later is not taken for the gallery's
+        self.ok('POST', '/api/v1/themes/Default/duplicate', {'to': name}, status=201)
+        self.assertEqual(self.ok('GET', '/api/v1/gallery')['items'][0]['theme'], '')
+        self.ok('DELETE', '/api/v1/themes/' + name)
+        # renamed in the library: the card follows the new name
+        self.ok('POST', '/api/v1/gallery/install', {'id': 'one'}, status=201)
+        self.ok('POST', '/api/v1/themes/%s/rename' % name, {'to': 'Mine'})
+        self.assertEqual(self.ok('GET', '/api/v1/gallery')['items'][0]['theme'], 'Mine')
+        with open(os.path.join(self.data, 'gallery.json'), encoding='utf-8') as f:
+            self.assertEqual(json.load(f)['one']['theme'], 'Mine')
 
     def test_file_must_match_the_list(self):
         pack, _ = self.sample()
@@ -159,6 +170,45 @@ class GalleryApi(ApiCase):
             self.err('POST', '/api/v1/gallery/install', {'id': gid}, status=502, code='gallery-mismatch')
         self.assertEqual([t['name'] for t in self.ok('GET', '/api/v1/themes')], ['Default'])
         self.assertEqual([n for n in os.listdir(os.path.join(self.data, 'Install')) if n.startswith('.gallery-')], [])
+        # a mismatch drops the kept list: once the gallery's list is right, the next try works without "Reload"
+        self.repo.index([entry('one', pack)])
+        self.ok('POST', '/api/v1/gallery/install', {'id': 'one'}, status=201)
+
+    def test_a_slow_list_does_not_hold_up_the_kept_one(self):
+        pack, _ = self.sample()
+        self.repo.index([entry('one', pack)])
+        self.assertEqual(len(self.ok('GET', '/api/v1/gallery')['items']), 1)
+        gate = threading.Event()
+        real = server.ApiMixin._gallery_read
+
+        def slow(handler, path, limit):
+            gate.wait(10)
+            return real(handler, path, limit)
+        server.ApiMixin._gallery_read = slow
+        try:
+            t = threading.Thread(target=lambda: self.call('GET', '/api/v1/gallery?refresh=1'), daemon=True)
+            t.start()
+            # while the refresh waits for the repository, the kept list answers at once
+            t0 = time.monotonic()
+            self.assertEqual(len(self.ok('GET', '/api/v1/gallery')['items']), 1)
+            self.assertLess(time.monotonic() - t0, 3)
+        finally:
+            gate.set()
+            server.ApiMixin._gallery_read = real
+        t.join(10)
+
+    def test_the_whole_answer_has_a_time_limit(self):
+        class Drip:
+            def read(self, n):
+                return b'x'
+        old = server.GALLERY_READ_SEC
+        server.GALLERY_READ_SEC = -1
+        try:
+            with self.assertRaises(server.ApiError) as c:
+                b''.join(server.ApiMixin._gallery_chunks(Drip(), 100, server.GALLERY_READ_SEC))
+            self.assertEqual(c.exception.code, 'gallery-unreachable')
+        finally:
+            server.GALLERY_READ_SEC = old
 
     def test_bad_pack_and_bad_requests(self):
         junk = b'PK\x03\x04 not a zip at all' * 3
@@ -182,7 +232,10 @@ class GalleryApi(ApiCase):
         self.assertEqual((st, hdr['content-type'], hdr['x-content-type-options']), (200, 'image/jpeg', 'nosniff'))
 
     def test_missing_broken_and_unreachable_list(self):
-        self.err('GET', '/api/v1/gallery', status=502, code='gallery-missing')
+        # no list in the repository yet: an empty gallery, not an error (no red line in the browser's console)
+        self.assertEqual(self.ok('GET', '/api/v1/gallery'), {'source': server.GALLERY_PAGE, 'items': [], 'skipped': 0,
+                                                            'missing': True})
+        self.err('POST', '/api/v1/gallery/install', {'id': 'one'}, status=404, code='not-found')
         self.repo.put('index.json', '{"format": 1, "themes": [')
         self.err('GET', '/api/v1/gallery?refresh=1', status=502, code='gallery-bad')
         self.repo.index([], fmt=2)

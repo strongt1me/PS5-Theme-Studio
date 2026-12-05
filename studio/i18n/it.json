@@ -645,5 +645,9 @@
   "covers.allTitles": "Qui ci sono tutti i titoli installati sulla PS5, anche le app homebrew.",
   "covers.template": "Scarica il modello",
   "covers.template.tip": "Un'immagine vuota esattamente di questa misura, con il margine di sicurezza segnato",
-  "covers.template.safe": "L'importante dentro la cornice tratteggiata"
+  "covers.template.safe": "L'importante dentro la cornice tratteggiata",
+  "music.busy": "La musica è in fase di conversione. Attendi che finisca.",
+  "gallery.broken": "L'elenco della galleria al momento è difettoso. Riprova più tardi.",
+  "gallery.badPack": "Questo tema è danneggiato e non è stato caricato.",
+  "gallery.writeFail": "Impossibile salvare il tema sul PC. Il disco è pieno?"
 }

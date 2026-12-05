@@ -672,5 +672,9 @@
   "covers.allTitles": "All installed titles of the PS5 are listed here, homebrew apps too.",
   "covers.template": "Download template",
   "covers.template.tip": "An empty picture in exactly this size, with the safe area marked",
-  "covers.template.safe": "Keep important parts inside the dashed frame"
+  "covers.template.safe": "Keep important parts inside the dashed frame",
+  "music.busy": "The music is being converted. Wait until it is finished.",
+  "gallery.broken": "The gallery's list is broken at the moment. Try again later.",
+  "gallery.badPack": "This theme is damaged and was not loaded.",
+  "gallery.writeFail": "The theme could not be saved on the PC. Is the disk full?"
 }

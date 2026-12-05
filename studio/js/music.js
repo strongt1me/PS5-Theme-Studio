@@ -9,6 +9,12 @@ export const AUDIO_FILE = /\.(mp3|m4a|aac|wav|ogg|mp4)$/i;
 const tagOf = (d, o) => String.fromCharCode(d[o], d[o + 1], d[o + 2], d[o + 3]);
 const u32be = (d, o) => (d[o] << 24 | d[o + 1] << 16 | d[o + 2] << 8 | d[o + 3]) >>> 0;
 const be32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255];
+/* many 32-bit numbers as bytes, without spreading them into one call (that fails above ~120 000 numbers) */
+function u32s(list) {
+  const out = new Uint8Array(list.length * 4), v = new DataView(out.buffer);
+  list.forEach((n, i) => v.setUint32(i * 4, n >>> 0));
+  return out;
+}
 function catBytes(parts) {
   let n = 0, at = 0;
   for (const p of parts) n += p.length;
@@ -29,49 +35,64 @@ export class MusicError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
-/** the length of the music in seconds (null when the browser cannot read it) */
-export async function musicSeconds(file) {
-  const Ctx = window.AudioContext || window.webkitAudioContext;
-  const ac = new Ctx();
-  try { return (await ac.decodeAudioData(await file.arrayBuffer())).duration; } catch { return null; } finally { try { ac.close(); } catch { /* closed */ } }
-}
+const aborted = () => Object.assign(new Error('aborted'), { code: 'aborted' });
+const STALL_TICKS = 50;   /* 10 s without the sound moving on (a suspended AudioContext): give up */
 
-/** file -> Blob (video/mp4, AAC sound). onStep(fraction, seconds). Errors: MusicError 'no-recorder' | 'no-sound' | 'failed' */
-export function musicMp4(file, onStep, signal) {
+/** file -> Blob (video/mp4, AAC sound). onLength(seconds) once the music is read, onStep(fraction, seconds) while it
+    plays, signal stops it (code 'aborted'). Errors: MusicError 'no-recorder' | 'no-sound' | 'failed'.
+    The file is read and decoded once; everything opened here is closed again on every way out. */
+export function musicMp4(file, onStep, signal, onLength) {
   const mime = musicMime();
   if (!mime) return Promise.reject(new MusicError('no-recorder'));
+  if (signal && signal.aborted) return Promise.reject(aborted());
   const Ctx = window.AudioContext || window.webkitAudioContext;
   const ac = new Ctx();
+  let stream = null, timer = null, closed = false;
+  const end = () => {
+    if (closed) return;
+    closed = true;
+    clearInterval(timer);
+    if (stream) stream.getTracks().forEach(tr => tr.stop());
+    Promise.resolve().then(() => ac.close()).catch(() => { /* closed already */ });
+  };
   return file.arrayBuffer().then(buf => new Promise((ok, no) => {
     ac.decodeAudioData(buf, ok, () => no(new MusicError('no-sound')));
   })).then(audio => new Promise((ok, no) => {
+    if (signal && signal.aborted) { no(aborted()); return; }
+    if (onLength) onLength(audio.duration);
     const dest = ac.createMediaStreamDestination(), src = ac.createBufferSource();
     src.buffer = audio; src.connect(dest);
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 72;
     const cx = cv.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, 128, 72);
-    const vs = cv.captureStream(5), stream = new MediaStream([vs.getVideoTracks()[0], dest.stream.getAudioTracks()[0]]);
+    const vs = cv.captureStream(5);
+    stream = new MediaStream([vs.getVideoTracks()[0], dest.stream.getAudioTracks()[0]]);
     const chunks = [], rec = new MediaRecorder(stream, { mimeType: mime, audioBitsPerSecond: 192000, videoBitsPerSecond: 50000 });
-    let timer = null, t0 = 0, cancelled = false;
-    const end = () => { clearInterval(timer); stream.getTracks().forEach(tr => tr.stop()); try { ac.close(); } catch { /* closed */ } };
+    let t0 = 0, cancelled = false, stalled = false, last = -1, still = 0;
+    const halt = () => { try { src.stop(); } catch { /* not started */ } if (rec.state !== 'inactive') rec.stop(); };
     rec.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     rec.onerror = () => { end(); no(new MusicError('failed')); };
     rec.onstop = () => {
       end();
-      if (cancelled) { no(Object.assign(new Error('aborted'), { code: 'aborted' })); return; }
+      if (cancelled) { no(aborted()); return; }
+      if (stalled) { no(new MusicError('failed')); return; }
       new Blob(chunks).arrayBuffer().then(b => {
         try { ok(new Blob([mp4ProgressiveAll(new Uint8Array(b))], { type: 'video/mp4' })); } catch { no(new MusicError('failed')); }
       }).catch(() => no(new MusicError('failed')));
     };
-    if (signal) signal.addEventListener('abort', () => { cancelled = true; try { src.stop(); } catch { /* not started */ } if (rec.state !== 'inactive') rec.stop(); });
+    if (signal) signal.addEventListener('abort', () => { cancelled = true; halt(); }, { once: true });
     src.onended = () => { setTimeout(() => { if (rec.state !== 'inactive') rec.stop(); }, 150); };
+    /* a context made without a click can start suspended: then the time would never move */
+    if (ac.state === 'suspended' && ac.resume) ac.resume().catch(() => {});
     rec.start(1000);
     t0 = ac.currentTime;
     src.start();
     timer = setInterval(() => {
       cx.fillRect(0, 0, 128, 72);
-      if (onStep) onStep(Math.min(1, (ac.currentTime - t0) / audio.duration), audio.duration);
+      const now = ac.currentTime;
+      if (now === last) { if (++still > STALL_TICKS && !stalled) { stalled = true; halt(); } } else { still = 0; last = now; }
+      if (onStep) onStep(Math.min(1, (now - t0) / audio.duration), audio.duration);
     }, 200);
-  }));
+  })).catch(e => { end(); throw e; });
 }
 
 // ------------------------------------------------------------------ fragmented MP4 -> plain MP4
@@ -163,7 +184,7 @@ export function mp4ProgressiveAll(d) {
     for (const x of list) { if (out.length && out[out.length - 1][1] === x) out[out.length - 1][0]++; else out.push([1, x]); }
     return out;
   };
-  const flat = rs => { let a = []; for (const r of rs) a = a.concat(be32(r[0]), be32(r[1] >>> 0)); return a; };
+  const flat = rs => u32s(rs.flatMap(r => [r[0], r[1]]));
   const mat = [].concat(be32(0x10000), be32(0), be32(0), be32(0), be32(0x10000), be32(0), be32(0), be32(0), be32(0x40000000));
   const MS = 1000;
   let longest = 0;
@@ -178,13 +199,13 @@ export function mp4ProgressiveAll(d) {
       const n = t.sizes.length;
       const stbl = [d.slice(t.stsd.start, t.stsd.end), mp4Box('stts', [[0, 0, 0, 0], be32(runs(t.durs).length), flat(runs(t.durs))])];
       /* sound: every sample is a sync sample (no stss) */
-      if (t.kind === 'vide' && !t.allSync) stbl.push(mp4Box('stss', [[0, 0, 0, 0], be32(t.syncs.length), [].concat(...t.syncs.map(be32))]));
+      if (t.kind === 'vide' && !t.allSync) stbl.push(mp4Box('stss', [[0, 0, 0, 0], be32(t.syncs.length), u32s(t.syncs)]));
       if (t.ctos.some(x => x !== 0)) {
         const cr = runs(t.ctos), neg = t.ctos.some(x => x < 0);
         stbl.push(mp4Box('ctts', [[neg ? 1 : 0, 0, 0, 0], be32(cr.length), flat(cr)]));
       }
       stbl.push(mp4Box('stsc', [[0, 0, 0, 0], be32(1), be32(1), be32(n), be32(1)]),
-        mp4Box('stsz', [[0, 0, 0, 0], be32(0), be32(n), [].concat(...t.sizes.map(be32))]),
+        mp4Box('stsz', [[0, 0, 0, 0], be32(0), be32(n), u32s(t.sizes)]),
         mp4Box('stco', [[0, 0, 0, 0], be32(1), be32(at)]));
       at += t.data.length;
       const minfB = mp4Box('minf', [d.slice(t.mhd.start, t.mhd.end), d.slice(t.dinf.start, t.dinf.end), mp4Box('stbl', stbl)]);

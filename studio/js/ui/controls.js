@@ -269,7 +269,10 @@ function fileField(spec, f, ctx) {
   const bar = h('div', { class: 'progress', hidden: true }, h('i'));
   const input = h('input', { type: 'file', hidden: true, accept: accept.join(',') });
   const choose = h('button', { class: 'btn sm', type: 'button', onClick: () => input.click() }, icon('upload'), t('asset.choose'));
-  const clearBtn = h('button', { class: 'btn sm ghost', type: 'button', onClick: () => s.patch({ [k]: undefined, ...(spec.enableKey ? { [spec.enableKey]: false } : {}) }, { label: fieldText(f).label }) }, icon('trash'), t('common.remove'));
+  const clearBtn = h('button', { class: 'btn sm ghost', type: 'button', onClick: () => {
+    if (music && s.music) s.music.ctrl.abort();   /* a running conversion would set the music again */
+    s.patch({ [k]: undefined, ...(spec.enableKey ? { [spec.enableKey]: false } : {}) }, { label: fieldText(f).label });
+  } }, icon('trash'), t('common.remove'));
   const listen = music ? h('button', { class: 'btn sm ghost', type: 'button', onClick: () => togglePlay() }, icon('play'), h('span', null, t('music.listen'))) : null;
   const card = h('div', { class: 'asset' }, pic, h('div', { class: 'info' }, name, meta, bar, h('div', { class: 'row', style: { marginTop: '8px' } }, choose, listen, clearBtn)), input);
   function setPlaying(on) {
@@ -292,14 +295,27 @@ function fileField(spec, f, ctx) {
       .catch(() => { if (mine()) { stopPlayer(); toast(t('music.cannotPlay'), { kind: 'err' }); } });
   }
   const c = chrome(spec, f, ctx, [k], card);
+  const showProgress = p => { bar.classList.remove('indeterminate'); bar.firstChild.style.width = `${Math.round(p * 100)}%`; };
+  const endProgress = () => { bar.hidden = true; bar.firstChild.style.width = '0'; choose.disabled = false; input.value = ''; };
+  let busy = false;
   async function take(file) {
-    if (!file) return;
+    if (!file || busy) return;
+    busy = true;
     bar.hidden = false; bar.classList.add('indeterminate'); choose.disabled = true;
     try {
-      const saved = await ctx.upload({ ...spec, key: k, kind }, file, p => { bar.classList.remove('indeterminate'); bar.firstChild.style.width = `${Math.round(p * 100)}%`; });
+      const saved = await ctx.upload({ ...spec, key: k, kind }, file, p => { if (p != null) showProgress(p); });
       if (saved) s.patch({ [k]: saved, ...(spec.enableKey ? { [spec.enableKey]: true } : {}) }, { label: fieldText(f).label });
     } catch (e) { if (e && e.code !== 'aborted') toast(e.message || String(e), { kind: 'err' }); }
-    finally { bar.hidden = true; bar.firstChild.style.width = '0'; choose.disabled = false; input.value = ''; }
+    finally { busy = false; endProgress(); }
+  }
+  if (music) {
+    /* this control was built again (another category, language) while the music is made: show that one,
+       and a song still playing from the old control stops (its Stop button is gone) */
+    stopPlayer();
+    if (s.music) {
+      bar.hidden = false; bar.classList.add('indeterminate'); choose.disabled = true;
+      s.music.subs.add(p => { if (p == null) endProgress(); else showProgress(p); });
+    }
   }
   input.addEventListener('change', () => take(input.files[0]));
   card.addEventListener('dragover', e => { e.preventDefault(); card.classList.add('over'); });

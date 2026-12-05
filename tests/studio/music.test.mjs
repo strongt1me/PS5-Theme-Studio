@@ -50,6 +50,14 @@ test('a fragmented recording becomes one moov + one mdat with its samples in ord
   assert.equal(find(stbl, ['stss']), undefined, 'sound has no sync sample table');
 });
 
+test('a long recording (200 000 samples, about 70 minutes of AAC) is written too', () => {
+  const samples = Array.from({ length: 200000 }, (_, i) => [i & 255]);
+  const out = M.mp4ProgressiveAll(fragmented(samples));
+  const top = mp4Boxes(out, 0, out.length);
+  assert.deepEqual(top.map(b => b.type), ['ftyp', 'moov', 'mdat']);
+  assert.equal(top[2].end - top[2].body, 200000);
+});
+
 test('the music types offered match the converter', () => {
   for (const ext of M.MUSIC_ACCEPT) assert.ok(M.AUDIO_FILE.test(`x${ext}`), ext);
   assert.ok(!M.MUSIC_ACCEPT.includes('.at9'), 'a browser cannot read AT9, so it cannot be converted');

@@ -17,12 +17,17 @@ function errText(e) {
   const c = e && e.code;
   /* the file is missing, not what the list says, or the theme left the list */
   if (c === 'gallery-mismatch' || c === 'gallery-missing' || c === 'gallery-bad' || c === 'not-found') return t('gallery.mismatch');
-  if (c === 'gallery-unreachable' || c === 'offline') return t('gallery.offline');
-  return (e && e.message) || t('gallery.offline');
+  if (c === 'bad-pack') return t('gallery.badPack');
+  if (c === 'write-failed') return t('gallery.writeFail');
+  return t('gallery.offline');
 }
 
+/* gallery themes being loaded (ids), kept across a "Reload" of the list and a visit to another view (the cards are
+   made again); watchers: the open view's card refresh, told when a load ends */
+const loading = new Set(), watchers = new Set();
+
 export function renderGallery(root) {
-  let alive = true, seq = 0;
+  let alive = true, seq = 0, cards = [];
   const body = h('div', { class: 'gal-body' });
   const reload = btn(t('gallery.reload'), { icon: 'refresh', size: 'sm', kind: 'ghost', onClick: () => load(true) });
   const head = h('div', { class: 'lib-head' },
@@ -44,39 +49,54 @@ export function renderGallery(root) {
     const desc = descOf(it.description);
     const have = h('div', { class: 'gal-have' }, icon('check', 16), t('gallery.have'));
     const acts = h('div', { class: 'gal-acts' });
-    let busy = false;
     async function install(send) {
-      if (busy) return;
-      busy = true;
-      acts.querySelectorAll('button').forEach(b => { b.disabled = true; });
+      if (loading.has(it.id)) return;
+      loading.add(it.id);
+      draw();
+      let theme = '';
       const b = acts.querySelector(send ? '.gal-send' : '.gal-load');
       if (b) b.classList.add('busy');
       try {
         const r = await api.galleryInstall(it.id);
-        it.theme = r.theme;
+        theme = r.theme;
         loadThemes().catch(() => {});
         toast(t('gallery.loaded', { name: r.theme }), { kind: 'ok' });
-        if (alive) draw();
-        if (send) openSend(r.theme);
+        if (send && alive) openSend(r.theme);
       } catch (e) {
         toast(errText(e), { kind: 'err' });
-        if (alive) draw();
-      } finally { busy = false; }
+      } finally {
+        loading.delete(it.id);
+        watchers.forEach(fn => fn(it.id, theme));
+      }
     }
     function draw() {
       have.hidden = !it.theme;
+      const wait = loading.has(it.id);
       acts.replaceChildren(...(it.theme
         ? [btn(t('common.open'), { kind: 'primary', size: 'sm', icon: 'edit', onClick: () => go(`/edit/${encodeURIComponent(it.theme)}`) }),
           btn(t('send.short'), { size: 'sm', icon: 'send', onClick: () => openSend(it.theme) })]
         : [btn(t('gallery.load'), { kind: 'primary', size: 'sm', icon: 'import', cls: 'gal-load', onClick: () => install(false) }),
           btn(t('gallery.loadSend'), { size: 'sm', icon: 'send', cls: 'gal-send', onClick: () => install(true) })]));
+      if (wait) acts.querySelectorAll('button').forEach(x => { x.disabled = true; });
     }
     draw();
-    return h('div', { class: 'tcard gal-card' }, thumb,
+    const el = h('div', { class: 'tcard gal-card' }, thumb,
       h('div', { class: 'meta' }, h('div', { class: 'grow' }, h('b', { class: 'ellipsis' }, it.name),
         h('small', null, t('gallery.meta', { author: it.author || '?', license: it.license || '?', size: formatBytes(it.size) })))),
       desc ? h('p', { class: 'gal-desc' }, desc) : null, have, acts);
+    cards.push({ it, draw });
+    return el;
   }
+
+  /* a load ended (in this view or an earlier one): its cards show what it is now */
+  function refreshCards(id, theme) {
+    for (const c of cards) {
+      if (c.it.id !== id) continue;
+      if (theme) c.it.theme = theme;
+      c.draw();
+    }
+  }
+  watchers.add(refreshCards);
 
   async function load(refresh = false) {
     const mine = ++seq;
@@ -86,18 +106,20 @@ export function renderGallery(root) {
     try { r = await api.gallery(refresh); } catch (e) {
       if (!alive || mine !== seq) return;
       reload.disabled = false;
-      if (e.code === 'gallery-missing') state('grid', t('gallery.empty'));
-      else state('wifi', t('gallery.offline'), '', btn(t('gallery.retry'), { icon: 'refresh', onClick: () => load(true) }));
+      const again = btn(t('gallery.retry'), { icon: 'refresh', onClick: () => load(true) });
+      if (e.code === 'gallery-bad') state('grid', t('gallery.broken'), '', again);
+      else state('wifi', t('gallery.offline'), '', again);
       return;
     }
     if (!alive || mine !== seq) return;
     reload.disabled = false;
     const items = (r && r.items) || [];
+    cards = [];
     if (!items.length) { state('grid', t('gallery.empty')); return; }
     mount(body, h('div', { class: 'grid' }, items.map(card)));
   }
 
   mount(root, h('div', { class: 'lib gal fade-in' }, head, body, foot));
   load();
-  return () => { alive = false; };
+  return () => { alive = false; watchers.delete(refreshCards); };
 }
