@@ -1,0 +1,35 @@
+# Changelog
+
+<p>
+  <a href="CHANGELOG.md"><img alt="English" src="https://img.shields.io/badge/English-0070D1?style=for-the-badge"></a>
+  <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
+</p>
+
+## 1.0.0 – 2026-12-05
+
+The first public release: a friendly studio for PS5 custom themes. Design your home screen with a live preview and send it to your console in one click.
+
+PS5 Theme Studio is a modified version of [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes) by Zhi (GPL-3.0), built on [OnionHEN](https://github.com/aydencharles/onionHEN). It is **not** the original ZhiThemes and is not endorsed by its author. What was changed is listed in [MODIFICATIONS.md](MODIFICATIONS.md).
+
+### Highlights
+
+- **Live preview** of the PS5 home screen, game page, Settings and Trophies. Click an element to edit it, hold `V` to compare with the stock look.
+- **Simple by default:** about 100 settings in plain areas, one accent colour and one roundness slider. All 560+ engine fields stay searchable under *Advanced*.
+- **Presets:** Clean, Neon, Retro, Minimal, Library, Offline console.
+- **Wallpapers** from images (with a cropper) or MP4, colours picked from the wallpaper.
+- **Music & sound:** Home music from MP3, M4A, AAC, WAV, OGG or MP4, converted in the browser to the MP4 the PS5 plays, with a Listen button.
+- **Covers per game:** square, vertical, Steam, background and logo pictures for every installed title (homebrew apps too), from your PC or SteamGridDB, plus empty templates in the right size.
+- **Home screen** (with Home Hider on the PS5): hide, rename, sort and move tiles; live wallpaper with LiveShell.
+- **Gallery:** a page for themes from the community gallery, each checked against the gallery list before it is loaded. The gallery itself opens with its first themes.
+- **Send to PS5** over your network, with network search and a theme check before sending.
+- Undo/redo with history, autosave, backups, command palette (`Ctrl K`).
+- UI languages: English, Deutsch, Español, Français, Italiano. The PS5 notifications follow the console's system language.
+
+### Please note
+
+- **Firmware 1.00 – 14.22:** the payload is made for every PS5 firmware on which a jailbreak runs ELF payloads. Tested on 12.00; ZhiThemes was made on 9.60 and confirmed on 13.60; on 4.03 – 7.00 parts of the older Home do not follow the theme yet. Other versions have not been tested; reports are welcome.
+- The *Apps in the Media row* option (`rowMaxMedia`) is experimental.
+- Translations are machine-assisted and have not been reviewed by native speakers.
+- Without a network connection, export a `.ztheme` and install it from a USB drive.
+
+Download: [release 1.0.0](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.0)

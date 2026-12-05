@@ -1,0 +1,35 @@
+# Änderungen
+
+<p>
+  <a href="CHANGELOG.md"><img alt="English" src="https://img.shields.io/badge/English-read-30363d?style=for-the-badge"></a>
+  <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
+</p>
+
+## 1.0.0 – 05.12.2026
+
+Die erste öffentliche Version: ein freundliches Studio für eigene PS5-Themes. Gestalte deinen Startbildschirm mit Live-Vorschau und sende ihn mit einem Klick an deine Konsole.
+
+PS5 Theme Studio ist eine geänderte Version von [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes) von Zhi (GPL-3.0) und baut auf [OnionHEN](https://github.com/aydencharles/onionHEN) auf. Es ist **nicht** das Original-ZhiThemes und wird von dessen Autor nicht unterstützt. Was geändert wurde, steht in [MODIFICATIONS.md](MODIFICATIONS.md).
+
+### Das Wichtigste
+
+- **Live-Vorschau** von Startbildschirm, Spielseite, Einstellungen und Trophäen. Klick auf ein Element öffnet seine Einstellungen, mit gehaltenem `V` vergleichst du mit dem Original.
+- **Einfach von Anfang an:** rund 100 Einstellungen in verständlichen Bereichen, eine Akzentfarbe und ein Rundungs-Regler. Alle über 560 Felder der Engine bleiben unter *Erweitert* durchsuchbar.
+- **Vorlagen:** Klar, Neon, Retro, Minimal, Bibliothek, Offline-Konsole.
+- **Wallpaper** aus Bildern (mit Zuschnitt) oder MP4, Farben aus dem Wallpaper aufnehmen.
+- **Musik & Ton:** Musik für den Startbildschirm aus MP3, M4A, AAC, WAV, OGG oder MP4. Der Browser wandelt sie in die MP4 um, die die PS5 abspielt; mit „Anhören“-Knopf.
+- **Cover pro Spiel:** quadratische, hochkante, Steam-, Hintergrund- und Logo-Bilder für jeden installierten Titel (auch Homebrew-Apps), vom PC oder von SteamGridDB, dazu leere Vorlagen in der richtigen Größe.
+- **Startbildschirm** (mit Home Hider auf der PS5): Kacheln ausblenden, umbenennen, sortieren und verschieben; Live-Hintergrund mit LiveShell.
+- **Galerie:** eine Seite für Themes aus der Community-Galerie. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie selbst startet mit ihren ersten Themes.
+- **An PS5 senden** übers Netzwerk, mit Netzwerksuche und Theme-Prüfung vor dem Senden.
+- Rückgängig/Wiederholen mit Verlauf, Autospeichern, Backups, Befehlspalette (`Strg K`).
+- Sprachen der Oberfläche: Deutsch, English, Español, Français, Italiano. Die Meldungen auf der PS5 folgen der Systemsprache der Konsole.
+
+### Bitte beachten
+
+- **Firmware 1.00 – 14.22:** Die Payload ist für jede PS5-Firmware gemacht, auf der ein Jailbreak ELF-Payloads ausführt. Getestet auf 12.00; ZhiThemes wurde auf 9.60 gebaut und auf 13.60 bestätigt; auf 4.03 – 7.00 folgen Teile der älteren Startseite dem Theme noch nicht. Andere Versionen sind noch nicht getestet, Berichte sind willkommen.
+- Die Option *Apps in der Medien-Reihe* (`rowMaxMedia`) ist experimentell.
+- Die Übersetzungen sind maschinell unterstützt und noch nicht von Muttersprachlern geprüft.
+- Ohne Netzwerkverbindung exportierst du eine `.ztheme` und installierst sie von einem USB-Stick.
+
+Download: [Version 1.0.0](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.0)

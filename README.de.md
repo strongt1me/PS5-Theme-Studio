@@ -1,5 +1,11 @@
 # PS5 Theme Studio
 
+<p>
+  <a href="README.md"><img alt="English" src="https://img.shields.io/badge/English-read-30363d?style=for-the-badge"></a>
+  <a href="README.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
+  <a href="CHANGELOG.de.md"><img alt="Änderungen" src="https://img.shields.io/badge/%C3%84nderungen-30363d?style=for-the-badge"></a>
+</p>
+
 Ein freundliches Studio für **eigene PS5-Themes**. Gestalte deine Startseite mit Live-Vorschau und sende sie mit einem Klick an deine Konsole.
 
 <p>
