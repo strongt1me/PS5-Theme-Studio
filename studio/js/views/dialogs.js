@@ -9,6 +9,7 @@ import { openDialog, btn, toast, popover } from '../ui/kit.js';
 import { checkTheme, worst } from '../health.js';
 import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { renderThumb } from '../gfx.js';
+import { makeThumb } from './thumbs.js';
 
 const dotFor = s => ({ online: 'ok', checking: 'busy', offline: 'err' }[s] || '');
 
@@ -100,6 +101,11 @@ export async function openSend(name, session) {
   let editing = false; // connection editor open: do not redraw over it
   let dlg;
   const sendBtn = { label: t('send.send'), kind: 'primary', icon: 'send', close: false, onClick: () => run() };
+  /* the stored picture is only renewed when the editor closes: from the editor, draw the look on screen */
+  let thumbBox = null, liveThumb = null;
+  if (session) {
+    makeThumb(name, session.settings).then(cv => { liveThumb = cv; if (thumbBox) thumbBox.replaceChildren(cv); }).catch(() => {});
+  }
 
   function conn() {
     const s = app.ps5.status, i = app.ps5.info || {};
@@ -114,8 +120,8 @@ export async function openSend(name, session) {
   function summary() {
     const files = session ? session.assets.length : 0, bytes = session ? session.assets.reduce((n, a) => n + (a.size || 0), 0) : 0;
     const lvl = worst(health);
-    return h('div', { class: 'send-hero' },
-      h('div', { class: 'thumb' }, h('img', { alt: '', src: api.thumbUrl(name, Date.now()), onerror: e => e.target.remove() })),
+    thumbBox = h('div', { class: 'thumb' }, liveThumb || h('img', { alt: '', src: api.thumbUrl(name, Date.now()), onerror: e => e.target.remove() }));
+    return h('div', { class: 'send-hero' }, thumbBox,
       h('div', { class: 'grow' }, h('b', { style: { fontSize: 'var(--fs-xl)', fontWeight: 650 } }, name),
         h('div', { class: 'muted', style: { marginTop: '2px' } }, t('send.files', { n: files }), ' · ', formatBytes(bytes)),
         h('div', { class: 'row', style: { marginTop: '10px', flexWrap: 'wrap' } },
