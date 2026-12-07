@@ -9,6 +9,7 @@
 
 Ein Update für das Studio am PC; die PS5-Payload ist bis auf die Versionsnummer unverändert.
 
+- **Behoben: Das Studio startete aus der Release-ZIP nicht.** Es zeigte „Server nicht erreichbar“, weil eine nötige Datei (`studio/data/fields.json`) in den ZIPs von 1.0.0 bis 1.0.2 fehlte. Der Release-Bau prüft jetzt, dass alle Dateien in der ZIP sind, die das Studio braucht.
 - **Python inklusive:** Die Release-ZIP bringt ihr eigenes Python für Windows mit (64 Bit, das „embeddable package“ von python.org, im Ordner `python`). Nichts mehr zu installieren: entpacken, `Start-Studio.bat` doppelklicken.
 - **Zuverlässiger Start:** Das Studio-Fenster öffnet sich erst, wenn das Studio läuft (vorher konnte auf langsameren PCs „Server nicht erreichbar“ erscheinen). Ist Port 4444 von einem anderen Programm belegt, nimmt das Studio einen anderen Port. Ein zweiter Start öffnet das schon laufende Studio.
 - **Klare Meldungen** im schwarzen Fenster (Deutsch und Englisch), wenn die ZIP nicht entpackt wurde oder kein funktionierendes Python gefunden wird.

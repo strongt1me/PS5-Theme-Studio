@@ -9,6 +9,7 @@
 
 An update for the Studio on the PC; the PS5 payload is unchanged apart from its version number.
 
+- **Fixed: the Studio did not start from the release ZIP.** It showed "Server not reachable", because a file it needs (`studio/data/fields.json`) was missing from the ZIPs of 1.0.0 to 1.0.2. The release build now checks that every file the Studio needs is in the ZIP.
 - **Python included:** the release ZIP brings its own Python for Windows (64-bit, python.org's embeddable package, in the folder `python`). Nothing to install any more: unzip, double-click `Start-Studio.bat`.
 - **Starting is more reliable:** the Studio window opens only once the Studio is running (before, on slower PCs it could show "Server not reachable"). If port 4444 is taken by another program, the Studio uses another port. Starting it a second time opens the Studio that is running already.
 - **Clear messages** in the black window (English and German) when the ZIP was not unzipped or no working Python is found.

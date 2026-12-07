@@ -33,6 +33,11 @@ PY_URL = "https://www.python.org/ftp/python/%s/%s" % (PY_VERSION, PY_FILE)
 PY_SHA256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
 PY_CACHE = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "python-embed")
 PY_DIR = "python"  # in the ZIP, next to Start-Studio.bat
+# what the Studio needs to start; a file Git does not track would be missing from the ZIP
+# (studio/data/fields.json was, up to 1.0.2: the Studio showed "Server not reachable")
+REQUIRED = ["Start-Studio.bat", "app/server.py", "app/editor.html", "app/theme.js", "studio/index.html",
+            "studio/brand.json", "studio/js/app.js", "studio/data/fields.json", "studio/i18n/en.json",
+            "studio/i18n/de.json"]
 PY_README = """Python %(v)s for Windows (64-bit), the "Windows embeddable package" from python.org.
 
 Start-Studio.bat runs PS5 Theme Studio with it, so Python does not have to be installed.
@@ -88,8 +93,9 @@ def build(archive, package, prefix, out_path):
                 sys.exit("ERROR: the repository has a %s/ folder already" % PY_DIR)
             out.writestr(info, src.read(info.filename), zipfile.ZIP_DEFLATED, 9)
             names.add(info.filename)
-        if prefix + "Start-Studio.bat" not in names:
-            sys.exit("ERROR: no Start-Studio.bat in the archive")
+        missing = [n for n in REQUIRED if prefix + n not in names]
+        if missing:
+            sys.exit("ERROR: the archive lacks %s (not tracked by Git? see .gitignore)" % ", ".join(missing))
         for info in py.infolist():
             if info.is_dir():
                 continue

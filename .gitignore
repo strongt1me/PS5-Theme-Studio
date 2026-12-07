@@ -1,5 +1,5 @@
 # your themes and local state
-data/
+/data/
 
 # build output (binaries are attached to releases, not committed)
 release/

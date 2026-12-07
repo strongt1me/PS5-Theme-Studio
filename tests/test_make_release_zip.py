@@ -28,15 +28,15 @@ class ReleaseZip(unittest.TestCase):
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
         self.package = zip_bytes({"python.exe": b"MZ fake", "python314._pth": b"python314.zip\n.\n",
                                   "LICENSE.txt": b"PSF"})
-        self.archive = zip_bytes({PREFIX + "Start-Studio.bat": b"@echo off\r\n", PREFIX + "app/server.py": b"#"})
+        self.archive = zip_bytes({PREFIX + n: b"x" for n in mrz.REQUIRED})
 
     def test_python_goes_next_to_the_launcher(self):
         out = os.path.join(self.tmp, "r.zip")
         mrz.build(self.archive, self.package, PREFIX, out)
         with zipfile.ZipFile(out) as z:
             names = set(z.namelist())
-            self.assertIn(PREFIX + "Start-Studio.bat", names)
-            self.assertIn(PREFIX + "app/server.py", names)
+            for n in mrz.REQUIRED:
+                self.assertIn(PREFIX + n, names)
             for n in ("python.exe", "python314._pth", "LICENSE.txt", "README.txt"):
                 self.assertIn(PREFIX + "python/" + n, names)
             self.assertEqual(z.read(PREFIX + "python/python.exe"), b"MZ fake")
@@ -44,9 +44,18 @@ class ReleaseZip(unittest.TestCase):
             self.assertIn(mrz.PY_SHA256, note)
             self.assertIn(mrz.PY_URL, note)
 
-    def test_archive_without_launcher_is_refused(self):
-        with self.assertRaises(SystemExit):
-            mrz.build(zip_bytes({PREFIX + "README.md": b"x"}), self.package, PREFIX, os.path.join(self.tmp, "r.zip"))
+    def test_archive_without_a_needed_file_is_refused(self):
+        for gone in ("Start-Studio.bat", "studio/data/fields.json"):
+            files = {PREFIX + n: b"x" for n in mrz.REQUIRED if n != gone}
+            with self.assertRaises(SystemExit):
+                mrz.build(zip_bytes(files), self.package, PREFIX, os.path.join(self.tmp, "r.zip"))
+
+    @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, ".git")), "needs the Git checkout")
+    def test_git_tracks_what_the_studio_needs(self):
+        # .gitignore once hid studio/data/fields.json: every release ZIP up to 1.0.2 lacked it
+        import subprocess
+        r = subprocess.run(["git", "-C", ROOT, "ls-files", "--"] + mrz.REQUIRED, capture_output=True, text=True)
+        self.assertEqual(sorted(r.stdout.split()), sorted(mrz.REQUIRED))
 
     def test_package_with_another_checksum_is_refused(self):
         with open(os.path.join(self.tmp, mrz.PY_FILE), "wb") as f:
