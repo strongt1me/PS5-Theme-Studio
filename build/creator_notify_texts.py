@@ -156,6 +156,18 @@ _PAYLOAD = [
      "PS5 Theme Studio: impossibile avviare Home Hider (nessun ELF loader sulla porta {1}).",
      "PS5 Theme Studio: no se pudo iniciar Home Hider (no hay ELF loader en el puerto {1}).",
      "PS5 Theme Studio : impossible de lancer Home Hider (aucun ELF loader sur le port {1})."),
+    ("ZhiThemes: Home Hider was not started: another app uses its port %s. "
+     "Its start can be turned off under Options > PS5 Theme Studio > Tools.",
+     "PS5 Theme Studio: Home Hider was not started: another app uses its port {1}. "
+     "Its start can be turned off under Options > PS5 Theme Studio > Tools.",
+     "PS5 Theme Studio: Home Hider wurde nicht gestartet: Eine andere App nutzt seinen Port {1}. "
+     "Der Start lässt sich unter Optionen > PS5 Theme Studio > Werkzeuge abschalten.",
+     "PS5 Theme Studio: Home Hider non è stato avviato: un'altra app usa la sua porta {1}. "
+     "L'avvio si può disattivare in Opzioni > PS5 Theme Studio > Strumenti.",
+     "PS5 Theme Studio: Home Hider no se ha iniciado: otra app usa su puerto {1}. "
+     "Su inicio se puede desactivar en Opciones > PS5 Theme Studio > Herramientas.",
+     "PS5 Theme Studio : Home Hider n'a pas été lancé : une autre app utilise son port {1}. "
+     "Son lancement peut être désactivé dans Options > PS5 Theme Studio > Outils."),
 ]
 
 # the module's messages (the prefix "PS5 Theme Studio: " comes in front)
@@ -440,6 +452,12 @@ _MODULE = [
      "Home Hider si avvia di nuovo con PS5 Theme Studio.",
      "Home Hider vuelve a iniciarse con PS5 Theme Studio.",
      "Home Hider se lance de nouveau avec PS5 Theme Studio."),
+    ("Home Hider is on, but it cannot start: another app uses its port 8090.",
+     "Home Hider is on, but it cannot start: another app uses its port 8090.",
+     "Home Hider ist an, kann aber nicht starten: Eine andere App nutzt seinen Port 8090.",
+     "Home Hider è attivo, ma non può avviarsi: un'altra app usa la sua porta 8090.",
+     "Home Hider está activado, pero no puede iniciarse: otra app usa su puerto 8090.",
+     "Home Hider est activé, mais ne peut pas se lancer : une autre app utilise son port 8090."),
     ("Home Hider is on: it starts in a few seconds.",
      "Home Hider is on: it starts in a few seconds.",
      "Home Hider ist an: Es startet in ein paar Sekunden.",
@@ -500,6 +518,8 @@ _REASONS = [
      "auf den USB-Stick kann nicht geschrieben werden", "impossibile scrivere sulla chiavetta USB",
      "no se puede escribir en la memoria USB", "impossible d'écrire sur la clé USB"),
     # PS5 Theme Creator edition (patch 11): Tools > Home Hider on/off
+    ("Home Hider is not running", "Home Hider is not running", "Home Hider läuft nicht",
+     "Home Hider non è in esecuzione", "Home Hider no está en marcha", "Home Hider n'est pas lancé"),
     ("cannot write to the ZhiThemes folder", "cannot write to the ZhiThemes folder",
      "in den ZhiThemes-Ordner kann nicht geschrieben werden", "impossibile scrivere nella cartella ZhiThemes",
      "no se puede escribir en la carpeta ZhiThemes", "impossible d'écrire dans le dossier ZhiThemes"),

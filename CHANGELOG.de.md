@@ -5,10 +5,16 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.5 – 07.12.2026
 
-- **Home Hider ist in der PS5-Payload dabei.** Die PS5-Theme-Studio-ELF bringt jetzt Home Hider 2.1 von Euphoric-Dev (GPL-3.0) unverändert mit und startet es, sobald das Theme geladen ist, außer es läuft schon. Für die Startbildschirm-Seite des Studios (Kacheln ausblenden, umbenennen und sortieren, Live-Hintergrund) reicht damit eine ELF. *Optionen > PS5 Theme Studio > Werkzeuge* öffnet das Menü von Home Hider im PS5-Browser und schaltet das Mitstarten ein oder aus. Beim ersten Mal startet Home Hider nach einem Neustart still, statt sein Menü zu öffnen; Einstellungen, die in Home Hider gemacht wurden, bleiben, wie sie sind. Sein Quelltext liegt dem Release bei.
+Eine ELF für alles: Die PS5-Payload bringt jetzt Home Hider mit.
+
+- **Home Hider ist in der PS5-Payload dabei.** Die PS5-Theme-Studio-ELF bringt jetzt Home Hider 2.1 von Euphoric-Dev (GPL-3.0) unverändert mit und startet es, sobald das Theme geladen ist, außer es läuft schon. Für die Startbildschirm-Seite des Studios (Kacheln ausblenden, umbenennen und sortieren, Live-Hintergrund) reicht damit eine ELF. *Optionen > PS5 Theme Studio > Werkzeuge* öffnet das Menü von Home Hider im PS5-Browser und schaltet das Mitstarten ein oder aus. Beim ersten Mal startet Home Hider nach einem Neustart still, statt sein Menü zu öffnen; Einstellungen, die in Home Hider gemacht wurden, bleiben, wie sie sind. Nutzt schon eine andere App Port 8090, startet Home Hider nicht, und die PS5 sagt das. Sein Quelltext liegt dem Release bei.
 - **Startbildschirm-Seite:** Neben „Reihenfolge ändern“ steht kein verirrtes „false“ mehr, wenn keine Kachel ausgeblendet ist.
+
+Konsolen mit 1.0.0 bis 1.0.4 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.5](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.5)
 
 ## 1.0.4 – 07.12.2026
 

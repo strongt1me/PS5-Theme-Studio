@@ -64,6 +64,16 @@ class Bundle(unittest.TestCase):
         with open(os.path.join(self.tmp, "src", hb.COPY_NAME), "rb") as f:
             self.assertEqual(hashlib.sha256(f.read()).hexdigest(), hb.ELF_SHA256)
 
+    def test_the_source_zip_is_checked(self):
+        self.assertIn("is missing", hb.check_source(self.tmp))
+        with open(os.path.join(self.tmp, hb.SOURCE_NAME), "wb") as f:
+            f.write(b"PK another zip")
+        self.assertIn("is not the source", hb.check_source(self.tmp))
+        with mock.patch.object(hb, "SOURCE_SHA256", hashlib.sha256(b"PK another zip").hexdigest()):
+            self.assertIsNone(hb.check_source(self.tmp))
+        with open(os.path.join(ROOT, "build", "build_elf.sh"), encoding="utf-8") as f:
+            self.assertIn('homehider_bundle.py" check-source', f.read())
+
     def test_fetch_keeps_only_the_pinned_files(self):
         elf, src = b"\x7fELF home hider", b"PK source"
         pins = {"ELF_SHA256": hashlib.sha256(elf).hexdigest(), "SOURCE_SHA256": hashlib.sha256(src).hexdigest()}
@@ -94,16 +104,33 @@ class Patches(unittest.TestCase):
                         self.src.index("/* ShellUI restarts (rest mode, crashes): inject again into the new one."
                                        "',\n          done=b'  zt_hh_start"))
 
+    def test_another_app_on_the_port_is_not_taken_for_home_hider(self):
+        # Home Hider asks whatever holds port 8090 to quit when it starts: only its own status counts
+        self.assertEqual(self.src.count('strstr(buf, "HOMEHIDER-ELF-VERSION=")'), 2)
+        self.assertEqual(self.src.count('if (there == 2) {'), 2)  # payload start and Tools > on
+        self.assertIn('return "Home Hider is not running";', self.src)  # Tools > open checks again
+        # an autoloaded Home Hider gets a moment at the start before a second one is sent
+        self.assertIn('there == 0 && i < 3 && strcmp(why, "start") == 0', self.src)
+        self.assertNotIn("const bool up = connect(", self.src)
+        # an unclear port (the check failed) is not taken as free; no SIGPIPE when the loader breaks off
+        self.assertIn("if (there != 0) {", self.src)
+        self.assertIn("send(fd, zt_hh_elf + at, size - at, MSG_NOSIGNAL)", self.src)
+        self.assertEqual(self.src.count("poll(&p, 1, "), 2)  # connects with a time limit
+
     def test_home_hider_settings_are_written_only_when_there_are_none(self):
         self.assertIn('write_text(file, "open_browser=2\\n")', self.src)
         self.assertIn("if (stat(file.c_str(), &st) == 0)\n    return;", self.src)
 
     def test_every_new_notification_is_translated(self):
-        for en in ("ZhiThemes: Home Hider could not be started (no ELF loader on port 9021).",):
+        for en in ("ZhiThemes: Home Hider could not be started (no ELF loader on port 9021).",
+                   "ZhiThemes: Home Hider was not started: another app uses its port 8090. "
+                   "Its start can be turned off under Options > PS5 Theme Studio > Tools."):
             self.assertTrue(nt.translate(en, 4)[1], en)
         for en in ("Home Hider starts with PS5 Theme Studio again.", "Home Hider is on: it starts in a few seconds.",
                    "Home Hider no longer starts with PS5 Theme Studio. It keeps running until the PS5 restarts.",
-                   "Home Hider no longer starts with PS5 Theme Studio.", "cannot write to the ZhiThemes folder"):
+                   "Home Hider no longer starts with PS5 Theme Studio.", "cannot write to the ZhiThemes folder",
+                   "Home Hider is on, but it cannot start: another app uses its port 8090.",
+                   "Home Hider is not running"):
             self.assertNotEqual(nt.prefixed(en, 4), "PS5 Theme Studio: " + en, en)
 
 

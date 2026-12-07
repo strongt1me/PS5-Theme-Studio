@@ -1,9 +1,9 @@
 {
- "version": "1.0.4",
- "build": 1004,
- "size": 11078304,
- "sha256": "33a73c870c58ff9a56b558b5f520f383c3d10759af3b82c97bfb21f6744b3707",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.4/PS5-Theme-Studio-1.0.4.elf",
- "notes": "Studio on the PC: sending a theme to a real PS5 now keeps every value inside the engine's range, plus a few smaller fixes. The payload itself is unchanged.",
- "sig": "01YLTMxbj3h5KAUAivBnbdZ9r1i9im2tRVuhGmpHqyS51fWn1X/yMZVrMvgOYwr/S5/LYLXIUXyxki0C2CM2Dw=="
+ "version": "1.0.5",
+ "build": 1005,
+ "size": 13683360,
+ "sha256": "93c8af6ff4868329d567d3e2077d526e761b522eda6e11e053007f47f7739e19",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.5/PS5-Theme-Studio-1.0.5.elf",
+ "notes": "One ELF for everything: the payload now brings Home Hider 2.1 by Euphoric-Dev along and starts it, so the Studio's Home screen view works without loading Home Hider yourself. Switch it off under Options > PS5 Theme Studio > Tools.",
+ "sig": "6eH6VpnGKG66c0SSCTHVY3CwAMZKMUTX8+NqhEEPZIKzcr7aj3FYrdfev7LnQL3CfZUg+NVSph0tE4IjbvT9Bg=="
 }

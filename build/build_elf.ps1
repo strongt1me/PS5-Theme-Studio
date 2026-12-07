@@ -45,7 +45,10 @@ else {
   $shArgs += @('--editor', (ConvertTo-WslPath $Editor $true), '--themejs', (ConvertTo-WslPath $ThemeJs $true))
   # Home Hider (Euphoric-Dev, GPL-3.0) goes into the ELF unchanged; build\homehider_bundle.py fetch puts it here
   if (-not $HomeHider) {
-    $hhVersion = (& python -I -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import homehider_bundle as h; print(h.VERSION)").Trim()
+    $hhVersion = $null
+    try { $hhVersion = & python -I -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import homehider_bundle as h; print(h.VERSION)" } catch { }
+    if (-not $hhVersion) { throw "python did not tell the Home Hider version (is Python on the PATH?); or pass -HomeHider <path of HomeHider.elf>" }
+    $hhVersion = "$hhVersion".Trim()
     $HomeHider = Join-Path $HOME ".ps5-theme-studio\homehider\$hhVersion\HomeHider.elf"
   }
   if (-not (Test-Path -LiteralPath $HomeHider)) { throw "HomeHider.elf not found: $HomeHider (python build\homehider_bundle.py fetch)" }

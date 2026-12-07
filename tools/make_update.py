@@ -43,7 +43,8 @@ PLDMGR_NAME = "PS5 Theme Studio"
 PLDMGR_DESCRIPTION = (
     "Custom themes for the PS5 home screen (modified version of ZhiThemes by Zhi). Design them on your PC "
     "with PS5 Theme Studio (live preview, one click to the PS5) or edit them in any browser at "
-    "http://PS5-IP:4444. Options > PS5 Theme Studio on the PS5. "
+    "http://PS5-IP:4444. Options > PS5 Theme Studio on the PS5. Comes with Home Hider 2.1 by Euphoric-Dev and "
+    "starts it too (off under Options > PS5 Theme Studio > Tools). "
     "Do not run together with etaHEN, OnionHEN or AniketosHEN.")
 # DER header of an Ed25519 public key (SubjectPublicKeyInfo), followed by its 32 bytes
 ED25519_DER = bytes.fromhex("302a300506032b6570032100")

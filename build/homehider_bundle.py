@@ -11,6 +11,7 @@ enough.
   python build/homehider_bundle.py fetch               downloads HomeHider.elf and its source ZIP
                                                        (the pinned release) into the cache, checked
   python build/homehider_bundle.py check [ELF]         is ELF (default: the cache) the pinned file?
+  python3 build/homehider_bundle.py check-source DIR   is the pinned source ZIP in DIR (build_elf.sh)?
   python3 build/homehider_bundle.py header ELF OUT     the header the payload includes (build_elf.sh)
 
 The files are kept outside the repository, in ~/.ps5-theme-studio/homehider/<version>/, and checked
@@ -64,7 +65,8 @@ def check_elf(path):
 def fetch(cache=CACHE, opener=urllib.request.urlopen):
     """Both release files into the cache (kept only when the SHA-256 fits)."""
     os.makedirs(cache, exist_ok=True)
-    for name, expected in ((ELF_NAME, ELF_SHA256), (SOURCE_NAME, SOURCE_SHA256)):
+    # the source first: an ELF without its source must not end up in the cache (GPL-3.0 section 6)
+    for name, expected in ((SOURCE_NAME, SOURCE_SHA256), (ELF_NAME, ELF_SHA256)):
         path = os.path.join(cache, name)
         if os.path.isfile(path) and sha256_file(path) == expected:
             print("present: %s" % path)
@@ -79,6 +81,18 @@ def fetch(cache=CACHE, opener=urllib.request.urlopen):
             f.write(data)
         os.replace(path + ".part", path)
         print("written: %s (%d bytes)" % (path, len(data)))
+
+
+def check_source(folder):
+    """None when folder holds the pinned source ZIP (it goes with every release), else the reason."""
+    path = os.path.join(folder, SOURCE_NAME)
+    if not os.path.isfile(path):
+        return "%s is missing: run  python build/homehider_bundle.py fetch" % path
+    got = sha256_file(path)
+    if got != SOURCE_SHA256:
+        return "%s is not the source of Home Hider %s (SHA-256 %s, expected %s)" % (path, VERSION, got,
+                                                                                 SOURCE_SHA256)
+    return None
 
 
 def header_text(incbin_path):
@@ -130,6 +144,11 @@ def main(argv):
         if problem:
             sys.exit("ERROR: " + problem)
         print("ok: %s is Home Hider %s" % (path, VERSION))
+    elif len(argv) == 3 and argv[1] == "check-source":
+        problem = check_source(argv[2])
+        if problem:
+            sys.exit("ERROR: " + problem + " (every release carries it next to the ELF)")
+        print("ok: %s is the source of Home Hider %s" % (os.path.join(argv[2], SOURCE_NAME), VERSION))
     elif len(argv) == 4 and argv[1] == "header":
         write_header(argv[2], argv[3])
     else:

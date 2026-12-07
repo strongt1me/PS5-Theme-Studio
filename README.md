@@ -10,7 +10,7 @@ A friendly studio for **PS5 custom themes**. Design your home screen with a live
 
 <p>
   <a href="#firmware"><img alt="PS5 firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5%20firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.4" src="https://img.shields.io/badge/version-1.0.4-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.5" src="https://img.shields.io/badge/version-1.0.5-2ea44f"></a>
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Languages: EN, DE, ES, FR, IT" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%20included-555">
@@ -97,7 +97,7 @@ Pictures live on the console (`customtile/` and `custombg/`), not inside a `.zth
 
 ### Home screen and live wallpaper
 
-This page works through [Home Hider](https://github.com/Euphoric-Dev/HomeHider) by Euphoric-Dev on the PS5 (port 8090). **The PS5 Theme Studio payload brings it along:** once the theme is loaded, the payload starts Home Hider too, unless it is running already. Nothing else to load. On the PS5, *Options > PS5 Theme Studio > Tools* opens Home Hider's own menu in the PS5 browser and switches the start on or off. The first time, Home Hider starts quietly after a reboot (its Autoload mode) instead of opening its menu; settings you made in Home Hider stay as they are. Open **Home screen** in the Studio's header:
+This page works through [Home Hider](https://github.com/Euphoric-Dev/HomeHider) by Euphoric-Dev on the PS5 (port 8090). **The PS5 Theme Studio payload brings it along:** once the theme is loaded, the payload starts Home Hider too, unless it is running already. Nothing else to load. If another app already uses port 8090, Home Hider is not started and the PS5 says so. If you load Home Hider yourself (for example from an autoload list), turn its start off under *Tools*, so it is not started twice. On the PS5, *Options > PS5 Theme Studio > Tools* opens Home Hider's own menu in the PS5 browser and switches the start on or off. The first time, Home Hider starts quietly after a reboot (its Autoload mode) instead of opening its menu; settings you made in Home Hider stay as they are. Open **Home screen** in the Studio's header:
 
 - **Tiles:** hide or show a tile, rename it (leave the name empty for the original one), move it to the Games or Media tab, or press **Change order** and drag the tiles (or use the arrows, or `Alt` + `↑`/`↓`). **Automatic order** lets the PS5 sort by last use again. Every change is saved on the console at once; **Refresh home screen** shows new names. Hidden or moved tiles change after you open and close a game, or restart the PS5.
 - **Live wallpaper:** switch it on, pick a video with **Use**, add MP4 files (H.264 or HEVC, up to 4K and 8 GB) with **Add MP4** or by dropping them on the page, or delete videos stored on the console. Videos in a `liveshell` folder on a USB drive show up too. The live wallpaper is [LiveShell](https://github.com/ZiZc3/LiveShell), which comes with Home Hider; it is separate from a theme's own video wallpaper.
@@ -142,7 +142,7 @@ The PS5 payload updates itself from this repository (Options > PS5 Theme Studio 
 
 The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 
-The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list, the Covers view with uploading a picture, sending a theme (installed and activated) and *Apps in the Media row* (with 5 apps) have been tried. The Home screen view was tested against stand-ins for Home Hider (2.1) and LiveShell on the PC only.
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list, the Covers view with uploading a picture, sending a theme (installed and activated) and *Apps in the Media row* (with 5 apps) have been tried. With the Home Hider 2.1 the payload brings along, the Home screen view loaded the console's tiles and the live wallpaper's state; changing tiles and the live wallpaper was tested against stand-ins for Home Hider and LiveShell on the PC only.
 
 ## Credits and license
 

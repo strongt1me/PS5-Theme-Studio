@@ -61,8 +61,11 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    Home Hider (Euphoric-Dev, GPL-3.0) comes with the payload: the official
                    HomeHider.elf, unchanged (build/homehider_bundle.py writes zt_homehider_elf.hpp).
                    After the theme is in, the payload hands it to the ELF loader (port 9021) unless
-                   it is running already (its menu on port 8090 answers) or Options > PS5 Theme
-                   Studio > Tools turned it off (ZhiThemes/homehider_off). Home Hider opens its menu
+                   it is running already (its status on port 8090 names its ELF; at the start it
+                   waits up to 6 s for one from an autoload list) or Options > PS5
+                   Theme Studio > Tools turned it off (ZhiThemes/homehider_off). When another app
+                   holds port 8090, Home Hider is not started (it would ask that app to quit) and
+                   the PS5 says so. Home Hider opens its menu
                    in the PS5 browser at every start unless its settings say otherwise: when it has
                    none yet, the payload writes open_browser=2 (quiet on the first start after a
                    boot, Home Hider's Autoload mode); settings made in Home Hider are never changed.
@@ -285,21 +288,84 @@ HH_FUNCS = r"""
 /* PS5 Theme Creator edition: Home Hider (Euphoric-Dev, GPL-3.0) comes with this
    payload, unchanged (zt_homehider_elf.hpp). It is a payload of its own: once the
    theme is in, it is handed to the ELF loader like an update, unless it runs
-   already (its menu answers on its port) or Options > PS5 Theme Studio > Tools
-   turned it off (homehider_off in our folder). */
-bool zt_hh_running() {
-  const int fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (fd < 0)
-    return false;
-  timeval tv = {2, 0};
-  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+   already (its status on its port names its ELF) or Options > PS5 Theme Studio >
+   Tools turned it off (homehider_off in our folder). */
+#include <fcntl.h>
+#include <poll.h>
+#ifndef MSG_NOSIGNAL
+#define MSG_NOSIGNAL 0x20000 /* FreeBSD: no SIGPIPE when the other side has gone */
+#endif
+
+/* connect to 127.0.0.1:port within ms milliseconds: 0, or the errno */
+int zt_hh_connect(int fd, int port, int ms) {
+  const int flags = fcntl(fd, F_GETFL, 0);
+  if (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+    return errno ? errno : EINVAL;
   sockaddr_in addr = {};
   addr.sin_family = AF_INET;
-  addr.sin_port = htons(ZT_HH_PORT);
+  addr.sin_port = htons(port);
   addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  const bool up = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
+  int err = 0;
+  if (connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {
+    err = errno;
+    if (err == EINPROGRESS) {
+      pollfd p = {};
+      p.fd = fd;
+      p.events = POLLOUT;
+      const int r = poll(&p, 1, ms);
+      if (r == 1) {
+        socklen_t len = sizeof(err);
+        if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) != 0)
+          err = errno;
+      } else {
+        err = r == 0 ? ETIMEDOUT : errno;
+      }
+    }
+  }
+  fcntl(fd, F_SETFL, flags);
+  return err;
+}
+
+/* Who answers on Home Hider's port: 0 nobody, 1 Home Hider (its status names
+   its ELF), 2 another app, 3 unknown (the check itself failed). A starting Home
+   Hider asks whatever holds the port to quit, so it is only started on 0. */
+int zt_hh_probe() {
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) {
+    logf("homehider: no socket to check port %d: %s", ZT_HH_PORT, strerror(errno));
+    return 3;
+  }
+  timeval tv = {3, 0};
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+  const int err = zt_hh_connect(fd, ZT_HH_PORT, 2000);
+  if (err) {
+    close(fd);
+    if (err == ECONNREFUSED)
+      return 0;
+    logf("homehider: port %d could not be checked: %s", ZT_HH_PORT, strerror(err));
+    return 3;
+  }
+  static const char kAsk[] = "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+  char buf[4096];
+  size_t got = 0;
+  if (send(fd, kAsk, sizeof(kAsk) - 1, MSG_NOSIGNAL) == (ssize_t)(sizeof(kAsk) - 1)) {
+    while (got < sizeof(buf) - 1) {
+      const ssize_t n = recv(fd, buf + got, sizeof(buf) - 1 - got, 0);
+      if (n < 0 && errno == EINTR)
+        continue;
+      if (n <= 0)
+        break;
+      got += (size_t)n;
+    }
+  }
   close(fd);
-  return up;
+  buf[got] = '\0';
+  if (got == 0) { /* connected, but no answer (busy): taken for Home Hider, like before */
+    logf("homehider: port %d answers nothing (busy?), taken for Home Hider", ZT_HH_PORT);
+    return 1;
+  }
+  return strstr(buf, "HOMEHIDER-ELF-VERSION=") != nullptr ? 1 : 2;
 }
 
 bool zt_hh_wanted() {
@@ -330,30 +396,33 @@ bool zt_hh_send() {
     return false;
   }
   const int fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (fd < 0)
+  if (fd < 0) {
+    logf("homehider: no socket for the ELF loader: %s", strerror(errno));
     return false;
+  }
   timeval tv = {10, 0};
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-  sockaddr_in addr = {};
-  addr.sin_family = AF_INET;
-  addr.sin_port = htons(kLoaderPort);
-  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-  bool ok = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
-  for (size_t at = 0; ok && at < size;) {
-    const ssize_t n = send(fd, zt_hh_elf + at, size - at, 0);
+  int err = zt_hh_connect(fd, kLoaderPort, 3000);
+  size_t at = 0;
+  while (!err && at < size) {
+    const ssize_t n = send(fd, zt_hh_elf + at, size - at, MSG_NOSIGNAL);
     if (n < 0 && errno == EINTR)
       continue;
-    if (n <= 0)
-      ok = false;
+    if (n < 0)
+      err = errno;
+    else if (n == 0)
+      err = EPIPE;
     else
       at += (size_t)n;
   }
-  const int err = errno;
   shutdown(fd, SHUT_WR);
   close(fd);
-  logf("homehider: Home Hider %s sent to the ELF loader (:%d): %s", ZT_HH_VERSION, kLoaderPort,
-       ok ? "ok" : strerror(err));
-  return ok;
+  if (err)
+    logf("homehider: Home Hider %s to the ELF loader (:%d): %s after %zu of %zu bytes", ZT_HH_VERSION,
+         kLoaderPort, strerror(err), at, size);
+  else
+    logf("homehider: Home Hider %s sent to the ELF loader (:%d): ok", ZT_HH_VERSION, kLoaderPort);
+  return !err;
 }
 
 void zt_hh_start(const char *why) {
@@ -361,8 +430,26 @@ void zt_hh_start(const char *why) {
     logf("homehider (%s): off in Options > PS5 Theme Studio > Tools", why);
     return;
   }
-  if (zt_hh_running()) {
+  int there = zt_hh_probe();
+  /* at the payload's start, a Home Hider from an autoload list may be on its
+     way: a moment for it, so that it is not started twice (the second start
+     would not count as the first after the boot and open the browser) */
+  for (int i = 0; there == 0 && i < 3 && strcmp(why, "start") == 0; ++i) {
+    sleep(2);
+    there = zt_hh_probe();
+  }
+  if (there == 1) {
     logf("homehider (%s): already running (:%d), not started again", why, ZT_HH_PORT);
+    return;
+  }
+  if (there == 2) {
+    logf("homehider (%s): another app uses port %d, Home Hider not started", why, ZT_HH_PORT);
+    notify("ZhiThemes: Home Hider was not started: another app uses its port %d. "
+           "Its start can be turned off under Options > PS5 Theme Studio > Tools.", ZT_HH_PORT);
+    return;
+  }
+  if (there != 0) { /* the port could not be checked (logged): not started over an unknown app */
+    logf("homehider (%s): port %d unclear, Home Hider not started", why, ZT_HH_PORT);
     return;
   }
   zt_hh_first_settings();
@@ -682,11 +769,16 @@ def main():
           b'      const std::string ask = std::string(kDir) + "/homehider_start";\n'
           b'      struct stat sb = {};\n'
           b'      if (stat(ask.c_str(), &sb) == 0) {\n'
-          b'        unlink(ask.c_str());\n'
-          b'        zt_hh_start("menu");\n'
+          b'        static bool told = false; /* removed first: one answer per request */\n'
+          b'        if (unlink(ask.c_str()) == 0)\n'
+          b'          zt_hh_start("menu");\n'
+          b'        else if (!told) {\n'
+          b'          told = true;\n'
+          b'          logf("homehider: cannot remove %s: %s", ask.c_str(), strerror(errno));\n'
+          b'        }\n'
           b'      }\n'
           b'    }\n',
-          done=b'        zt_hh_start("menu");\n')
+          done=b'          zt_hh_start("menu");\n')
 
     # the menu: Tools > "Home Hider: <address>" and "Start Home Hider too: on/off" (app/theme.js)
     patch(tools,
@@ -694,24 +786,73 @@ def main():
           b'#include <vector>\n'
           b'#include <arpa/inet.h> /* PS5 Theme Creator edition: is Home Hider running? */\n'
           b'#include <netinet/in.h>\n'
-          b'#include <sys/socket.h>\n',
+          b'#include <poll.h>\n'
+          b'#include <sys/socket.h>\n'
+          b'#include <sys/time.h>\n',
           done=b'#include <arpa/inet.h> /* PS5 Theme Creator edition')
     patch(tools,
           b'std::string zt_tools_json() {\n',
           b'/* PS5 Theme Creator edition: Home Hider (Euphoric-Dev) comes with the payload;\n'
-          b'   its menu answers on port 8090 while it runs */\n'
-          b'static bool zt_hh_running() {\n'
+          b'   it answers on port 8090 while it runs, and its status names its ELF. Who\n'
+          b'   answers there: 0 nobody, 1 Home Hider, 2 another app, 3 unknown (the check\n'
+          b'   failed). Asked on the Home\'s thread when the Options menu opens: short waits\n'
+          b'   only, the connect included. */\n'
+          b'#ifndef MSG_NOSIGNAL\n'
+          b'#define MSG_NOSIGNAL 0x20000 /* FreeBSD: no SIGPIPE when the other side has gone */\n'
+          b'#endif\n'
+          b'static int zt_hh_probe() {\n'
           b'  const int fd = socket(AF_INET, SOCK_STREAM, 0);\n'
           b'  if (fd < 0)\n'
-          b'    return false;\n'
+          b'    return 3;\n'
+          b'  timeval tv = {0, 500000};\n'
+          b'  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));\n'
+          b'  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));\n'
           b'  sockaddr_in addr = {};\n'
           b'  addr.sin_family = AF_INET;\n'
           b'  addr.sin_port = htons(8090);\n'
           b'  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);\n'
-          b'  const bool up = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;\n'
+          b'  const int flags = fcntl(fd, F_GETFL, 0);\n'
+          b'  int err = (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0) ? EINVAL : 0;\n'
+          b'  if (!err && connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) != 0) {\n'
+          b'    err = errno;\n'
+          b'    if (err == EINPROGRESS) {\n'
+          b'      pollfd p = {};\n'
+          b'      p.fd = fd;\n'
+          b'      p.events = POLLOUT;\n'
+          b'      const int r = poll(&p, 1, 500);\n'
+          b'      socklen_t len = sizeof(err);\n'
+          b'      if (r != 1)\n'
+          b'        err = ETIMEDOUT;\n'
+          b'      else if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &err, &len) != 0)\n'
+          b'        err = errno;\n'
+          b'    }\n'
+          b'  }\n'
+          b'  if (!err)\n'
+          b'    fcntl(fd, F_SETFL, flags);\n'
+          b'  if (err) {\n'
+          b'    close(fd);\n'
+          b'    return err == ECONNREFUSED ? 0 : 3;\n'
+          b'  }\n'
+          b'  static const char kAsk[] = "GET /api/status HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\n"\n'
+          b'                             "Connection: close\\r\\n\\r\\n";\n'
+          b'  char buf[4096];\n'
+          b'  size_t got = 0;\n'
+          b'  if (send(fd, kAsk, sizeof(kAsk) - 1, MSG_NOSIGNAL) == (ssize_t)(sizeof(kAsk) - 1)) {\n'
+          b'    while (got < sizeof(buf) - 1) {\n'
+          b'      const ssize_t n = recv(fd, buf + got, sizeof(buf) - 1 - got, 0);\n'
+          b'      if (n < 0 && errno == EINTR)\n'
+          b'        continue;\n'
+          b'      if (n <= 0)\n'
+          b'        break;\n'
+          b'      got += (size_t)n;\n'
+          b'    }\n'
+          b'  }\n'
           b'  close(fd);\n'
-          b'  return up;\n'
+          b'  buf[got] = \'\\0\';\n'
+          b'  /* no answer at all (busy): taken for Home Hider */\n'
+          b'  return (got == 0 || strstr(buf, "HOMEHIDER-ELF-VERSION=") != nullptr) ? 1 : 2;\n'
           b'}\n'
+          b'static bool zt_hh_running() { return zt_hh_probe() == 1; }\n'
           b'static bool zt_hh_on() { return access(ZT_DIR "/homehider_off", F_OK) != 0; }\n'
           b'static bool zt_touch(const std::string &path) {\n'
           b'  const int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);\n'
@@ -737,14 +878,22 @@ def main():
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n'
           b'  if (tool == "openhh") { /* PS5 Theme Creator edition: Tools > Home Hider */\n'
+          b'    if (!zt_hh_running()) /* it quit since the menu was opened */\n'
+          b'      return "Home Hider is not running";\n'
           b'    char ip[ONION_NET_IP_ADDRESS_SIZE] = {};\n'
           b'    const bool net = onion_net_get_ip_address(ip, sizeof(ip)) == ONION_NET_IP_OK;\n'
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":8090");\n'
           b'  }\n'
           b'  if (tool == "hhon") {\n'
-          b'    unlink(ZT_DIR "/homehider_off");\n'
-          b'    if (zt_hh_running()) {\n'
+          b'    if (unlink(ZT_DIR "/homehider_off") != 0 && errno != ENOENT)\n'
+          b'      return "cannot write to the ZhiThemes folder";\n'
+          b'    const int there = zt_hh_probe();\n'
+          b'    if (there == 1) {\n'
           b'      zt_menu_notify("Home Hider starts with PS5 Theme Studio again.");\n'
+          b'      return "";\n'
+          b'    }\n'
+          b'    if (there == 2) { /* the payload would not start it either */\n'
+          b'      zt_menu_notify("Home Hider is on, but it cannot start: another app uses its port 8090.");\n'
           b'      return "";\n'
           b'    }\n'
           b'    if (!zt_touch(ZT_DIR "/homehider_start"))\n'

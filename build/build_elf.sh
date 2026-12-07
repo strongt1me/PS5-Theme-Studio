@@ -144,6 +144,8 @@ python3 "${THEME}/gen_particles_header.py" "${THEME}/particles" "${SRC}/source/s
 if [[ "${FLAVOR}" == "creator" ]]; then
   # Home Hider (Euphoric-Dev, GPL-3.0), unchanged: the payload starts it (apply_creator_patches.py, patch 11)
   python3 "${HERE}/homehider_bundle.py" header "${HOMEHIDER}" "${SRC}/source/zhithemes/source/zt_homehider_elf.hpp"
+  # its source goes with every release (GPL-3.0 section 6): it has to be there, next to the ELF
+  python3 "${HERE}/homehider_bundle.py" check-source "$(dirname "${HOMEHIDER}")"
 fi
 
 # ---------------------------------------------------------------- configure + build

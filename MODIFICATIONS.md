@@ -30,7 +30,9 @@ source of the binary is.
 - Home Hider comes with the PS5 payload (patch 11 of `build/apply_creator_patches.py`): the official `HomeHider.elf`
   of Home Hider 2.1 (Euphoric-Dev, GPL-3.0), unchanged and checked against its SHA-256 (`build/homehider_bundle.py`),
   is embedded in the payload. After the theme is in, the payload hands it to the ELF loader on port 9021, unless it
-  is running already (port 8090) or *Options > PS5 Theme Studio > Tools* turned it off (`ZhiThemes/homehider_off`).
+  is running already (its status on port 8090 names its ELF) or *Options > PS5 Theme Studio > Tools* turned it off
+  (`ZhiThemes/homehider_off`). When another app holds port 8090, Home Hider is not started (a starting Home Hider
+  asks whatever holds its port to quit) and the PS5 says so.
   When Home Hider has no settings yet, the payload writes `open_browser=2` to `/data/homehider/settings.txt` (quiet
   on the first start after a boot); existing settings are never changed. The Tools menu gets *Home Hider: <address>*
   (its menu in the PS5 browser), *start now* and the on/off item. Home Hider's source is attached to every release.
@@ -79,8 +81,8 @@ Everything else in the engine is unchanged.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `1.0.4` (build 1004) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
-  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.4 ... by Zhi".
+- Version `1.0.5` (build 1005) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.5 ... by Zhi".
 - The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
   version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
   The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.
