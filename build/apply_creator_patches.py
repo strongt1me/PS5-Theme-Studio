@@ -57,6 +57,18 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    sceSystemServiceLaunchWebBrowser is looked up with the module's other system
                    calls and called in a thread of its own; when it fails, a notification gives
                    the address to open on a PC or phone.
+11. main.cpp, zt_tools.cpp
+                   Home Hider (Euphoric-Dev, GPL-3.0) comes with the payload: the official
+                   HomeHider.elf, unchanged (build/homehider_bundle.py writes zt_homehider_elf.hpp).
+                   After the theme is in, the payload hands it to the ELF loader (port 9021) unless
+                   it is running already (its menu on port 8090 answers) or Options > PS5 Theme
+                   Studio > Tools turned it off (ZhiThemes/homehider_off). Home Hider opens its menu
+                   in the PS5 browser at every start unless its settings say otherwise: when it has
+                   none yet, the payload writes open_browser=2 (quiet on the first start after a
+                   boot, Home Hider's Autoload mode); settings made in Home Hider are never changed.
+                   The Tools menu gets "Home Hider: <address>" (opens its menu in the PS5 browser)
+                   and an on/off item; turning it on asks the payload (ZhiThemes/homehider_start)
+                   to start it within 3 s.
 """
 import os
 import sys
@@ -264,6 +276,98 @@ bool zt_wait_watching_hens(int ms) {
     return true;
   }
   return false;
+}
+"""
+
+
+# 11. Home Hider comes with the payload (main.cpp, before main(), after the HEN watcher's functions)
+HH_FUNCS = r"""
+/* PS5 Theme Creator edition: Home Hider (Euphoric-Dev, GPL-3.0) comes with this
+   payload, unchanged (zt_homehider_elf.hpp). It is a payload of its own: once the
+   theme is in, it is handed to the ELF loader like an update, unless it runs
+   already (its menu answers on its port) or Options > PS5 Theme Studio > Tools
+   turned it off (homehider_off in our folder). */
+bool zt_hh_running() {
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0)
+    return false;
+  timeval tv = {2, 0};
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  sockaddr_in addr = {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(ZT_HH_PORT);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  const bool up = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
+  close(fd);
+  return up;
+}
+
+bool zt_hh_wanted() {
+  struct stat st = {};
+  return stat((std::string(kDir) + "/homehider_off").c_str(), &st) != 0;
+}
+
+/* Home Hider opens its menu in the PS5 browser at every start unless its
+   settings say otherwise. When it has none yet: quiet on the first start after
+   a boot (its own Autoload mode, open_browser=2). Settings made in Home Hider
+   are never changed. */
+void zt_hh_first_settings() {
+  static const char kDirHH[] = "/user/data/homehider";
+  const std::string file = std::string(kDirHH) + "/settings.txt";
+  struct stat st = {};
+  if (stat(file.c_str(), &st) == 0)
+    return;
+  mkdir(kDirHH, 0777);
+  const bool ok = write_text(file, "open_browser=2\n");
+  logf("homehider: no settings yet, quiet start after a boot (open_browser=2): %s", ok ? "ok" : strerror(errno));
+}
+
+/* the embedded ELF to the ELF loader on this console (as send_to_loader) */
+bool zt_hh_send() {
+  const size_t size = (size_t)(zt_hh_elf_end - zt_hh_elf);
+  if (size != ZT_HH_SIZE || memcmp(zt_hh_elf, "\x7f" "ELF", 4) != 0) {
+    logf("homehider: the embedded ELF is damaged (%zu bytes)", size);
+    return false;
+  }
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0)
+    return false;
+  timeval tv = {10, 0};
+  setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+  sockaddr_in addr = {};
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(kLoaderPort);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  bool ok = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;
+  for (size_t at = 0; ok && at < size;) {
+    const ssize_t n = send(fd, zt_hh_elf + at, size - at, 0);
+    if (n < 0 && errno == EINTR)
+      continue;
+    if (n <= 0)
+      ok = false;
+    else
+      at += (size_t)n;
+  }
+  const int err = errno;
+  shutdown(fd, SHUT_WR);
+  close(fd);
+  logf("homehider: Home Hider %s sent to the ELF loader (:%d): %s", ZT_HH_VERSION, kLoaderPort,
+       ok ? "ok" : strerror(err));
+  return ok;
+}
+
+void zt_hh_start(const char *why) {
+  if (!zt_hh_wanted()) {
+    logf("homehider (%s): off in Options > PS5 Theme Studio > Tools", why);
+    return;
+  }
+  if (zt_hh_running()) {
+    logf("homehider (%s): already running (:%d), not started again", why, ZT_HH_PORT);
+    return;
+  }
+  zt_hh_first_settings();
+  if (!zt_hh_send())
+    notify("ZhiThemes: Home Hider could not be started (no ELF loader on port %d).", kLoaderPort);
 }
 """
 
@@ -550,6 +654,114 @@ def main():
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n' % rel.HOMEPAGE.encode(),
           done=b'static std::string zt_open_browser(')
+
+    # 11. Home Hider comes with the payload (build/homehider_bundle.py writes the header)
+    patch(main_cpp,
+          b'#include "../../shellui/include/zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n',
+          b'#include "../../shellui/include/zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n'
+          b'#include "zt_homehider_elf.hpp" /* PS5 Theme Creator edition: Home Hider, unchanged */\n',
+          done=b'#include "zt_homehider_elf.hpp"')
+    patch(main_cpp,
+          b'\nint main() {\n',
+          HH_FUNCS.encode('utf-8') + b'\nint main() {\n',
+          done=b'void zt_hh_start(const char *why) {')
+    patch(main_cpp,
+          b'  /* ShellUI restarts (rest mode, crashes): inject again into the new one.',
+          b'  /* PS5 Theme Creator edition: Home Hider, once the theme is in (it opens the\n'
+          b'     browser on some starts, and the injection waits while the browser is open) */\n'
+          b'  zt_hh_start("start");\n'
+          b'\n'
+          b'  /* ShellUI restarts (rest mode, crashes): inject again into the new one.',
+          done=b'  zt_hh_start("start");\n')
+    patch(main_cpp,
+          b'    if (zt_wait_watching_hens(3000))\n'
+          b'      return 0;\n',
+          b'    if (zt_wait_watching_hens(3000))\n'
+          b'      return 0;\n'
+          b'    { /* PS5 Theme Creator edition: Options > Tools turned Home Hider on */\n'
+          b'      const std::string ask = std::string(kDir) + "/homehider_start";\n'
+          b'      struct stat sb = {};\n'
+          b'      if (stat(ask.c_str(), &sb) == 0) {\n'
+          b'        unlink(ask.c_str());\n'
+          b'        zt_hh_start("menu");\n'
+          b'      }\n'
+          b'    }\n',
+          done=b'        zt_hh_start("menu");\n')
+
+    # the menu: Tools > "Home Hider: <address>" and "Start Home Hider too: on/off" (app/theme.js)
+    patch(tools,
+          b'#include <vector>\n',
+          b'#include <vector>\n'
+          b'#include <arpa/inet.h> /* PS5 Theme Creator edition: is Home Hider running? */\n'
+          b'#include <netinet/in.h>\n'
+          b'#include <sys/socket.h>\n',
+          done=b'#include <arpa/inet.h> /* PS5 Theme Creator edition')
+    patch(tools,
+          b'std::string zt_tools_json() {\n',
+          b'/* PS5 Theme Creator edition: Home Hider (Euphoric-Dev) comes with the payload;\n'
+          b'   its menu answers on port 8090 while it runs */\n'
+          b'static bool zt_hh_running() {\n'
+          b'  const int fd = socket(AF_INET, SOCK_STREAM, 0);\n'
+          b'  if (fd < 0)\n'
+          b'    return false;\n'
+          b'  sockaddr_in addr = {};\n'
+          b'  addr.sin_family = AF_INET;\n'
+          b'  addr.sin_port = htons(8090);\n'
+          b'  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);\n'
+          b'  const bool up = connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0;\n'
+          b'  close(fd);\n'
+          b'  return up;\n'
+          b'}\n'
+          b'static bool zt_hh_on() { return access(ZT_DIR "/homehider_off", F_OK) != 0; }\n'
+          b'static bool zt_touch(const std::string &path) {\n'
+          b'  const int fd = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0666);\n'
+          b'  if (fd < 0)\n'
+          b'    return false;\n'
+          b'  close(fd);\n'
+          b'  return true;\n'
+          b'}\n'
+          b'\n'
+          b'std::string zt_tools_json() {\n',
+          done=b'static bool zt_hh_running() {')
+    patch(tools,
+          b'  out += ",\\"busy\\":" + jstr(busy) + "}";\n',
+          b'  out += ",\\"hh\\":{\\"on\\":"; /* PS5 Theme Creator edition: Home Hider */\n'
+          b'  out += zt_hh_on() ? "true" : "false";\n'
+          b'  out += ",\\"running\\":";\n'
+          b'  out += zt_hh_running() ? "true" : "false";\n'
+          b'  out += "}";\n'
+          b'  out += ",\\"busy\\":" + jstr(busy) + "}";\n')
+    patch(tools,
+          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
+          b'  }\n',
+          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
+          b'  }\n'
+          b'  if (tool == "openhh") { /* PS5 Theme Creator edition: Tools > Home Hider */\n'
+          b'    char ip[ONION_NET_IP_ADDRESS_SIZE] = {};\n'
+          b'    const bool net = onion_net_get_ip_address(ip, sizeof(ip)) == ONION_NET_IP_OK;\n'
+          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":8090");\n'
+          b'  }\n'
+          b'  if (tool == "hhon") {\n'
+          b'    unlink(ZT_DIR "/homehider_off");\n'
+          b'    if (zt_hh_running()) {\n'
+          b'      zt_menu_notify("Home Hider starts with PS5 Theme Studio again.");\n'
+          b'      return "";\n'
+          b'    }\n'
+          b'    if (!zt_touch(ZT_DIR "/homehider_start"))\n'
+          b'      return "cannot write to the ZhiThemes folder";\n'
+          b'    zt_menu_notify("Home Hider is on: it starts in a few seconds.");\n'
+          b'    return "";\n'
+          b'  }\n'
+          b'  if (tool == "hhoff") {\n'
+          b'    unlink(ZT_DIR "/homehider_start");\n'
+          b'    if (!zt_touch(ZT_DIR "/homehider_off"))\n'
+          b'      return "cannot write to the ZhiThemes folder";\n'
+          b'    zt_menu_notify(zt_hh_running() ? "Home Hider no longer starts with PS5 Theme Studio. "\n'
+          b'                                     "It keeps running until the PS5 restarts."\n'
+          b'                                   : "Home Hider no longer starts with PS5 Theme Studio.");\n'
+          b'    return "";\n'
+          b'  }\n',
+          done=b'  if (tool == "openhh") {')
 
 
 if __name__ == "__main__":

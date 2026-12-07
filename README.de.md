@@ -44,7 +44,7 @@ Download: [neueste Version](https://github.com/strongt1me/PS5-Theme-Studio/relea
 - **Vorlagen** zum Starten: Klar, Neon, Retro, Minimal, Bibliothek und Offline-Konsole.
 - **Wallpaper** aus Bildern (mit Zuschnitt auf 1920 × 1080) oder MP4-Video. Farben lassen sich aus dem Wallpaper aufnehmen.
 - **Cover pro Spiel.** Wähle für jedes Spiel das quadratische, hochkante, Steam-, Hintergrund- und Logo-Bild: eigene Bilder (mit Zuschnitt) oder SteamGridDB-Suche, mit Anzeige, welches der Startbildschirm gerade nutzt, und Übernahme auf die Konsole.
-- **Kacheln und Live-Hintergrund des Startbildschirms** (mit Home Hider auf der PS5): Kacheln ausblenden, umbenennen und sortieren, zwischen Spiele- und Medien-Tab verschieben und mit LiveShell ein MP4 hinter dem Startbildschirm abspielen.
+- **Kacheln und Live-Hintergrund des Startbildschirms** (Home Hider ist in der PS5-Payload dabei): Kacheln ausblenden, umbenennen und sortieren, zwischen Spiele- und Medien-Tab verschieben und mit LiveShell ein MP4 hinter dem Startbildschirm abspielen.
 - **Musik & Ton:** eigene Musik für den Startbildschirm aus MP3, M4A, AAC, WAV, OGG oder MP4. Das Studio macht daraus die MP4 mit AAC-Ton, die die PS5 abspielt, und du kannst vorher reinhören.
 - **Galerie:** Themes aus der Community-Galerie laden. Jede Datei wird vor dem Laden mit der Galerie-Liste abgeglichen. Die Galerie startet leer; Themes kommen über Pull Requests im [Galerie-Repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery) dazu.
 - **An PS5 senden** übers Netzwerk. Das Studio findet die Konsole, prüft das Theme und installiert es.
@@ -97,12 +97,12 @@ Die Bilder liegen auf der Konsole (`customtile/` und `custombg/`), nicht in eine
 
 ### Startbildschirm und Live-Hintergrund
 
-Diese Seite braucht [Home Hider](https://github.com/Euphoric-Dev/HomeHider), das auf der PS5 läuft (Port 8090). Öffne **Startbildschirm** in der Kopfleiste:
+Diese Seite arbeitet über [Home Hider](https://github.com/Euphoric-Dev/HomeHider) von Euphoric-Dev auf der PS5 (Port 8090). **Die PS5-Theme-Studio-Payload bringt es mit:** Sobald das Theme geladen ist, startet die Payload auch Home Hider, außer es läuft schon. Du musst nichts weiter laden. Auf der PS5 öffnet *Optionen > PS5 Theme Studio > Werkzeuge* das eigene Menü von Home Hider im PS5-Browser und schaltet das Mitstarten ein oder aus. Beim ersten Mal startet Home Hider nach einem Neustart still (sein Autoload-Modus), statt sein Menü zu öffnen; Einstellungen, die du in Home Hider gemacht hast, bleiben, wie sie sind. Öffne **Startbildschirm** in der Kopfleiste des Studios:
 
 - **Kacheln:** Kachel aus- oder einblenden, umbenennen (leerer Name = Originalname), auf den Spiele- oder Medien-Tab verschieben oder mit **Reihenfolge ändern** die Kacheln ziehen (oder die Pfeile bzw. `Alt` + `↑`/`↓` nutzen). **Automatische Reihenfolge** lässt die PS5 wieder nach letzter Nutzung sortieren. Jede Änderung wird sofort auf der Konsole gespeichert; **Startbildschirm aktualisieren** zeigt neue Namen. Ausgeblendete oder verschobene Kacheln ändern sich, nachdem du ein Spiel geöffnet und geschlossen oder die PS5 neu gestartet hast.
 - **Live-Hintergrund:** einschalten, mit **Verwenden** ein Video wählen, MP4-Dateien (H.264 oder HEVC, bis 4K und 8 GB) mit **MP4 hinzufügen** oder per Ziehen auf die Seite hinzufügen, oder Videos auf der Konsole löschen. Videos in einem Ordner `liveshell` auf einem USB-Stick erscheinen ebenfalls. Der Live-Hintergrund ist [LiveShell](https://github.com/ZiZc3/LiveShell), das mit Home Hider kommt; er ist unabhängig vom Video-Wallpaper eines Themes.
 
-Das Studio ruft nur die eigenen HTTP-Schnittstellen von Home Hider und LiveShell auf; deren Code ist nicht Teil des Studios. Läuft Home Hider nicht, sagt die Seite das und verlinkt es.
+Das Studio am PC ruft nur die eigenen HTTP-Schnittstellen von Home Hider und LiveShell auf. Die PS5-Payload enthält die offizielle `HomeHider.elf` von Home Hider 2.1 unverändert (GPL-3.0) und übergibt sie dem ELF-Loader der PS5; der Quelltext liegt jedem Release bei (`HomeHider.v2.1.source.zip`). Läuft Home Hider nicht, sagt die Seite das und verlinkt es.
 
 ## Für Entwickler
 
@@ -115,10 +115,10 @@ Die Payload lässt sich vom PC (elfldr, Port 9021) oder über einen Payload Mana
 Die PS5-Payload aktualisiert sich aus diesem Repository (*Optionen > PS5 Theme Studio > Updates* auf der PS5 oder die Update-Taste im Editor). Sie liest `update/latest.json` im Branch `main` und lädt die ELF aus dem dort genannten GitHub-Release. Die Datei ist signiert, und die Payload nimmt nur Dateien an, die mit dem Schlüssel dieses Projekts signiert sind.
 
 1. Einmalig: `python tools/make_update.py --new-key` erzeugt den Schlüssel. Der private Teil liegt in `~/.ps5-theme-studio/update-key.pem` (sichern, nie committen), der öffentliche in `build/update_public_key.txt`.
-2. `VERSION` und `BUILD` in `build/studio_release.py` (und `STUDIO_VERSION` in `app/server.py`) erhöhen, dann die ELF bauen.
+2. `VERSION` und `BUILD` in `build/studio_release.py` (und `STUDIO_VERSION` in `app/server.py`) erhöhen, dann die ELF bauen. Der Bau bettet Home Hider ein: `python build/homehider_bundle.py fetch` lädt das festgelegte Release einmalig (`HomeHider.elf` und die Quelltext-ZIP, geprüft gegen ihre SHA-256) nach `~/.ps5-theme-studio/homehider/`.
 3. `python tools/make_update.py --notes "Was ist neu"` prüft die ELF und schreibt `update/latest.json` und `payload-manager/ps5-theme-studio.json` (den Eintrag für den PS5 Payload Manager von itsPLK).
 4. Committen, Tag `v<Version>` setzen, dann baut `python tools/make_release_zip.py` aus dem Tag die `release/PS5-Theme-Studio-<Version>.zip` mit Python für Windows (geprüft gegen die SHA-256 von python.org; `--download` lädt es einmalig).
-5. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ZIP und die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) hochladen und `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
+5. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ZIP, die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) und die Quelltext-ZIP von Home Hider aus `~/.ps5-theme-studio/homehider/<Version>/` hochladen (die ELF gibt Home Hider weiter, also gehört sein Quelltext dazu, GPL-3.0 Abschnitt 6), dann `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
 
 Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update/latest.json` und das Release) öffentlich ist.
 
@@ -129,8 +129,8 @@ Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update
 - **AniketosHEN** von xS3Cx und Mitwirkenden: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** von John Törnblom: <https://github.com/ps5-payload-dev/sdk>.
 - **SteamGridDB**: <https://www.steamgriddb.com/> für die optionale Artwork-Suche (dein eigener API-Schlüssel).
-- **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein, und die Startbildschirm-Seite arbeitet über seine HTTP-Schnittstelle auf der PS5. Es wurde kein Code übernommen.
-- **LiveShell** von ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. Der Live-Hintergrund; er kommt mit Home Hider, und das Studio steuert ihn über seine Schnittstelle. Es wurde kein Code übernommen.
+- **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein, und die Startbildschirm-Seite arbeitet über seine HTTP-Schnittstelle auf der PS5. Die PS5-Payload enthält die offizielle `HomeHider.elf` (2.1) unverändert und startet sie; der Quelltext liegt jedem Release bei.
+- **LiveShell** von ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. Der Live-Hintergrund; er kommt mit Home Hider (in dessen ELF), und das Studio steuert ihn über seine Schnittstelle.
 - Studio, Vorschau, lokaler Server und Werkzeuge von **strongt1me**.
 
 Lizenz: **GPL-3.0** ([LICENSE](LICENSE)). Die Nennung „ZhiThemes by Zhi“ muss in Editor, Logs und Dokumentation erhalten bleiben, und geänderte Versionen müssen sich als solche kennzeichnen ([NOTICE](NOTICE), [MODIFICATIONS.md](MODIFICATIONS.md)). Schriften, Bilder und Videos in Themes gehören ihren Urhebern.

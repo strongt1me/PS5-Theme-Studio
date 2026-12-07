@@ -149,6 +149,13 @@ _PAYLOAD = [
      "PS5 Theme Studio: ShellUI si è bloccata due volte di seguito.\nTema disattivato (modalità provvisoria). Invia di nuovo l'ELF.",
      "PS5 Theme Studio: ShellUI se ha bloqueado dos veces seguidas.\nTema desactivado (modo seguro). Vuelve a enviar el ELF.",
      "PS5 Theme Studio : ShellUI a planté deux fois de suite.\nThème désactivé (mode sans échec). Renvoyez l'ELF."),
+    # PS5 Theme Creator edition (patch 11): Home Hider comes with the payload
+    ("ZhiThemes: Home Hider could not be started (no ELF loader on port %s).",
+     "PS5 Theme Studio: Home Hider could not be started (no ELF loader on port {1}).",
+     "PS5 Theme Studio: Home Hider konnte nicht gestartet werden (kein ELF-Loader auf Port {1}).",
+     "PS5 Theme Studio: impossibile avviare Home Hider (nessun ELF loader sulla porta {1}).",
+     "PS5 Theme Studio: no se pudo iniciar Home Hider (no hay ELF loader en el puerto {1}).",
+     "PS5 Theme Studio : impossible de lancer Home Hider (aucun ELF loader sur le port {1})."),
 ]
 
 # the module's messages (the prefix "PS5 Theme Studio: " comes in front)
@@ -426,6 +433,31 @@ _MODULE = [
      "Dump dello schermo attivo. Apri le schermate che vuoi, poi di nuovo Tools > Screen dump to USB.",
      "Volcado de pantalla activado. Abre las pantallas que quieras y luego otra vez Tools > Screen dump to USB.",
      "Dump d'écran activé. Ouvrez les écrans voulus, puis à nouveau Tools > Screen dump to USB."),
+    # PS5 Theme Creator edition (patch 11): Tools > Home Hider on/off
+    ("Home Hider starts with PS5 Theme Studio again.",
+     "Home Hider starts with PS5 Theme Studio again.",
+     "Home Hider startet wieder mit PS5 Theme Studio.",
+     "Home Hider si avvia di nuovo con PS5 Theme Studio.",
+     "Home Hider vuelve a iniciarse con PS5 Theme Studio.",
+     "Home Hider se lance de nouveau avec PS5 Theme Studio."),
+    ("Home Hider is on: it starts in a few seconds.",
+     "Home Hider is on: it starts in a few seconds.",
+     "Home Hider ist an: Es startet in ein paar Sekunden.",
+     "Home Hider è attivo: si avvia tra pochi secondi.",
+     "Home Hider está activado: se inicia en unos segundos.",
+     "Home Hider est activé : il se lance dans quelques secondes."),
+    ("Home Hider no longer starts with PS5 Theme Studio. It keeps running until the PS5 restarts.",
+     "Home Hider no longer starts with PS5 Theme Studio. It keeps running until the PS5 restarts.",
+     "Home Hider startet nicht mehr mit PS5 Theme Studio. Es läuft weiter, bis die PS5 neu startet.",
+     "Home Hider non si avvia più con PS5 Theme Studio. Resta attivo fino al riavvio della PS5.",
+     "Home Hider ya no se inicia con PS5 Theme Studio. Sigue en marcha hasta que se reinicie la PS5.",
+     "Home Hider ne se lance plus avec PS5 Theme Studio. Il reste actif jusqu'au redémarrage de la PS5."),
+    ("Home Hider no longer starts with PS5 Theme Studio.",
+     "Home Hider no longer starts with PS5 Theme Studio.",
+     "Home Hider startet nicht mehr mit PS5 Theme Studio.",
+     "Home Hider non si avvia più con PS5 Theme Studio.",
+     "Home Hider ya no se inicia con PS5 Theme Studio.",
+     "Home Hider ne se lance plus avec PS5 Theme Studio."),
 ]
 
 # reasons the module gives (alone after the prefix, or inside a message above as "%e")
@@ -467,6 +499,10 @@ _REASONS = [
     ("cannot write to the USB stick", "cannot write to the USB stick",
      "auf den USB-Stick kann nicht geschrieben werden", "impossibile scrivere sulla chiavetta USB",
      "no se puede escribir en la memoria USB", "impossible d'écrire sur la clé USB"),
+    # PS5 Theme Creator edition (patch 11): Tools > Home Hider on/off
+    ("cannot write to the ZhiThemes folder", "cannot write to the ZhiThemes folder",
+     "in den ZhiThemes-Ordner kann nicht geschrieben werden", "impossibile scrivere nella cartella ZhiThemes",
+     "no se puede escribir en la carpeta ZhiThemes", "impossible d'écrire dans le dossier ZhiThemes"),
     ("cannot write %s", "cannot write {1}", "{1} kann nicht geschrieben werden", "impossibile scrivere {1}",
      "no se puede escribir {1}", "impossible d'écrire {1}"),
     ("no USB stick found", "no USB stick found", "kein USB-Stick gefunden", "nessuna chiavetta USB trovata",

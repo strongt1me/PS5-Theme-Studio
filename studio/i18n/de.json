@@ -401,7 +401,7 @@
   "credit.onion": "ShellUI-Injektion und Hooking, auf denen die Payload aufbaut",
   "credit.aniketos": "Video-Hintergrund, Partikel, eigene Schrift und mehr, mit Namensnennung übernommen",
   "credit.sdk": "Die Toolchain, mit der die Payload gebaut wird",
-  "credit.homehider": "Startbildschirm-Ansicht: Ausblenden, Umbenennen, Tabs und Reihenfolge über die Schnittstelle von Home Hider auf der PS5 (kein Code übernommen)",
+  "credit.homehider": "Startbildschirm-Ansicht: Ausblenden, Umbenennen, Tabs und Reihenfolge über die Schnittstelle von Home Hider auf der PS5. Die PS5-Payload bringt das offizielle Home Hider unverändert mit und startet es",
   "credit.sgdb": "Artwork-Suche für Cover (dein eigener API-Schlüssel)",
 
   "cmd.covers": "Cover öffnen",
@@ -585,7 +585,7 @@
   "home.unset.title": "Verbinde zuerst deine PS5",
   "home.unset.text": "Home Hider läuft auf deiner Konsole. Gib ihre IP-Adresse ein und verwalte dann hier den Startbildschirm.",
   "home.off.title": "Home Hider läuft nicht",
-  "home.off.text": "Starte Home Hider auf deiner PS5 (zum Beispiel über den Payload Manager). Das Studio spricht mit ihm auf Port {port} von {host}.",
+  "home.off.text": "Die Payload von PS5 Theme Studio startet Home Hider von selbst (lade die aktuelle ELF auf deiner PS5), außer es ist unter Optionen > PS5 Theme Studio > Werkzeuge ausgeschaltet. Das Studio spricht mit ihm auf Port {port} von {host}.",
   "home.off.get": "Home Hider holen",
   "home.other.title": "Das ist nicht Home Hider",
   "home.other.text": "Auf Port {port} deiner PS5 antwortet etwas anderes, oder Home Hider ist zu alt. Nötig ist Version 2.1 oder neuer.",

@@ -255,10 +255,12 @@ export function renderHome(root, startTab = 'tiles') {
       onClick: () => { memo.filter = f; drawTiles(); },
     }, t(`home.filter.${f}`), h('small', null, String(c[f])))));
     const userHidden = list.some(e => e.type === 'tile' && e.t.hidden && e.t.onList);
-    actions.replaceChildren(
+    // replaceChildren() would write a false as the text "false": only the buttons that are there
+    actions.replaceChildren(...[
       userHidden && btn(t('home.showAll'), { icon: 'eye', size: 'sm', kind: 'ghost', disabled: S.busy.has('*'), onClick: showAll }),
       btn(t('home.order.edit'), { icon: 'sliders', size: 'sm', cls: 'hm-ord', onClick: startOrder }),
-      btn(t('home.refresh'), { icon: 'refresh', size: 'sm', kind: 'primary', cls: S.busy.has('*refresh') ? 'busy' : '', disabled: S.busy.has('*refresh'), onClick: refreshHome }));
+      btn(t('home.refresh'), { icon: 'refresh', size: 'sm', kind: 'primary', cls: S.busy.has('*refresh') ? 'busy' : '', disabled: S.busy.has('*refresh'), onClick: refreshHome }),
+    ].filter(Boolean));
     tilesPane.lastChild.replaceChildren(icon('info', 14), h('span', null, t('home.credit', { version: S.home.version || '' }), ' ', link(HH_URL, 'github.com/Euphoric-Dev/HomeHider')));
     drawList();
   }

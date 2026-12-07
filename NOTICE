@@ -30,3 +30,9 @@ Copyright (C) its authors, GNU GPL v3. The files under src/ come from
 OnionHEN; the ZhiThemes changes are listed in src/ZHITHEMES_CHANGES.md.
 
 Third-party code under src/third_party keeps its own license.
+
+The PS5 payload of PS5 Theme Studio also carries Home Hider 2.1 by Euphoric-Dev
+(https://github.com/Euphoric-Dev/HomeHider), GNU GPL v3, as its official
+HomeHider.elf, unchanged; Home Hider includes LiveShell by ZiZc3
+(https://github.com/ZiZc3/LiveShell), GNU GPL v3. Their source is
+HomeHider.v2.1.source.zip, attached to every PS5 Theme Studio release.

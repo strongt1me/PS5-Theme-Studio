@@ -11,6 +11,7 @@
 param(
   [string]$Editor,
   [string]$ThemeJs,
+  [string]$HomeHider,
   [string]$Out,
   [switch]$Clean,
   [switch]$Baseline,
@@ -30,7 +31,8 @@ $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($
 
 function ConvertTo-WslPath([string]$p, [bool]$mustExist) {
   $full = if ($mustExist) { (Resolve-Path -LiteralPath $p).Path } else { $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($p) }
-  $r = (wsl.exe -d $Distro -- wslpath -a $full) | Select-Object -First 1
+  # forward slashes: wsl.exe hands an argument without spaces to the shell unquoted, which drops backslashes
+  $r = (wsl.exe -d $Distro -- wslpath -a ($full -replace '\\', '/')) | Select-Object -First 1
   # a missing distro answers with an error text (UTF-16) and a non-zero exit code
   if ($LASTEXITCODE -ne 0 -or -not $r) { throw "wslpath failed for $full (is the WSL distro '$Distro' installed?)" }
   return $r.Trim()
@@ -41,6 +43,13 @@ $shArgs = @('--jobs', "$Jobs", '--out', (ConvertTo-WslPath $Out $false))
 if ($Baseline) { $shArgs += '--baseline' }
 else {
   $shArgs += @('--editor', (ConvertTo-WslPath $Editor $true), '--themejs', (ConvertTo-WslPath $ThemeJs $true))
+  # Home Hider (Euphoric-Dev, GPL-3.0) goes into the ELF unchanged; build\homehider_bundle.py fetch puts it here
+  if (-not $HomeHider) {
+    $hhVersion = (& python -I -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import homehider_bundle as h; print(h.VERSION)").Trim()
+    $HomeHider = Join-Path $HOME ".ps5-theme-studio\homehider\$hhVersion\HomeHider.elf"
+  }
+  if (-not (Test-Path -LiteralPath $HomeHider)) { throw "HomeHider.elf not found: $HomeHider (python build\homehider_bundle.py fetch)" }
+  $shArgs += @('--homehider', (ConvertTo-WslPath $HomeHider $true))
 }
 if ($Clean) { $shArgs += '--clean' }
 if ($Diag)  { $shArgs += '--diag' }

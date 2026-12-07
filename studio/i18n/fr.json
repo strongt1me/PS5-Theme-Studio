@@ -374,7 +374,7 @@
   "credit.onion": "Injection dans ShellUI et hooking, sur lesquels repose la payload",
   "credit.aniketos": "Fond d’écran vidéo, particules, police personnalisée et plus encore, repris avec mention de l’auteur",
   "credit.sdk": "La chaîne d’outils avec laquelle la payload est compilée",
-  "credit.homehider": "Vue Écran d’accueil : masquer, renommer, onglets et ordre via l’interface de Home Hider sur la PS5 (aucun code copié)",
+  "credit.homehider": "Vue Écran d’accueil : masquer, renommer, onglets et ordre via l’interface de Home Hider sur la PS5. La payload PS5 contient le Home Hider officiel, inchangé, et le lance",
   "credit.sgdb": "Recherche d’images pour les jaquettes (votre propre clé d’API)",
 
   "cmd.covers": "Ouvrir les jaquettes",
@@ -558,7 +558,7 @@
   "home.unset.title": "Connectez d’abord votre PS5",
   "home.unset.text": "Home Hider fonctionne sur votre console. Saisissez son adresse IP, puis gérez l’écran d’accueil ici.",
   "home.off.title": "Home Hider n’est pas lancé",
-  "home.off.text": "Lancez Home Hider sur votre PS5 (par exemple depuis Payload Manager). Le Studio communique avec lui sur le port {port} de {host}.",
+  "home.off.text": "La payload de PS5 Theme Studio lance Home Hider toute seule (chargez l’ELF actuel sur votre PS5), sauf s’il est désactivé dans Options > PS5 Theme Studio > Outils. Le Studio communique avec lui sur le port {port} de {host}.",
   "home.off.get": "Obtenir Home Hider",
   "home.other.title": "Ce n’est pas Home Hider",
   "home.other.text": "Autre chose répond sur le port {port} de votre PS5, ou Home Hider est trop ancien. La version 2.1 ou plus récente est nécessaire.",

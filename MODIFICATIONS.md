@@ -26,7 +26,14 @@ source of the binary is.
 - A Home screen view that works through the HTTP interface of Home Hider (Euphoric-Dev, GPL-3.0) on the PS5: hide and show
   tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
   live wallpaper of LiveShell (ZiZc3, GPL-3.0), which comes with Home Hider: on/off, choose, upload and delete videos.
-  The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. No code of either was copied.
+  The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them.
+- Home Hider comes with the PS5 payload (patch 11 of `build/apply_creator_patches.py`): the official `HomeHider.elf`
+  of Home Hider 2.1 (Euphoric-Dev, GPL-3.0), unchanged and checked against its SHA-256 (`build/homehider_bundle.py`),
+  is embedded in the payload. After the theme is in, the payload hands it to the ELF loader on port 9021, unless it
+  is running already (port 8090) or *Options > PS5 Theme Studio > Tools* turned it off (`ZhiThemes/homehider_off`).
+  When Home Hider has no settings yet, the payload writes `open_browser=2` to `/data/homehider/settings.txt` (quiet
+  on the first start after a boot); existing settings are never changed. The Tools menu gets *Home Hider: <address>*
+  (its menu in the PS5 browser), *start now* and the on/off item. Home Hider's source is attached to every release.
 - "Music & sound" in the simple view: the engine's existing Home music and video sound fields. The music is made
   into an MP4 with AAC sound in the browser before the upload, because the PS5 plays the Home music only in that
   form. This is the classic editor's conversion (`musicMp4`, `mp4ProgressiveAll`), ported to `studio/js/music.js`.

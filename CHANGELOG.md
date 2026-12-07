@@ -5,6 +5,11 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## Unreleased
+
+- **Home Hider comes with the PS5 payload.** The PS5 Theme Studio ELF now carries Home Hider 2.1 by Euphoric-Dev (GPL-3.0), unchanged, and starts it once the theme is loaded, unless it is running already. One ELF is enough for the Studio's Home screen view (hide, rename and sort tiles, live wallpaper). *Options > PS5 Theme Studio > Tools* opens Home Hider's menu in the PS5 browser and switches the start on or off. The first time, Home Hider starts quietly after a reboot instead of opening its menu; settings made in Home Hider stay as they are. Its source is attached to the release.
+- **Home screen view:** a stray word "false" no longer shows next to "Change order" when no tile is hidden.
+
 ## 1.0.4 – 2026-12-07
 
 An update for the Studio on the PC; the PS5 payload is unchanged apart from its version number.

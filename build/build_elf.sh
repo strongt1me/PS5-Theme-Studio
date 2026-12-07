@@ -9,6 +9,8 @@
 #   --editor    the editor page that gets embedded (default: ../app/editor.html)
 #   --themejs   the theme script that gets embedded (default: ../app/theme.js)
 #   --out       where the ELF is written (default: ../release/ZhiThemes-Creator.elf)
+#   --homehider the official HomeHider.elf that gets embedded (default: ~/.ps5-theme-studio/homehider/<v>/,
+#               see build/homehider_bundle.py; checked against its SHA-256)
 #   --clean     start from an empty CMake build folder
 #   --baseline  build the UNMODIFIED upstream tree (no patches, upstream editor/theme.js)
 #               to compare against a known ELF; output defaults to release/baseline-ZhiThemes.elf
@@ -31,6 +33,7 @@ BASELINE=0
 DIAG=0
 EDITOR_HTML="${PROJ}/app/editor.html"
 THEME_JS="${PROJ}/app/theme.js"
+HOMEHIDER=""
 OUT=""
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -40,12 +43,13 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --editor)   EDITOR_HTML="$2"; shift 2 ;;
     --themejs)  THEME_JS="$2"; shift 2 ;;
+    --homehider) HOMEHIDER="$2"; shift 2 ;;
     --out)      OUT="$2"; shift 2 ;;
     --clean)    CLEAN=1; shift ;;
     --baseline) BASELINE=1; shift ;;
     --diag)     DIAG=1; shift ;;
     --jobs)     JOBS="$2"; shift 2 ;;
-    -h|--help)  sed -n '2,17p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help)  sed -n '2,19p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
@@ -63,6 +67,9 @@ else
   fi
   [[ -f "${EDITOR_HTML}" ]] || die "editor page not found: ${EDITOR_HTML}"
   [[ -f "${THEME_JS}" ]]    || die "theme script not found: ${THEME_JS}"
+  HH_VERSION="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homehider_bundle as h; print(h.VERSION)")"
+  HOMEHIDER="${HOMEHIDER:-${HOME}/.ps5-theme-studio/homehider/${HH_VERSION}/HomeHider.elf}"
+  [[ -f "${HOMEHIDER}" ]] || die "HomeHider.elf not found: ${HOMEHIDER} (python build/homehider_bundle.py fetch)"
 fi
 
 # ---------------------------------------------------------------- preconditions
@@ -134,6 +141,10 @@ python3 "${THEME}/make_factory.py" "${THEME}/theme.js" "${THEME}/theme_factory.j
 python3 "${THEME}/gen_theme_header.py" "${THEME}/theme_factory.js" "${SRC}/source/shellui/include/theme_default_js.hpp" kThemeDefaultJs
 python3 "${THEME}/gen_theme_header.py" "${THEME}/editor.html" "${SRC}/source/shellui/include/theme_web_page.hpp" kThemeWebPage
 python3 "${THEME}/gen_particles_header.py" "${THEME}/particles" "${SRC}/source/shellui/include/zt_particle_textures.hpp"
+if [[ "${FLAVOR}" == "creator" ]]; then
+  # Home Hider (Euphoric-Dev, GPL-3.0), unchanged: the payload starts it (apply_creator_patches.py, patch 11)
+  python3 "${HERE}/homehider_bundle.py" header "${HOMEHIDER}" "${SRC}/source/zhithemes/source/zt_homehider_elf.hpp"
+fi
 
 # ---------------------------------------------------------------- configure + build
 # kstuff.elf is only an input of the OnionHEN bootstrapper; the zhithemes target does not embed it, so a local
@@ -190,5 +201,15 @@ if [[ "${FLAVOR}" == "creator" ]]; then
   LEAKS="$(strings -a "${OUT}" | grep -F -e "${WORK}" -e "${HOME}/" -e "${PS5_PAYLOAD_SDK}" | sort -u || true)"
   [[ -z "${LEAKS}" ]] || { printf '%s\n' "${LEAKS}" | head -5; die "the ELF contains paths of the build machine"; }
   echo "none"
+  echo "-- Home Hider inside (started by the payload) --"
+  sed -n 's/^#define ZT_HH_\(VERSION\|SHA256\) /\1 /p' "${SRC}/source/zhithemes/source/zt_homehider_elf.hpp"
+  python3 - "${OUT}" "${HOMEHIDER}" <<'EOF' || die "Home Hider is not inside the ELF"
+import sys
+out, hh = (open(p, "rb").read() for p in sys.argv[1:3])
+at = out.find(hh)
+if at < 0:
+    sys.exit(1)
+print("found at offset 0x%x (%d bytes, unchanged)" % (at, len(hh)))
+EOF
 fi
 echo "done."

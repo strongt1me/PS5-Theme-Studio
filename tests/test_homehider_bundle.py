@@ -1,0 +1,111 @@
+"""build/homehider_bundle.py: Home Hider goes into the payload only as the pinned, unchanged release file."""
+import hashlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "build"))
+import homehider_bundle as hb  # noqa: E402
+import creator_notify_texts as nt  # noqa: E402
+
+
+class FakeResponse(io.BytesIO):
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        self.close()
+
+
+class Bundle(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ztc-hh-")
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+
+    def test_pinned_release(self):
+        for sha in (hb.ELF_SHA256, hb.SOURCE_SHA256):
+            self.assertRegex(sha, r"^[0-9a-f]{64}$")
+        self.assertEqual(hb.DOWNLOAD, "https://github.com/Euphoric-Dev/HomeHider/releases/download/%s/" % hb.TAG)
+        self.assertIn(hb.VERSION, hb.SOURCE_NAME)
+        self.assertEqual(hb.PORT, 8090)
+
+    def test_another_file_is_refused(self):
+        fake = os.path.join(self.tmp, "HomeHider.elf")
+        with open(fake, "wb") as f:
+            f.write(b"\x7fELF" + b"\0" * 60)
+        self.assertIn("is not Home Hider", hb.check_elf(fake))
+        with open(fake, "wb") as f:
+            f.write(b"MZ not an ELF")
+        self.assertIn("not an ELF", hb.check_elf(fake))
+        self.assertIn("is missing", hb.check_elf(os.path.join(self.tmp, "none.elf")))
+        with self.assertRaises(SystemExit):
+            hb.write_header(fake, os.path.join(self.tmp, "out", "zt_homehider_elf.hpp"))
+
+    def test_header_embeds_the_copy(self):
+        text = hb.header_text('/w/src "x"/zt_homehider.elf')
+        for part in ('#define ZT_HH_VERSION "%s"' % hb.VERSION, '#define ZT_HH_SHA256 "%s"' % hb.ELF_SHA256,
+                     "#define ZT_HH_SIZE %du" % hb.ELF_SIZE, "#define ZT_HH_PORT 8090",
+                     'extern "C" const unsigned char zt_hh_elf[];', "zt_hh_elf_end:", "Euphoric-Dev (GPL-3.0)"):
+            self.assertIn(part, text)
+        # a quote in the path stays inside the assembler string, inside the C string
+        self.assertIn(r'.incbin \"/w/src \\\"x\\\"/zt_homehider.elf\"', text)
+
+    @unittest.skipUnless(os.path.isfile(os.path.join(hb.CACHE, hb.ELF_NAME)), "Home Hider not fetched on this PC")
+    def test_the_cached_release_fits(self):
+        elf = os.path.join(hb.CACHE, hb.ELF_NAME)
+        self.assertIsNone(hb.check_elf(elf))
+        self.assertEqual(os.path.getsize(elf), hb.ELF_SIZE)
+        out = os.path.join(self.tmp, "src", "zt_homehider_elf.hpp")
+        hb.write_header(elf, out)
+        with open(os.path.join(self.tmp, "src", hb.COPY_NAME), "rb") as f:
+            self.assertEqual(hashlib.sha256(f.read()).hexdigest(), hb.ELF_SHA256)
+
+    def test_fetch_keeps_only_the_pinned_files(self):
+        elf, src = b"\x7fELF home hider", b"PK source"
+        pins = {"ELF_SHA256": hashlib.sha256(elf).hexdigest(), "SOURCE_SHA256": hashlib.sha256(src).hexdigest()}
+        served = {hb.DOWNLOAD + hb.ELF_NAME: elf, hb.DOWNLOAD + hb.SOURCE_NAME: src}
+        opener = lambda url, timeout: FakeResponse(served[url])  # noqa: E731
+        with mock.patch.multiple(hb, **pins):
+            hb.fetch(cache=self.tmp, opener=opener)
+            with open(os.path.join(self.tmp, hb.ELF_NAME), "rb") as f:
+                self.assertEqual(f.read(), elf)
+            served[hb.DOWNLOAD + hb.ELF_NAME] = b"\x7fELF something else"
+            os.remove(os.path.join(self.tmp, hb.ELF_NAME))
+            with self.assertRaises(SystemExit):
+                hb.fetch(cache=self.tmp, opener=opener)
+            self.assertFalse(os.path.exists(os.path.join(self.tmp, hb.ELF_NAME)))
+
+
+class Patches(unittest.TestCase):
+    """apply_creator_patches.py, patch 11 (the build runs it on the ZhiThemes sources)."""
+
+    def setUp(self):
+        with open(os.path.join(ROOT, "build", "apply_creator_patches.py"), encoding="utf-8") as f:
+            self.src = f.read()
+
+    def test_payload_starts_home_hider_after_the_theme(self):
+        self.assertIn('#include "zt_homehider_elf.hpp"', self.src)
+        self.assertIn('zt_hh_start("start");', self.src)
+        self.assertLess(self.src.index('zt_hh_start("start");'),
+                        self.src.index("/* ShellUI restarts (rest mode, crashes): inject again into the new one."
+                                       "',\n          done=b'  zt_hh_start"))
+
+    def test_home_hider_settings_are_written_only_when_there_are_none(self):
+        self.assertIn('write_text(file, "open_browser=2\\n")', self.src)
+        self.assertIn("if (stat(file.c_str(), &st) == 0)\n    return;", self.src)
+
+    def test_every_new_notification_is_translated(self):
+        for en in ("ZhiThemes: Home Hider could not be started (no ELF loader on port 9021).",):
+            self.assertTrue(nt.translate(en, 4)[1], en)
+        for en in ("Home Hider starts with PS5 Theme Studio again.", "Home Hider is on: it starts in a few seconds.",
+                   "Home Hider no longer starts with PS5 Theme Studio. It keeps running until the PS5 restarts.",
+                   "Home Hider no longer starts with PS5 Theme Studio.", "cannot write to the ZhiThemes folder"):
+            self.assertNotEqual(nt.prefixed(en, 4), "PS5 Theme Studio: " + en, en)
+
+
+if __name__ == "__main__":
+    unittest.main()
