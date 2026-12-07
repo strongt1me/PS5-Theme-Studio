@@ -28,3 +28,6 @@ Thumbs.db
 
 # private keys (the update key stays outside the repository)
 *.pem
+
+# the Python of the release ZIP (tools/make_release_zip.py), if unpacked here for a test
+/python/

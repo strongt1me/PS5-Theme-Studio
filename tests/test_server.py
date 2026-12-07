@@ -5,8 +5,10 @@ Run from the PS5-Theme-Creator folder:
     python -I -m unittest discover -s tests -v
 Based on ZhiThemes by Zhi (GPL-3.0); see NOTICE.
 """
+import contextlib
 import glob
 import http.client
+import http.server
 import io
 import json
 import os
@@ -18,6 +20,7 @@ import tempfile
 import threading
 import unittest
 import zipfile
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -663,6 +666,59 @@ class CommandLine(unittest.TestCase):
         finally:
             s.close()
             shutil.rmtree(tmp, ignore_errors=True)
+
+
+class LauncherStart(unittest.TestCase):
+    """Start-Studio.bat runs server.py --open: the window opens only once the server listens."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix='ztc-open-')
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.opened = []
+        for target, value in ((server, 'open_studio'), (server.Server, 'serve_forever')):
+            p = mock.patch.object(target, value, (lambda url, browser='': self.opened.append(url))
+                                  if value == 'open_studio' else (lambda *a, **k: None))
+            p.start()
+            self.addCleanup(p.stop)
+
+    def run_main(self, port):
+        with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()):
+            rc = server.main(['--port', str(port), '--data', os.path.join(self.tmp, 'd'), '--open', ''])
+        return rc, out.getvalue()
+
+    def test_free_port_opens_the_window(self):
+        s = socket.socket()
+        s.bind(('127.0.0.1', 0))
+        port = s.getsockname()[1]
+        s.close()
+        rc, out = self.run_main(port)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.opened, ['http://127.0.0.1:%d/' % port])
+
+    def test_port_of_another_program_takes_another_port(self):
+        s = socket.socket()
+        s.bind(('127.0.0.1', 0))
+        s.listen(1)
+        self.addCleanup(s.close)
+        port = s.getsockname()[1]
+        rc, out = self.run_main(port)
+        self.assertEqual(rc, 0)
+        self.assertEqual(len(self.opened), 1)
+        self.assertNotEqual(self.opened[0], 'http://127.0.0.1:%d/' % port)
+        self.assertIn('used by another program', out)
+
+    def test_second_start_opens_the_running_studio(self):
+        running = server.make_server(os.path.join(self.tmp, 'first'), 0)
+        self.addCleanup(running.server_close)
+        t = threading.Thread(target=http.server.HTTPServer.serve_forever, args=(running,), daemon=True)
+        t.start()
+        self.addCleanup(running.shutdown)
+        port = running.server_address[1]
+        self.assertTrue(server.studio_running(port))
+        rc, out = self.run_main(port)
+        self.assertEqual(rc, 0)
+        self.assertEqual(self.opened, ['http://127.0.0.1:%d/' % port])
+        self.assertIn('running already', out)
 
 
 if __name__ == '__main__':

@@ -5,6 +5,19 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## 1.0.3 – 07.12.2026
+
+Ein Update für das Studio am PC; die PS5-Payload ist bis auf die Versionsnummer unverändert.
+
+- **Python inklusive:** Die Release-ZIP bringt ihr eigenes Python für Windows mit (64 Bit, das „embeddable package“ von python.org, im Ordner `python`). Nichts mehr zu installieren: entpacken, `Start-Studio.bat` doppelklicken.
+- **Zuverlässiger Start:** Das Studio-Fenster öffnet sich erst, wenn das Studio läuft (vorher konnte auf langsameren PCs „Server nicht erreichbar“ erscheinen). Ist Port 4444 von einem anderen Programm belegt, nimmt das Studio einen anderen Port. Ein zweiter Start öffnet das schon laufende Studio.
+- **Klare Meldungen** im schwarzen Fenster (Deutsch und Englisch), wenn die ZIP nicht entpackt wurde oder kein funktionierendes Python gefunden wird.
+- Zum Gestalten muss die PS5 nicht an sein, gebraucht wird sie erst zum Senden. Das steht jetzt auch in der Anleitung.
+
+Konsolen mit 1.0.0 bis 1.0.2 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.3](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.3)
+
 ## 1.0.2 – 05.12.2026
 
 - **Editor im PS5-Browser:** *Optionen > PS5 Theme Studio > Werkzeuge > Editor* öffnet jetzt den Browser der PS5 mit dem Editor. Bisher stand dort nur die Adresse.

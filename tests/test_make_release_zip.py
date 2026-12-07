@@ -1,0 +1,79 @@
+"""tools/make_release_zip.py: the release ZIP carries a checked Python for Windows."""
+import hashlib
+import io
+import os
+import sys
+import tempfile
+import unittest
+import zipfile
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import make_release_zip as mrz  # noqa: E402
+
+PREFIX = "PS5-Theme-Studio-9.9.9/"
+
+
+def zip_bytes(files):
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, data in files.items():
+            z.writestr(name, data)
+    return buf.getvalue()
+
+
+class ReleaseZip(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ztc-relzip-")
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        self.package = zip_bytes({"python.exe": b"MZ fake", "python314._pth": b"python314.zip\n.\n",
+                                  "LICENSE.txt": b"PSF"})
+        self.archive = zip_bytes({PREFIX + "Start-Studio.bat": b"@echo off\r\n", PREFIX + "app/server.py": b"#"})
+
+    def test_python_goes_next_to_the_launcher(self):
+        out = os.path.join(self.tmp, "r.zip")
+        mrz.build(self.archive, self.package, PREFIX, out)
+        with zipfile.ZipFile(out) as z:
+            names = set(z.namelist())
+            self.assertIn(PREFIX + "Start-Studio.bat", names)
+            self.assertIn(PREFIX + "app/server.py", names)
+            for n in ("python.exe", "python314._pth", "LICENSE.txt", "README.txt"):
+                self.assertIn(PREFIX + "python/" + n, names)
+            self.assertEqual(z.read(PREFIX + "python/python.exe"), b"MZ fake")
+            note = z.read(PREFIX + "python/README.txt").decode("ascii")
+            self.assertIn(mrz.PY_SHA256, note)
+            self.assertIn(mrz.PY_URL, note)
+
+    def test_archive_without_launcher_is_refused(self):
+        with self.assertRaises(SystemExit):
+            mrz.build(zip_bytes({PREFIX + "README.md": b"x"}), self.package, PREFIX, os.path.join(self.tmp, "r.zip"))
+
+    def test_package_with_another_checksum_is_refused(self):
+        with open(os.path.join(self.tmp, mrz.PY_FILE), "wb") as f:
+            f.write(self.package)
+        with self.assertRaises(SystemExit):
+            mrz.python_package(cache=self.tmp)  # the real SHA-256 does not fit this stand-in
+        good = hashlib.sha256(self.package).hexdigest()
+        self.assertEqual(mrz.python_package(cache=self.tmp, expected=good), self.package)
+
+    def test_missing_package_needs_download(self):
+        with self.assertRaises(SystemExit):
+            mrz.python_package(cache=self.tmp)
+
+    def test_pinned_python(self):
+        self.assertRegex(mrz.PY_SHA256, r"^[0-9a-f]{64}$")
+        self.assertTrue(mrz.PY_URL.startswith("https://www.python.org/ftp/python/%s/" % mrz.PY_VERSION))
+        self.assertTrue(mrz.PY_FILE.endswith("-embed-amd64.zip"))
+
+
+class Launcher(unittest.TestCase):
+    def test_launcher_prefers_the_bundled_python(self):
+        with open(os.path.join(ROOT, "Start-Studio.bat"), encoding="ascii") as f:
+            bat = f.read()
+        self.assertLess(bat.index("python\\python.exe"), bat.index("py -3"))
+        self.assertIn("--open", bat)                       # the server opens the window once it listens
+        self.assertIn('if not exist "app\\server.py" goto :nozip', bat)
+
+
+if __name__ == "__main__":
+    unittest.main()

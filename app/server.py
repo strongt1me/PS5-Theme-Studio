@@ -8,10 +8,11 @@ zt_theme_json.cpp, zt_install.cpp, zt_storage.cpp, homeui_js_inject.cpp and
 theme_web.cpp. This is a MODIFIED version, not the original ZhiThemes; the
 author attribution "ZhiThemes by Zhi" must stay (see NOTICE and LICENSE).
 
-Usage: python -I server.py [--port 4444] [--data DIR] [--studio DIR] [--allow-loopback-ps5]
+Usage: python -I server.py [--port 4444] [--data DIR] [--studio DIR] [--allow-loopback-ps5] [--open [BROWSER]]
   editor.html and theme.js are read from next to this file; DIR defaults to
   ..\\data, the Studio (the web app that talks to /api/v1) to ..\\studio.
-  The server only listens on 127.0.0.1.
+  The server only listens on 127.0.0.1. --open (Start-Studio.bat) opens the Studio
+  once the server listens, and takes another port when the one asked for is taken.
 
 Pages:
   /          the Studio (studio/index.html; its css/ js/ data/ files are served from the root);
@@ -34,6 +35,7 @@ import os
 import re
 import shutil
 import socket
+import subprocess
 import sys
 import tempfile
 import threading
@@ -1617,7 +1619,7 @@ class Store:
 # Studio: helpers of the REST API (file types, ranges, settings <-> theme values, the PS5 link)
 # ---------------------------------------------------------------------------
 
-STUDIO_VERSION = '1.0.2'
+STUDIO_VERSION = '1.0.3'
 API_PREFIX = '/api/v1'
 PS5_TIMEOUT = 4.0           # seconds to connect to / hear from a PS5 for the small requests
 MAX_API_JSON = 4 << 20
@@ -4805,6 +4807,29 @@ def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=
     return httpd
 
 
+def studio_running(port):
+    """Whether PS5 Theme Studio answers on this port of 127.0.0.1 (a second start of Start-Studio.bat)."""
+    try:
+        with urllib.request.urlopen('http://127.0.0.1:%d/api/v1/info' % port, timeout=3) as r:
+            return json.loads(r.read(4096).decode('utf-8')).get('app') == 'studio'
+    except Exception:  # anything else on that port, or nothing that answers
+        return False
+
+
+def open_studio(url, browser=''):
+    """Opens the Studio: as an app window of Edge/Chrome when given, else in the default browser."""
+    if browser and os.path.isfile(browser):
+        try:
+            subprocess.Popen([browser, '--app=' + url, '--window-size=1440,900'],
+                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            return
+        except OSError:
+            pass
+    import webbrowser
+    if not webbrowser.open(url):
+        print('open %s in your browser' % url, flush=True)
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description='PS5 Theme Studio: local backend for the Studio and the ZhiThemes editor')
     ap.add_argument('--port', type=int, default=4444, help='port on 127.0.0.1 (default 4444, 0 = any free one)')
@@ -4814,15 +4839,38 @@ def main(argv=None):
                     help='let the PS5 link talk to this PC itself (for tests); normally only hosts of the own network')
     ap.add_argument('--home-hider-port', type=int, default=HH_PORT,
                     help='port of Home Hider on the PS5 (default %d; another one only for stand-ins)' % HH_PORT)
+    ap.add_argument('--open', nargs='?', const='', default=None, metavar='BROWSER',
+                    help='open the Studio once the server listens: as an app window of this browser (Edge/Chrome), '
+                         'or in the default browser; if the port is taken, another one is used')
     args = ap.parse_args(argv)
-    try:
-        httpd = make_server(args.data, args.port, studio_dir=args.studio, allow_loopback_ps5=args.allow_loopback_ps5,
-                            hh_port=args.home_hider_port)
-    except OSError as e:
-        print('cannot listen on 127.0.0.1:%d: %s' % (args.port, e), file=sys.stderr)
+    # Start-Studio.bat (--open): when the port is taken, a Studio may run there already, else take another port
+    ports = [args.port] + ([p for p in range(args.port + 1, args.port + 11) if p < 65536] + [0]
+                           if args.open is not None and args.port else [])
+    httpd = None
+    for i, want in enumerate(ports):
+        try:
+            httpd = make_server(args.data, want, studio_dir=args.studio, allow_loopback_ps5=args.allow_loopback_ps5,
+                                hh_port=args.home_hider_port)
+            break
+        except OSError as e:
+            print('cannot listen on 127.0.0.1:%d: %s' % (want, e), file=sys.stderr, flush=True)
+            if args.open is None:
+                return 1
+            if i == 0 and studio_running(want):
+                print('PS5 Theme Studio is running already at http://127.0.0.1:%d/ (in another window): opening it'
+                      % want, flush=True)
+                open_studio('http://127.0.0.1:%d/' % want, args.open)
+                return 0
+    if httpd is None:
+        print('no free port found: please restart the PC and try again', file=sys.stderr)
         return 1
     port = httpd.server_address[1]
+    if args.port and port != args.port:
+        print('port %d is used by another program: the Studio uses port %d this time' % (args.port, port), flush=True)
     print('PS5 Theme Studio (based on ZhiThemes by Zhi) running at http://127.0.0.1:%d/' % port, flush=True)
+    if args.open is not None:
+        print('close this window to stop it', flush=True)
+        open_studio('http://127.0.0.1:%d/' % port, args.open)
     print('data: %s' % httpd.backend.data_dir, flush=True)
     print('studio: %s%s' % (httpd.backend.studio_dir, '' if os.path.isfile(os.path.join(httpd.backend.studio_dir, 'index.html'))
                             else ' (no index.html yet: / shows the classic editor, also at /classic)'), flush=True)

@@ -22,6 +22,7 @@ original ZhiThemes source tree (<https://github.com/itsRealZhi/ZhiThemes>), not 
 - **Home Hider** by [Euphoric-Dev](https://github.com/Euphoric-Dev/HomeHider) (GPL-3.0): its notes on tile pictures (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Studio's Covers view, and the Home screen view (hide, rename, tabs, order) works through its HTTP interface on the PS5. No code was copied.
 - **[LiveShell](https://github.com/ZiZc3/LiveShell)** by ZiZc3 (GPL-3.0): the live wallpaper behind the Home Screen. It comes with Home Hider; the Studio switches it on and off and chooses, uploads and deletes its videos through its interface. No code was copied.
 - **[SteamGridDB](https://www.steamgriddb.com/)**: the Studio's optional artwork search uses your own API key, which stays on your PC.
+- **[Python](https://www.python.org/)** (Python Software Foundation License): the release ZIP brings python.org's Windows embeddable package in the folder `python`, so the Studio runs without installing Python. Its license is in `python/LICENSE.txt`.
 
 ## Pictures and icons
 

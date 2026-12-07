@@ -10,10 +10,10 @@ Ein freundliches Studio für **eigene PS5-Themes**. Gestalte deine Startseite mi
 
 <p>
   <a href="#firmware"><img alt="PS5-Firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5--Firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.2" src="https://img.shields.io/badge/Version-1.0.2-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.3" src="https://img.shields.io/badge/Version-1.0.3-2ea44f"></a>
   <a href="LICENSE"><img alt="Lizenz GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue"></a>
   <img alt="Sprachen: DE, EN, ES, FR, IT" src="https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
-  <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%203-555">
+  <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%20inklusive-555">
 </p>
 
 von **strongt1me** · [English](README.md) · Deutsch · Oberfläche: Deutsch, English, Español, Français, Italiano
@@ -54,8 +54,10 @@ Download: [neueste Version](https://github.com/strongt1me/PS5-Theme-Studio/relea
 
 ## Schnellstart
 
-1. Python 3 installieren (nur Standardbibliothek nötig).
-2. **`Start-Studio.bat`** doppelklicken. Das Studio öffnet sich in einem eigenen Fenster (`http://127.0.0.1:4444`).
+1. Die ZIP des Releases komplett entpacken (Rechtsklick, *Alle extrahieren*).
+2. **`Start-Studio.bat`** doppelklicken. Das Studio öffnet sich in einem eigenen Fenster (`http://127.0.0.1:4444`); das schwarze Fenster dabei offen lassen. Die PS5 muss dafür nicht an sein.
+
+Unter Windows (64 Bit) ist nichts zu installieren: Die Release-ZIP bringt ihr eigenes Python mit (das „embeddable package“ von python.org, im Ordner `python`). Ohne diesen Ordner, etwa nach einem `git clone` oder unter Linux/macOS, braucht das Studio Python 3.8 oder neuer (nur Standardbibliothek): `python3 app/server.py --open`.
 3. Theme anlegen, Vorlage wählen, anpassen, fertig. Deine Themes liegen in `data/`.
 4. Als `.ztheme` exportieren oder **An PS5 senden** drücken.
 
@@ -115,7 +117,8 @@ Die PS5-Payload aktualisiert sich aus diesem Repository (*Optionen > PS5 Theme S
 1. Einmalig: `python tools/make_update.py --new-key` erzeugt den Schlüssel. Der private Teil liegt in `~/.ps5-theme-studio/update-key.pem` (sichern, nie committen), der öffentliche in `build/update_public_key.txt`.
 2. `VERSION` und `BUILD` in `build/studio_release.py` (und `STUDIO_VERSION` in `app/server.py`) erhöhen, dann die ELF bauen.
 3. `python tools/make_update.py --notes "Was ist neu"` prüft die ELF und schreibt `update/latest.json` und `payload-manager/ps5-theme-studio.json` (den Eintrag für den PS5 Payload Manager von itsPLK).
-4. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) hochladen und `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
+4. Committen, Tag `v<Version>` setzen, dann baut `python tools/make_release_zip.py` aus dem Tag die `release/PS5-Theme-Studio-<Version>.zip` mit Python für Windows (geprüft gegen die SHA-256 von python.org; `--download` lädt es einmalig).
+5. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ZIP und die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) hochladen und `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
 
 Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update/latest.json` und das Release) öffentlich ist.
 
