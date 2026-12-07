@@ -72,8 +72,8 @@ Everything else in the engine is unchanged.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `1.0.3` (build 1003) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
-  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.3 ... by Zhi".
+- Version `1.0.4` (build 1004) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.4 ... by Zhi".
 - The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
   version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
   The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.

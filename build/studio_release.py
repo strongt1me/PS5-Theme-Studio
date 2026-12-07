@@ -5,11 +5,11 @@ writes update/latest.json for them. A new release: raise VERSION and BUILD, buil
 tools/make_update.py, publish the release, push update/latest.json (see README, "Releasing an update").
 """
 
-# shown on the PS5 ("version 1.0.3 is available"); also app/server.py STUDIO_VERSION
-VERSION = "1.0.3"
+# shown on the PS5 ("version 1.0.4 is available"); also app/server.py STUDIO_VERSION
+VERSION = "1.0.4"
 # what the console compares: an update is a higher BUILD. PS5 Theme Studio builds start at 1000,
 # above every ZhiThemes build, and the payload never installs an update below that.
-BUILD = 1003
+BUILD = 1004
 FIRST_BUILD = 1000
 # the ZhiThemes version the payload is based on (kept in the start notification and the logs)
 BASE_VERSION = "0.1.1-alpha"

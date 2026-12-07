@@ -1,9 +1,9 @@
 {
- "version": "1.0.3",
- "build": 1003,
+ "version": "1.0.4",
+ "build": 1004,
  "size": 11078304,
- "sha256": "215725efe73bf2fdccd9435edf924042ae135a0c78a78fc4a924e202b29858ab",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.3/PS5-Theme-Studio-1.0.3.elf",
- "notes": "Studio on the PC: Python is included in the ZIP (nothing to install on Windows), and starting is more reliable. The payload itself is unchanged.",
- "sig": "wRDuQTQ9xJGa5YMHRb6YK+F+iwfeFXws1edVFeYUWgP3x4oJwwcInG+1dZd0hDX2qzSj4uom6naJvTONfDP9Bg=="
+ "sha256": "33a73c870c58ff9a56b558b5f520f383c3d10759af3b82c97bfb21f6744b3707",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.4/PS5-Theme-Studio-1.0.4.elf",
+ "notes": "Studio on the PC: sending a theme to a real PS5 now keeps every value inside the engine's range, plus a few smaller fixes. The payload itself is unchanged.",
+ "sig": "01YLTMxbj3h5KAUAivBnbdZ9r1i9im2tRVuhGmpHqyS51fWn1X/yMZVrMvgOYwr/S5/LYLXIUXyxki0C2CM2Dw=="
 }

@@ -5,6 +5,17 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## 1.0.4 – 2026-12-07
+
+An update for the Studio on the PC; the PS5 payload is unchanged apart from its version number.
+
+- **Fixed: sending a theme to a real PS5 could pass it an out-of-range number** (e.g. from an imported or hand-edited `.ztheme`) straight to the payload. Values are now moved into the engine's own range for that field only when sent to a console; the theme kept on the PC is never changed by this.
+- A handful of smaller fixes: a network error while downloading a theme's pack now shows a proper message instead of a raw error, two UI listeners now clean up correctly when their view closes before a background task finishes, and the release build now checks every file under `app/particles`, `studio/css`, `studio/js`, `studio/i18n`, `studio/data` and `studio/assets` against Git, not only the small fixed list from before.
+
+Consoles running 1.0.0 to 1.0.3 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.4](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.4)
+
 ## 1.0.3 – 2026-12-07
 
 An update for the Studio on the PC; the PS5 payload is unchanged apart from its version number.

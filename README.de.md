@@ -10,7 +10,7 @@ Ein freundliches Studio für **eigene PS5-Themes**. Gestalte deine Startseite mi
 
 <p>
   <a href="#firmware"><img alt="PS5-Firmware 1.00 – 14.22" src="https://img.shields.io/badge/PS5--Firmware-1.00%20%E2%80%93%2014.22-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.3" src="https://img.shields.io/badge/Version-1.0.3-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.4" src="https://img.shields.io/badge/Version-1.0.4-2ea44f"></a>
   <a href="LICENSE"><img alt="Lizenz GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue"></a>
   <img alt="Sprachen: DE, EN, ES, FR, IT" src="https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%20inklusive-555">
