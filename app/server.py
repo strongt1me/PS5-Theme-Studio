@@ -186,6 +186,56 @@ def key_ok(k):
     return 0 < len(k) <= 64 and k[0] not in '0123456789' and all(c in IDENT for c in k)
 
 
+_FIELD_BOUNDS = None
+
+
+def field_bounds():
+    """key -> (min, max) for every number field, read once from studio/data/fields.json: the
+    Studio's own field metadata (its min/max is already the full engine range, past the editor
+    slider's own narrower one where real themes use more; see 'rangeExceptions' in that file).
+    Used only for pack_plan(..., clamp=True), the one actually sent to a real PS5 (api_ps5_send):
+    a stored theme's own numbers stay exact everywhere else (download, backup, duplicate, rename
+    -- restoring a backup must give back precisely what was backed up), but an imported, restored
+    or hand-edited .ztheme can carry a value the Studio's own editor would never produce, and the
+    module's own native parser is not this project's code to make crash-proof against that."""
+    global _FIELD_BOUNDS
+    if _FIELD_BOUNDS is not None:
+        return _FIELD_BOUNDS
+    bounds = {}
+    try:
+        with open(os.path.join(APP_DIR, '..', 'studio', 'data', 'fields.json'), encoding='utf-8') as f:
+            data = json.load(f)
+        for field in data.get('fields', ()):
+            lo, hi = field.get('min'), field.get('max')
+            if (field.get('type') == 'number' and isinstance(lo, (int, float)) and isinstance(hi, (int, float))
+                    and not isinstance(lo, bool) and not isinstance(hi, bool) and lo <= hi):
+                bounds[field['key']] = (lo, hi)
+    except (OSError, ValueError, TypeError, KeyError):
+        pass    # no studio/ next to this file (classic-editor-only setup): nothing to clamp against
+    _FIELD_BOUNDS = bounds
+    return bounds
+
+
+def clamp_number(k, v):
+    """A number field's THEME-text value, moved inside the range field_bounds() has for it. Never
+    touches a field field_bounds() does not know (every string/bool/color value, and a number
+    field this Studio's own fields.json does not (yet) carry): those are safe_value's job only.
+    A value that is not a plain number despite that (true/false or 'text' on a number field, from
+    a hand-edited or corrupted .ztheme) is left alone too: not this check's job to fix the type."""
+    bounds = field_bounds().get(k)
+    if bounds is None:
+        return v
+    try:
+        n = float(v)
+    except ValueError:
+        return v
+    lo, hi = bounds
+    if lo <= n <= hi:
+        return v
+    n = max(lo, min(hi, n))
+    return str(int(n)) if n == int(n) else ('%.6f' % n).rstrip('0').rstrip('.')
+
+
 def values_of_text(text):
     """The safe values of a THEME text, each key once (last wins, at the first place)."""
     out = []
@@ -1115,11 +1165,14 @@ class Store:
             return on('footer')
         return True
 
-    def pack_plan(self, name, full=False, fill=None):
+    def pack_plan(self, name, full=False, fill=None, clamp=False):
         """-> (error, plan); plan = theme, json, files [(rel, path, size)], missing, size.
         full (a backup): every file of the theme and its personal values too (folders, cover choices,
         favourites), nothing blanked; only the SteamGridDB key never leaves this PC.
-        fill: {key: raw value} put in for keys the theme does not set itself."""
+        fill: {key: raw value} put in for keys the theme does not set itself.
+        clamp: every number field moved inside field_bounds() (api_ps5_send, the one plan that
+        reaches a real console); every other caller (download, backup, the classic editor) gets
+        the theme's exact numbers back, clamped or not, same as it always has."""
         if not theme_name_ok(name):
             return 'invalid theme name', None
         text = self.read_text(name)
@@ -1190,6 +1243,8 @@ class Store:
         if len(files) > MAX_ASSETS:
             return 'too many files for one .ztheme (%d, at most %d)' % (len(files), MAX_ASSETS), None
         pvals, _ = values_of_text(out)
+        if clamp:
+            pvals = [(k, clamp_number(k, v)) for k, v in pvals]
         js = json_text(self.info_of(name), pvals)
         size = 22
         for rel, _p, n in [('theme.json', '', len(js.encode('utf-8', 'replace')))] + files:
@@ -3289,7 +3344,7 @@ class ApiMixin:
         if not isinstance(activate, bool):
             raise ApiError(400, 'bad-field', 'activate must be true or false')
         self._theme_arg(theme)
-        err, plan = store.pack_plan(theme)
+        err, plan = store.pack_plan(theme, clamp=True)
         if err:
             raise ApiError(400, 'pack-failed', err)
         t0 = time.time()
@@ -3310,7 +3365,7 @@ class ApiMixin:
         replace = target in names
         kept = self._ps5_cover_switches(link) if replace and target == active_before else {}
         if kept:
-            err, plan = store.pack_plan(theme, fill=kept)
+            err, plan = store.pack_plan(theme, fill=kept, clamp=True)
             if err:
                 raise ApiError(400, 'pack-failed', err)
             be.log.add('api: %s: the PS5 has %s on, kept where the theme does not set it' % (theme, ', '.join(sorted(kept))))

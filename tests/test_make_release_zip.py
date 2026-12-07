@@ -57,6 +57,19 @@ class ReleaseZip(unittest.TestCase):
         r = subprocess.run(["git", "-C", ROOT, "ls-files", "--"] + mrz.REQUIRED, capture_output=True, text=True)
         self.assertEqual(sorted(r.stdout.split()), sorted(mrz.REQUIRED))
 
+    @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, ".git")), "needs the Git checkout")
+    def test_build_checks_every_tracked_file_under_required_dirs(self):
+        # every file Git tracks under REQUIRED_DIRS at HEAD must end up in the ZIP: an archive
+        # built only from REQUIRED (missing e.g. a css/js/particle file HEAD does track) is refused
+        tracked = mrz.tracked_files("HEAD", mrz.REQUIRED_DIRS)
+        self.assertGreater(len(tracked), len(mrz.REQUIRED))  # real repo has far more than the 10 named files
+        files = {PREFIX + n: b"x" for n in mrz.REQUIRED}
+        files.update({PREFIX + n: b"x" for n in tracked[:-1]})  # one tracked file missing on purpose
+        with self.assertRaises(SystemExit):
+            mrz.build(zip_bytes(files), self.package, PREFIX, os.path.join(self.tmp, "r.zip"), ref="HEAD")
+        files.update({PREFIX + n: b"x" for n in tracked})  # now complete: must pass
+        mrz.build(zip_bytes(files), self.package, PREFIX, os.path.join(self.tmp, "r.zip"), ref="HEAD")
+
     def test_package_with_another_checksum_is_refused(self):
         with open(os.path.join(self.tmp, mrz.PY_FILE), "wb") as f:
             f.write(self.package)

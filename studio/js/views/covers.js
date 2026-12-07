@@ -395,6 +395,7 @@ export function renderCovers(root) {
     drawDetail();
     try {
       const r = await api.uploadCover(F.kind, name, blob, p => { if (upBar) upBar.style.width = `${Math.round(p * 100)}%`; });
+      if (!alive) return false; /* left the view while the upload ran */
       if (r && r.ok === false) throw failFrom(r);
       S.lists[F.kind === 'bg' ? 'bgs' : 'tiles'].push(name);
       S.upload = null;
@@ -403,6 +404,7 @@ export function renderCovers(root) {
       refreshLists();
       return true;
     } catch (e) {
+      if (!alive) return false;
       S.upload = null; drawDetail();
       toast(t('covers.upload.fail', { message: describe(e) }), { kind: 'err' });
       return false;
@@ -412,11 +414,12 @@ export function renderCovers(root) {
   async function removePicture(k, g, p) {
     const F = M.FORMATS[k], id = String(g.id).toUpperCase();
     const ok = await confirmDialog({ title: t('covers.delete.title'), message: t('covers.delete.confirm', { file: p.file }), confirmLabel: t('covers.delete'), danger: true, icon: 'trash' });
-    if (!ok) return;
+    if (!ok || !alive) return;
     try {
       const r = await api.deleteCover(F.kind, p.file);
+      if (!alive) return;
       if (r && r.ok === false) throw failFrom(r);
-    } catch (e) { toast(t('covers.delete.fail', { message: describe(e) }), { kind: 'err' }); return; }
+    } catch (e) { if (alive) toast(t('covers.delete.fail', { message: describe(e) }), { kind: 'err' }); return; }
     const list = F.kind === 'bg' ? S.lists.bgs : S.lists.tiles;
     const i = list.indexOf(p.file);
     if (i >= 0) list.splice(i, 1);
@@ -456,12 +459,14 @@ export function renderCovers(root) {
     const sent = { ...S.staged };
     try {
       const r = await api.saveCoverSettings(patch);
+      if (!alive) return;
       if (r && r.ok === false) throw failFrom(r);
       S.base = normSettings(r && r.settings ? r.settings : sent);
       /* picks made while the request ran stay staged on top of the new state */
       S.staged = { ...S.base, ...M.changedSettings(sent, S.staged) };
       toast(r && r.reloaded === false ? t('covers.applied.noReload') : t('covers.applied'), { kind: 'ok' });
-    } catch (e) { toast(t('covers.apply.fail', { message: describe(e) }), { kind: 'err' }); }
+    } catch (e) { if (alive) toast(t('covers.apply.fail', { message: describe(e) }), { kind: 'err' }); }
+    if (!alive) return;
     S.applying = false;
     drawAll();
   }

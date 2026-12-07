@@ -33,11 +33,15 @@ PY_URL = "https://www.python.org/ftp/python/%s/%s" % (PY_VERSION, PY_FILE)
 PY_SHA256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
 PY_CACHE = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "python-embed")
 PY_DIR = "python"  # in the ZIP, next to Start-Studio.bat
-# what the Studio needs to start; a file Git does not track would be missing from the ZIP
-# (studio/data/fields.json was, up to 1.0.2: the Studio showed "Server not reachable")
+# a handful of files the Studio needs to start, checked by name
 REQUIRED = ["Start-Studio.bat", "app/server.py", "app/editor.html", "app/theme.js", "studio/index.html",
             "studio/brand.json", "studio/js/app.js", "studio/data/fields.json", "studio/i18n/en.json",
             "studio/i18n/de.json"]
+# every file actually on disk under these folders must be in the ZIP too: a file Git does not
+# track (an over-broad .gitignore rule, same class of bug as studio/data/fields.json up to 1.0.2,
+# when the Studio showed "Server not reachable") would otherwise go missing from the ZIP without
+# the fixed REQUIRED list above ever noticing
+REQUIRED_DIRS = ["app/particles", "studio/css", "studio/js", "studio/i18n", "studio/data", "studio/assets"]
 PY_README = """Python %(v)s for Windows (64-bit), the "Windows embeddable package" from python.org.
 
 Start-Studio.bat runs PS5 Theme Studio with it, so Python does not have to be installed.
@@ -83,8 +87,22 @@ def git_archive(ref, prefix):
     return r.stdout
 
 
-def build(archive, package, prefix, out_path):
-    """The repository ZIP plus <prefix>python/ from the embeddable package."""
+def tracked_files(ref, dirs):
+    """Every file Git tracks under `dirs` at `ref` (git ls-tree, not the working copy: a
+    checkout can hold local changes the archived ref does not have, and vice versa)."""
+    r = subprocess.run(["git", "-C", ROOT, "ls-tree", "-r", "--name-only", ref, "--"] + dirs,
+                       capture_output=True)
+    if r.returncode != 0:
+        sys.exit("ERROR: git ls-tree %s: %s" % (ref, r.stderr.decode(errors="replace").strip()))
+    return r.stdout.decode().splitlines()
+
+
+def build(archive, package, prefix, out_path, ref=None):
+    """The repository ZIP plus <prefix>python/ from the embeddable package. With `ref`, every
+    file Git tracks under REQUIRED_DIRS at that ref must be in the archive too: a file Git does
+    not track there (an over-broad .gitignore rule, same class of bug as studio/data/fields.json
+    up to 1.0.2, when the Studio showed "Server not reachable") would otherwise go missing from
+    the ZIP without anyone noticing."""
     names = set()
     with zipfile.ZipFile(io.BytesIO(archive)) as src, zipfile.ZipFile(io.BytesIO(package)) as py, \
             zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
@@ -94,6 +112,8 @@ def build(archive, package, prefix, out_path):
             out.writestr(info, src.read(info.filename), zipfile.ZIP_DEFLATED, 9)
             names.add(info.filename)
         missing = [n for n in REQUIRED if prefix + n not in names]
+        if ref is not None:
+            missing += [n for n in tracked_files(ref, REQUIRED_DIRS) if prefix + n not in names]
         if missing:
             sys.exit("ERROR: the archive lacks %s (not tracked by Git? see .gitignore)" % ", ".join(missing))
         for info in py.infolist():
@@ -116,7 +136,7 @@ def main():
     package = python_package(a.download)
     prefix = "PS5-Theme-Studio-%s/" % rel.VERSION
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
-    build(git_archive(a.ref, prefix), package, prefix, a.out)
+    build(git_archive(a.ref, prefix), package, prefix, a.out, ref=a.ref)
     with open(a.out, "rb") as f:
         data = f.read()
     print("written: %s (%d bytes, sha256 %s)" % (os.path.relpath(a.out, ROOT), len(data), sha256(data)))

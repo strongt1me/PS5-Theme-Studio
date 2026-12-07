@@ -279,6 +279,34 @@ class Safety(ServerCase):
         self.assertEqual(got['settings'], {'tileSize': 150, 'a': 'ok', 'h': True, 'fakeTrophiesOn': True})
         self.assertNotEqual(got['name'], 'Hidden')
 
+    def test_pack_plan_clamp_is_only_for_a_real_console(self):
+        # studio/data/fields.json: tileSize is a number field with min 40, max 400
+        lo, hi = server.field_bounds()['tileSize']
+        self.assertEqual((lo, hi), (40, 400))
+        store = self.httpd.backend.store
+        raw = theme_json('Huge', {'tileSize': 999999})
+        st, _, body = self.install(make_pack({'theme.json': raw}))
+        self.assertEqual(st, 200, body)
+        # this PC's own copy keeps the theme's exact value: duplicate/rename/backup/restore
+        # and the download pack must give back precisely what a theme was saved with
+        self.assertEqual(json.loads(self.theme_json_on_disk('Huge'))['settings']['tileSize'], 999999)
+        err, plan = store.pack_plan('Huge')
+        self.assertEqual((err, json.loads(plan['json'])['settings']['tileSize']), ('', 999999))
+        # only the plan sent to a real console (api_ps5_send) is clamped into the engine's range
+        err, plan = store.pack_plan('Huge', clamp=True)
+        self.assertEqual((err, json.loads(plan['json'])['settings']['tileSize']), ('', hi))
+
+        in_range = theme_json('Fine', {'tileSize': 150})
+        st, _, body = self.install(make_pack({'theme.json': in_range}))
+        self.assertEqual(st, 200, body)
+        err, plan = store.pack_plan('Fine', clamp=True)
+        self.assertEqual((err, json.loads(plan['json'])['settings']['tileSize']), ('', 150))     # already in range
+
+    def test_clamp_number_leaves_unknown_or_typed_values_alone(self):
+        self.assertEqual(server.clamp_number('notAField', '999999999'), '999999999')     # no bounds known
+        self.assertEqual(server.clamp_number('tileSize', "'999'"), "'999'")              # not a plain number
+        self.assertEqual(server.clamp_number('tileSize', '150'), '150')                  # already in range
+
     def test_save_without_theme_block_is_refused(self):
         st, _, body = self.post('/theme.js', 'alert(1)')
         self.assertEqual(st, 400)

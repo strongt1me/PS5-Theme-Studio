@@ -314,7 +314,14 @@ function fileField(spec, f, ctx) {
     stopPlayer();
     if (s.music) {
       bar.hidden = false; bar.classList.add('indeterminate'); choose.disabled = true;
-      s.music.subs.add(p => { if (p == null) endProgress(); else showProgress(p); });
+      const job = s.music;
+      /* this control can be rebuilt (category/language change) many times while one conversion
+         runs; a subscriber whose own card left the DOM removes itself instead of piling up */
+      const sub = p => {
+        if (!card.isConnected) { job.subs.delete(sub); return; }
+        if (p == null) endProgress(); else showProgress(p);
+      };
+      job.subs.add(sub);
     }
   }
   input.addEventListener('change', () => take(input.files[0]));

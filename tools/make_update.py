@@ -114,6 +114,10 @@ def new_key(key_path, build_dir, force=False):
         sys.exit("ERROR: the private key must not be inside the repository")
     os.makedirs(os.path.dirname(key_path), exist_ok=True)
     openssl("genpkey", "-algorithm", "ed25519", "-out", key_path)
+    try:
+        os.chmod(key_path, 0o600)  # the private half signs every release: owner-only where that applies
+    except OSError:
+        pass    # e.g. Windows, where chmod does not carry POSIX permissions anyway
     pub = public_of(key_path)
     with open(os.path.join(build_dir, rel.PUBLIC_KEY_FILE), "w", encoding="ascii", newline="\n") as f:
         f.write(pub.hex() + "\n")

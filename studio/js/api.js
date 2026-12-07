@@ -55,7 +55,9 @@ export const api = {
   remove: n => req('DELETE', `/themes/${enc(n)}`),
   packUrl: n => `${BASE}/themes/${enc(n)}/pack`,
   async packBlob(n) {
-    const r = await fetch(`${BASE}/themes/${enc(n)}/pack`);
+    let r;
+    try { r = await fetch(`${BASE}/themes/${enc(n)}/pack`); }
+    catch (e) { throw new ApiError(t('error.offline'), 0, 'offline'); }
     if (!r.ok) throw new ApiError(t('error.exportFail'), r.status);
     return r.blob();
   },

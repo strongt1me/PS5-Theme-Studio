@@ -1098,6 +1098,20 @@ class Ps5Link(ApiCase):
         self.assertEqual(self.ps5.uses, [])
         self.assertEqual(self.active(), 'Default')                                   # nothing changed on this PC
 
+    def test_send_clamps_out_of_range_values_this_pc_s_copy_keeps_them(self):
+        # studio/data/fields.json: tileSize is a number field with min 40, max 400
+        lo, hi = server.field_bounds()['tileSize']
+        self.assertEqual((lo, hi), (40, 400))
+        self.make_theme('Huge', {'tileSize': 999999, 'tileCorners': -500})
+        d = self.ok('POST', '/api/v1/ps5/send', {'theme': 'Huge'})
+        self.assertTrue(d['ok'])
+        sent = json.loads(zipfile.ZipFile(io.BytesIO(self.ps5.installs[0][1])).read('theme.json'))['settings']
+        self.assertEqual(sent, {'tileSize': hi, 'tileCorners': 0})
+        # this PC's own copy (and the download pack) keep the exact value the theme was created with
+        self.assertEqual(self.ok('GET', '/api/v1/themes/Huge')['settings'], {'tileSize': 999999, 'tileCorners': -500})
+        pack = json.loads(zipfile.ZipFile(io.BytesIO(self.call('GET', '/api/v1/themes/Huge/pack')[2])).read('theme.json'))
+        self.assertEqual(pack['settings'], {'tileSize': 999999, 'tileCorners': -500})
+
     def test_resend_keeps_the_cover_switches_of_the_console(self):
         # the Covers view writes its switches into the active theme on the console, not into the copy here
         self.make_theme('Art', {'tileSize': 150, 'logoOn': False})

@@ -280,8 +280,9 @@ class Editor:
         self.editor_hide = js_regex(src, 'EDITOR_HIDE')
         self.old_title = js_regex(src, 'OLD_TITLE_KEYS')
         self.colour_key = js_regex(src, 'COLOUR_KEY')
-        self.rgb_key = js_regex(src, 'RGB_KEY') if re.search(r'var RGB_KEY\s*=\s*/', src) else None
         m = re.search(r'var RGB_KEY = (/[^/]+/), RGB_FOLDED = (/[^/]+/)', src)
+        if not m:
+            raise SystemExit('extract_fields: RGB_KEY/RGB_FOLDED not found (as one declaration) in the editor source')
         self.rgb_key = jsre(m.group(1)[1:-1])
         self.rgb_folded = jsre(m.group(2)[1:-1])
         self.panel_skip = js_regex(src, 'PANEL_SKIP')
