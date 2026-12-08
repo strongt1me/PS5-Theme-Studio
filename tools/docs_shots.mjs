@@ -118,6 +118,8 @@ const PAGE_HELPERS = `
   const one = sel => all(sel)[0];
   const btn = (text, root = document) => [...root.querySelectorAll('button, [role=tab]')].filter(vis).find(b => b.textContent.trim() === text);
   const dlg = () => all('[role=dialog]').pop();
+  /* the innermost element that shows the label as its own text, not one that merely contains it */
+  const exact = (els, text) => els.filter(e => e.textContent.trim() === text || [...e.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim() === text)).pop();
   const setVal = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
   /* waits until fn() gives an element (a slower PC needs longer for a dialog or a page) */
   async function until(fn, what, ms = 15000) {
@@ -285,14 +287,14 @@ async function shootLanguage(lang, tmp) {
       hash: '#/home/live', wait: 3000,
       setup: `const s = one('main input[role=switch]'); if (s && !s.checked) { s.click(); await sleep(2500); }`,
       marks: `({ power: one('main input[role=switch]').closest('label') || one('main input[role=switch]'),
-                 use: all('main button.btn.primary.sm, main button.btn.sm').find(b => b.textContent.includes(${L('live.use')})),
-                 add: all('main button, main label, main div').filter(e => e.textContent.includes(${L('live.add')})).pop() })`,
+                 use: all('main button.btn.primary.sm, main button.btn.sm').find(b => b.textContent.trim() === ${L('live.use')}),
+                 add: exact(all('main b'), ${L('live.add')})?.closest('label, button, div') })`,
     });
     marks.covers = await shot(b, lang, 'covers', {
       hash: '#/covers', wait: 3500,
       marks: `({ games: one('.cv-game.on'), switches: one('.cv-switches'),
                  formats: all('.cv-body .seg').pop() || all('main .seg').pop(),
-                 add: all('main button').find(b => b.textContent.includes(${L('covers.add')})),
+                 add: exact(all('main button'), ${L('covers.add')}),
                  sgdb: all('main button').find(b => /SteamGridDB/.test(b.textContent)) })`,
     });
   } finally {

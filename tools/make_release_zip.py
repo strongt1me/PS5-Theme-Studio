@@ -12,7 +12,8 @@ uses it first and falls back to an installed Python 3.8+ without it (a git clone
 
 The user guides (quick start, user manual, FAQ, in every language of the Studio) belong to every release: the ZIP is only built when
 docs/manual/manual.json at the tag says they were reviewed for this version and tools/build_docs.py
-has built them into release/docs/<version>/, ready to upload next to the ZIP.
+has built them from the tagged sources into release/docs/<version>/ (built.json there records from what),
+ready to upload next to the ZIP.
 
 The Python package is kept outside the repository (~/.ps5-theme-studio/python-embed/) and checked
 against the SHA-256 that python.org publishes for it; another file is refused.
@@ -152,6 +153,27 @@ def guides_ready(ref, out_base=os.path.join(ROOT, "release", "docs"), version=re
     if missing:
         raise SystemExit("build the user guides first (python tools/build_docs.py); not in %s: %s"
                          % (folder, ", ".join(missing)))
+    # built.json (tools/build_docs.py): built for this version, not as a draft, from the sources at ref, unchanged since
+    again = "build them again from the tagged sources (python tools/build_docs.py)"
+    try:
+        with open(os.path.join(folder, "built.json"), encoding="utf-8") as f:
+            stamp = json.load(f)
+    except (OSError, ValueError):
+        raise SystemExit("the user guides in %s have no build record: %s" % (folder, again))
+    if stamp.get("version") != version or stamp.get("draft") or stamp.get("uncommitted"):
+        raise SystemExit("the user guides in %s were built as a draft, for another version or from uncommitted "
+                         "changes: %s" % (folder, again))
+    try:
+        at_ref = subprocess.run(["git", "-C", ROOT, "rev-parse", "%s:docs/manual" % ref, "%s:tools/build_docs.py" % ref],
+                                capture_output=True, check=True).stdout.decode("ascii").split()
+    except (OSError, subprocess.CalledProcessError):
+        raise SystemExit("cannot read the guides' sources at %s" % ref)
+    if stamp.get("sources") != at_ref:
+        raise SystemExit("the user guides in %s were built from other sources than %s: %s" % (folder, ref, again))
+    for w in want:
+        with open(os.path.join(folder, w), "rb") as f:
+            if sha256(f.read()) != stamp.get("files", {}).get(w):
+                raise SystemExit("%s changed after the build: %s" % (w, again))
     return [os.path.join(folder, w) for w in want]
 
 

@@ -24,10 +24,10 @@ strong { font-weight: 650; }
 code, .path { font: 500 .92em var(--mono); background: var(--soft-2); border: 1px solid var(--line); border-radius: 4px; padding: .05em .35em; white-space: nowrap; }
 kbd { font: 600 .85em var(--font); border: 1px solid #c9cfdd; border-bottom-width: 2px; border-radius: 5px; padding: .05em .45em; background: #fff; white-space: nowrap; }
 .ui { font-weight: 650; color: var(--ink); }                       /* a button or menu item */
-.ui::before { content: "\201E"; color: var(--muted); font-weight: 400; } /* „ */
-.ui::after { content: "\201C"; color: var(--muted); font-weight: 400; }  /* " */
-html[lang=en] .ui::before { content: "\201C"; }
-html[lang=en] .ui::after { content: "\201D"; }
+.ui::before { content: "\201C"; color: var(--muted); font-weight: 400; } /* “ (languages with other quotes: below) */
+.ui::after { content: "\201D"; color: var(--muted); font-weight: 400; }  /* ” */
+html[lang=de] .ui::before { content: "\201E"; }                              /* „ */
+html[lang=de] .ui::after { content: "\201C"; }                               /* “ */
 html[lang=es] .ui::before, html[lang=it] .ui::before { content: "\00AB"; }  /* « */
 html[lang=es] .ui::after, html[lang=it] .ui::after { content: "\00BB"; }    /* » */
 html[lang=fr] .ui::before { content: "\00AB\202F"; }                       /* « with a narrow no-break space */

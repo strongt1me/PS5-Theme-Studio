@@ -26,6 +26,7 @@ with the numbered marks a, b, c (their places are in img/marks.json).
 import argparse
 import base64
 import datetime
+import hashlib
 import html
 import io
 import json
@@ -50,6 +51,8 @@ IMG = os.path.join(DOCS, "img")
 OUT_BASE = os.path.join(ROOT, "release", "docs")
 EXAMPLE_IP = "192.168.0.50"  # the screenshots show this address for the PS5 (tools/docs_shots.mjs)
 NAME = "PS5-Theme-Studio-%s-%s"  # version, the doc's file name
+STAMP = "built.json"  # next to the PDFs: what they were built from (tools/make_release_zip.py checks it)
+SOURCES = ("docs/manual", "tools/build_docs.py")  # what the guides are made of
 BROWSERS = [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
@@ -253,8 +256,40 @@ def fmt_date(d, lang):
 
 def app_languages():
     """The languages the Studio offers (LANGS in studio/js/i18n.js): the guides must exist in each of them."""
-    m = re.search(r"export const LANGS = \[(.*?)\];", read(os.path.join(ROOT, "studio", "js", "i18n.js")), re.S)
-    return re.findall(r"code:\s*'([\w-]+)'", m.group(1)) if m else []
+    m = re.search(r"\bconst LANGS\s*=\s*\[(.*?)\];", read(os.path.join(ROOT, "studio", "js", "i18n.js")), re.S)
+    codes = re.findall(r"code:\s*['\"]([\w-]+)['\"]", m.group(1)) if m else []
+    if not codes:
+        raise Problem("studio/js/i18n.js: the list of languages (LANGS) was not found; update app_languages() in "
+                      "tools/build_docs.py")
+    return codes
+
+
+def source_ids(ref="HEAD"):
+    """The git ids of the guides' sources at ref, or None outside a git checkout."""
+    try:
+        out = subprocess.run(["git", "-C", ROOT, "rev-parse"] + ["%s:%s" % (ref, s) for s in SOURCES],
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return None
+    return out.decode("ascii").split()
+
+
+def sources_changed():
+    """True when the guides' sources have changes that are not committed (or git is missing)."""
+    try:
+        out = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "--"] + list(SOURCES),
+                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True).stdout
+    except (OSError, subprocess.CalledProcessError):
+        return True
+    return bool(out.strip())
+
+
+def file_sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
 
 
 def slug(text):
@@ -464,10 +499,20 @@ def check(meta=None, marks=None, every_language=True):
     marks = load_marks() if marks is None else marks
     langs = meta.get("languages", [])
     if every_language:
-        for lang in app_languages():
+        try:
+            studio = app_languages()
+        except Problem as e:
+            problems.append(str(e))
+            studio = []
+        for lang in studio:
             if lang not in langs:
                 problems.append("the Studio speaks %r, the guides do not: translate docs/manual/en into docs/manual/%s, "
                                 "add it to manual.json and build_docs.FRAME, take its screenshots" % (lang, lang))
+    for lang in langs:
+        try:
+            fmt_date(datetime.date(2000, 1, 1), lang)
+        except KeyError:
+            problems.append("%s: no month names for the date (MONTHS in tools/build_docs.py)" % lang)
     for doc in meta.get("docs", []):
         structure = {}
         for lang in langs:
@@ -643,7 +688,21 @@ def main(argv=None):
             info.compress_type = zipfile.ZIP_DEFLATED
             with open(path, "rb") as f:
                 z.writestr(info, f.read())
+    # what these files were built from: tools/make_release_zip.py ships them only when they match the tag
+    stamp_path = os.path.join(out, STAMP)
+    if browser:
+        files = [p for p in made if p.endswith(".pdf")] + [zip_path]
+        stamp = {"version": version, "reviewed_for": meta["reviewed_for"], "draft": draft,
+                 "sources": source_ids(), "uncommitted": sources_changed(),
+                 "files": {os.path.basename(p): file_sha256(p) for p in files}}
+        with open(stamp_path, "w", encoding="utf-8", newline="\n") as f:
+            json.dump(stamp, f, indent=1)
+            f.write("\n")
+    elif os.path.exists(stamp_path):
+        os.remove(stamp_path)  # the PDFs there were not rebuilt now
     print("written: %s (%s)%s" % (os.path.relpath(out, ROOT), os.path.basename(zip_path), "  [DRAFT]" if draft else ""))
+    if browser and stamp["uncommitted"]:
+        print("note: docs/manual or this tool has uncommitted changes: commit them and build again before a release")
     return 0
 
 

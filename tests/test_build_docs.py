@@ -32,6 +32,17 @@ class Sources(unittest.TestCase):
         for lang in studio:
             self.assertEqual(set(bd.FRAME[lang]), set(bd.FRAME["en"]), lang)
 
+    def test_a_language_without_month_names_is_reported(self):
+        meta = dict(bd.load_meta())
+        meta["languages"] = meta["languages"] + ["pt"]
+        with mock.patch.dict(bd.FRAME, {"pt": bd.FRAME["en"]}):
+            self.assertTrue(any("pt: no month names" in p for p in bd.check(meta, every_language=False)))
+
+    def test_an_unreadable_language_list_is_reported(self):
+        with mock.patch.object(bd, "read", return_value="export const LANGUAGES = [];"):
+            with self.assertRaises(bd.Problem):
+                bd.app_languages()
+
     def test_a_missing_language_is_reported(self):
         meta = dict(bd.load_meta())
         meta["languages"] = [x for x in meta["languages"] if x != "it"]
@@ -110,43 +121,76 @@ class Text(unittest.TestCase):
 
 
 class ReleaseGate(unittest.TestCase):
-    """make_release_zip.py builds no ZIP without guides reviewed for the version and built for it."""
+    """make_release_zip.py builds no ZIP without guides reviewed for the version and built for it from the tag."""
+    FILES = ("PS5-Theme-Studio-9.9.9-FAQ-DE.pdf", "PS5-Theme-Studio-9.9.9-FAQ-EN.pdf", "PS5-Theme-Studio-9.9.9-Docs-HTML.zip")
+    AT_TAG = ["a" * 40, "b" * 40]  # git ids of docs/manual and tools/build_docs.py at the tag
 
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="ztc-guides-")
         self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        self.folder = os.path.join(self.tmp, "9.9.9")
         self.meta = {"reviewed_for": "9.9.9", "languages": ["de", "en"],
                      "docs": [{"id": "faq", "de": {"file": "FAQ-DE"}, "en": {"file": "FAQ-EN"}}]}
 
-    def shown(self, meta):
-        done = subprocess.CompletedProcess([], 0, stdout=json.dumps(meta).encode("utf-8"))
-        return mock.patch.object(mrz.subprocess, "run", return_value=done)
+    def git(self, meta, at_tag=None):
+        """git show (manual.json at the tag) and git rev-parse (the sources' ids at the tag)."""
+        def run(cmd, **kw):
+            if "show" in cmd:
+                return subprocess.CompletedProcess(cmd, 0, stdout=json.dumps(meta).encode("utf-8"))
+            return subprocess.CompletedProcess(cmd, 0, stdout=("\n".join(at_tag or self.AT_TAG) + "\n").encode("ascii"))
+        return mock.patch.object(mrz.subprocess, "run", side_effect=run)
 
-    def built(self, *names):
-        folder = os.path.join(self.tmp, "9.9.9")
-        os.makedirs(folder, exist_ok=True)
+    def built(self, *names, **stamp):
+        os.makedirs(self.folder, exist_ok=True)
         for n in names:
-            open(os.path.join(folder, n), "wb").close()
+            with open(os.path.join(self.folder, n), "wb") as f:
+                f.write(n.encode("ascii"))
+        record = {"version": "9.9.9", "reviewed_for": "9.9.9", "draft": False, "uncommitted": False,
+                  "sources": self.AT_TAG, "files": {n: bd.file_sha256(os.path.join(self.folder, n)) for n in names}}
+        record.update(stamp)
+        with open(os.path.join(self.folder, "built.json"), "w", encoding="utf-8") as f:
+            json.dump(record, f)
+
+    def refused(self, meta=None, at_tag=None):
+        with self.git(meta or self.meta, at_tag), self.assertRaises(SystemExit) as e:
+            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
+        return str(e.exception)
 
     def test_not_reviewed_for_this_version(self):
-        with self.shown(dict(self.meta, reviewed_for="9.9.8")), self.assertRaises(SystemExit) as e:
-            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
-        self.assertIn("reviewed for 9.9.8", str(e.exception))
+        self.assertIn("reviewed for 9.9.8", self.refused(dict(self.meta, reviewed_for="9.9.8")))
 
     def test_not_built(self):
         self.built("PS5-Theme-Studio-9.9.9-FAQ-DE.pdf")
-        with self.shown(self.meta), self.assertRaises(SystemExit) as e:
-            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
-        self.assertIn("FAQ-EN.pdf", str(e.exception))
-        self.assertIn("Docs-HTML.zip", str(e.exception))
+        msg = self.refused()
+        self.assertIn("FAQ-EN.pdf", msg)
+        self.assertIn("Docs-HTML.zip", msg)
 
     def test_ready(self):
-        self.built("PS5-Theme-Studio-9.9.9-FAQ-DE.pdf", "PS5-Theme-Studio-9.9.9-FAQ-EN.pdf",
-                   "PS5-Theme-Studio-9.9.9-Docs-HTML.zip")
-        with self.shown(self.meta):
+        self.built(*self.FILES)
+        with self.git(self.meta):
             got = mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
-        self.assertEqual([os.path.basename(g) for g in got], ["PS5-Theme-Studio-9.9.9-FAQ-DE.pdf",
-                         "PS5-Theme-Studio-9.9.9-FAQ-EN.pdf", "PS5-Theme-Studio-9.9.9-Docs-HTML.zip"])
+        self.assertEqual([os.path.basename(g) for g in got], list(self.FILES))
+
+    def test_draft_or_uncommitted_build_is_refused(self):
+        self.built(*self.FILES, draft=True)
+        self.assertIn("draft", self.refused())
+        self.built(*self.FILES, uncommitted=True)
+        self.assertIn("uncommitted", self.refused())
+
+    def test_build_from_other_sources_is_refused(self):
+        self.built(*self.FILES)
+        self.assertIn("other sources", self.refused(at_tag=["c" * 40, "b" * 40]))
+
+    def test_file_changed_after_the_build_is_refused(self):
+        self.built(*self.FILES)
+        with open(os.path.join(self.folder, self.FILES[1]), "ab") as f:
+            f.write(b"rebuilt with --only")
+        self.assertIn("changed after the build", self.refused())
+
+    def test_no_build_record_is_refused(self):
+        self.built(*self.FILES)
+        os.remove(os.path.join(self.folder, "built.json"))
+        self.assertIn("no build record", self.refused())
 
     def test_missing_at_the_tag(self):
         failed = subprocess.CalledProcessError(128, ["git"])
