@@ -1,0 +1,245 @@
+<section>
+<h2>General</h2>
+
+<div class="qa"><h3>¿Qué es PS5 Theme Studio?</h3><div>
+<p>Un programa para tu PC con el que diseñas temas para la pantalla de inicio de tu PS5, más el payload para la PS5 que muestra el tema.
+Es una versión modificada de ZhiThemes, de Zhi, y no el original. Home Hider, de Euphoric-Dev, viene incluido en el payload.</p>
+</div></div>
+
+<div class="qa"><h3>¿Cuesta algo?</h3><div>
+<p>No. PS5 Theme Studio es gratuito y de código abierto (GPL-3.0).</p>
+</div></div>
+
+<div class="qa"><h3>¿Qué firmware es compatible?</h3><div>
+<p>El payload está hecho para todos los firmwares de 1.00 a 14.22 en los que un jailbreak ejecuta payloads ELF. Está probado en 12.00;
+ZhiThemes se creó en 9.60 y se confirmó en 13.60. En 4.03 a 7.00, partes de la pantalla de inicio antigua aún no siguen el tema.
+Los informes sobre otras versiones son bienvenidos.</p>
+</div></div>
+
+<div class="qa"><h3>¿Puede un tema dañar mi PS5?</h3><div>
+<p>Un tema solo contiene valores y archivos como imágenes, no código. El tema solo funciona mientras se ejecuta el payload: si inicias
+la PS5 sin él, la pantalla de inicio se ve como siempre. Para emergencias existe el modo seguro (ver más abajo). Aun así, un jailbreak y
+el homebrew siempre se usan bajo tu propia responsabilidad.</p>
+</div></div>
+
+<div class="qa"><h3>¿Necesito internet?</h3><div>
+<p>No. Para diseñar y enviar basta con tu red doméstica. Solo necesitas internet para la galería, la búsqueda en SteamGridDB y
+las actualizaciones del payload.</p>
+</div></div>
+
+<div class="qa"><h3>¿En qué idiomas está PS5 Theme Studio?</h3><div>
+<p>El Studio en el PC: Deutsch, English, Español, Français e Italiano (se cambia en los ajustes). Los mensajes en la PS5
+siguen el idioma del sistema de la consola.</p>
+</div></div>
+</section>
+
+<section>
+<h2>El Studio en el PC</h2>
+
+<div class="qa"><h3>El Studio no se inicia o muestra «No se puede acceder al servidor del Studio.»</h3><div>
+<ul>
+<li>Descomprime el ZIP <b>por completo</b> e inicia <code>Start-Studio.bat</code> desde la carpeta descomprimida, no desde el ZIP.</li>
+<li>Deja abierta la ventana negra. Si la cierras, el Studio se detiene.</li>
+<li>Si la ventana negra muestra un mensaje de error, sigue sus indicaciones. Si falta la carpeta <code>python</code>, vuelve a descomprimir el ZIP.</li>
+</ul>
+</div></div>
+
+<div class="qa"><h3>¿Tengo que instalar Python?</h3><div>
+<p>En Windows no: el ZIP trae su propio Python. En Linux y macOS necesitas Python 3.8 o posterior, y el Studio se inicia con
+<code>python3 app/server.py --open</code>.</p>
+</div></div>
+
+<div class="qa"><h3>¿Tiene que estar encendida la PS5 mientras diseño?</h3><div>
+<p>No. Solo necesitas la PS5 para enviar, para las carátulas y para la página Pantalla de inicio.</p>
+</div></div>
+
+<div class="qa"><h3>¿Dónde están mis temas y cómo hago una copia de seguridad?</h3><div>
+<p>En la carpeta <code>data</code> del Studio. <span class="menu">Ajustes &gt; Biblioteca &gt; Crear copia de seguridad</span> guarda todos los temas en
+un archivo ZIP; <span class="ui">Restaurar copia de seguridad</span> los recupera.</p>
+</div></div>
+
+<div class="qa"><h3>¿Puedo abrir el Studio desde el móvil o desde otro PC?</h3><div>
+<p>No. Por seguridad, solo el PC en el que se ejecuta puede acceder al Studio. En cambio, el editor integrado del payload funciona desde
+cualquier dispositivo de tu red doméstica en <code>http://IP-de-la-PS5:4444</code>.</p>
+</div></div>
+
+<div class="qa"><h3>Me he equivocado al hacer clic. ¿Cómo vuelvo atrás?</h3><div>
+<p><kbd>Ctrl</kbd>+<kbd>Z</kbd> deshace, el <span class="ui">Historial</span> en la parte inferior del editor salta a un estado anterior, y
+cada ajuste se puede restablecer por separado al valor original de la PS5. Mantén pulsada <kbd>V</kbd> para ver el original y comparar.</p>
+</div></div>
+
+<div class="qa"><h3>La música no se puede convertir.</h3><div>
+<p>La conversión se hace en la ventana del Studio y necesita un Edge o Chrome actual. Deja la ventana en primer plano mientras convierte.
+Se admiten MP3, M4A, AAC, WAV, OGG y MP4.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Conexión</h2>
+
+<div class="qa"><h3>El Studio no encuentra mi PS5.</h3><div>
+<ul>
+<li>¿Se está ejecutando el payload? Tienes que volver a cargarlo después de cada reinicio de la PS5.</li>
+<li>¿Están el PC y la PS5 en la misma red? Una red wifi de invitados o el «aislamiento de clientes» del router separan los dispositivos.</li>
+<li>Escribe la dirección a mano: la encuentras en la PS5, en <span class="menu">Ajustes &gt; Red &gt; Estado de la conexión</span>,
+y en el saludo del payload. El puerto es 4444.</li>
+<li>Una VPN o un cortafuegos en el PC pueden bloquear la conexión.</li>
+</ul>
+</div></div>
+
+<div class="qa"><h3>«Algo respondió, pero no es PS5 Theme Studio.»</h3><div>
+<p>En el puerto 4444 de la PS5 se ejecuta otro programa, o la dirección pertenece a otro dispositivo. Comprueba la dirección y envía el
+payload de PS5 Theme Studio a la PS5.</p>
+</div></div>
+
+<div class="qa"><h3>El envío tarda mucho o se interrumpe.</h3><div>
+<p>Los temas grandes con vídeos tardan hasta un minuto. Si se corta la conexión, vuelve a enviar. Usa vídeos de fondo cortos (basta un
+vídeo H.264 en 1080p de unos segundos); por cable es más rápido que por wifi.</p>
+</div></div>
+
+<div class="qa"><h3>¿Funciona sin red?</h3><div>
+<p>Sí. Exporta el tema como <code>.ztheme</code>, cópialo a una memoria USB, en la carpeta <code>ZhiThemes/Themes/</code>, e instálalo
+en la PS5 con <span class="menu">Opciones &gt; PS5 Theme Studio &gt; Temas &gt; Instalar desde USB</span>.</p>
+</div></div>
+</section>
+
+<section>
+<h2>En la PS5</h2>
+
+<div class="qa"><h3>¿Cómo cargo el payload?</h3><div>
+<p>Inicia el jailbreak y envía el ELF al ELF loader de la PS5 (puerto 9021), o carga PS5 Theme Studio desde la lista de tu payload
+manager. Tras unos segundos aparece «¡Bienvenido a PS5 Theme Studio!».</p>
+</div></div>
+
+<div class="qa"><h3>¿Tengo que cargar el payload después de cada reinicio?</h3><div>
+<p>Sí, porque el jailbreak no sobrevive a un reinicio. La lista de autoload de tu loader te lo pone más fácil. Pero no cargues el payload
+varias veces seguidas sin reiniciar la PS5.</p>
+</div></div>
+
+<div class="qa"><h3>¿Dónde encuentro el menú de PS5 Theme Studio?</h3><div>
+<p>En la pantalla de inicio, pulsa el botón OPTIONS sobre cualquier mosaico. La primera opción es
+<span class="menu">🎨 PS5 Theme Studio</span>.</p>
+</div></div>
+
+<div class="qa"><h3>La PS5 dice: «PS5 Theme Studio no puede funcionar junto con …»</h3><div>
+<p>Ya se está ejecutando otro HEN (etaHEN, OnionHEN, AniketosHEN u otros). Juntos harían fallar la pantalla de inicio.
+Reinicia la PS5 y carga solo kstuff, un ELF loader y PS5 Theme Studio.</p>
+</div></div>
+
+<div class="qa"><h3>¿Qué significa «deja de moverte por la pantalla de inicio un momento»?</h3><div>
+<p>El payload espera a que dejes el mando quieto un momento y luego carga el tema. Solo tienes que esperar un segundo. Si el mensaje
+dice que se cargará cuando salgas del payload manager, cierra el payload manager.</p>
+</div></div>
+
+<div class="qa"><h3>¿Cómo desactivo el tema?</h3><div>
+<p><span class="menu">Opciones &gt; PS5 Theme Studio &gt; Temas &gt; Predeterminado de PS5</span>. Solo se queda la opción del menú, para que puedas
+volver a elegir un tema más tarde. Un reinicio sin el payload también lo desactiva todo.</p>
+</div></div>
+
+<div class="qa"><h3>La pantalla de inicio falla con mi tema.</h3><div>
+<p>Tras dos fallos seguidos, PS5 Theme Studio desactiva el tema por sí solo (modo seguro). Entonces vuelve a enviar el ELF y elige
+otro tema. Freno de emergencia: un archivo vacío <code>ZhiThemes/no_theme</code> en una memoria USB mantiene los temas desactivados mientras
+la memoria esté conectada.</p>
+</div></div>
+
+<div class="qa"><h3>¿Cómo envío un informe de errores?</h3><div>
+<p><span class="menu">Herramientas &gt; Copiar registros a USB</span> copia los registros a una memoria USB. Después, informa del error en
+<code>github.com/strongt1me/PS5-Theme-Studio/issues</code> con el firmware, la versión y los registros.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Home Hider</h2>
+
+<div class="qa"><h3>¿Tengo que cargar Home Hider por separado?</h3><div>
+<p>No. El payload de PS5 Theme Studio incluye Home Hider 2.1 y lo inicia en cuanto se carga el tema, salvo que ya se esté ejecutando.</p>
+</div></div>
+
+<div class="qa"><h3>Ya cargo Home Hider por mi cuenta, por ejemplo con autoload.</h3><div>
+<p>Entonces desactiva su inicio: <span class="menu">Opciones &gt; PS5 Theme Studio &gt; Herramientas &gt; Iniciar Home Hider con PS5 Theme Studio: Desactivado</span>.
+Así no se inicia dos veces.</p>
+</div></div>
+
+<div class="qa"><h3>«Home Hider no se ha iniciado: otra app usa su puerto 8090.»</h3><div>
+<p>El puerto 8090 es de Home Hider. Mueve la otra app a un puerto libre, a partir del 8190, por ejemplo. Si la otra app es tu propio
+Home Hider, desactiva su inicio en Herramientas.</p>
+</div></div>
+
+<div class="qa"><h3>La página Pantalla de inicio dice «Home Hider no se está ejecutando».</h3><div>
+<p>Carga el payload actual y comprueba en <span class="menu">Herramientas</span> que su inicio está activado. Ahí,
+<span class="ui">Home Hider: iniciar ahora</span> lo inicia al momento. Si la PS5 dice que no responde ningún ELF loader, vuelve a cargar el jailbreak.</p>
+</div></div>
+
+<div class="qa"><h3>He ocultado un mosaico, pero sigue ahí.</h3><div>
+<p>El cambio ya está guardado. Los mosaicos ocultos y movidos cambian después de abrir y cerrar un juego o de reiniciar la PS5.
+<span class="ui">Actualizar pantalla de inicio</span> muestra los nombres nuevos al instante.</p>
+</div></div>
+
+<div class="qa"><h3>¿Cómo deshago los cambios de Home Hider?</h3><div>
+<p>En la página Pantalla de inicio: <span class="ui">Mostrar todos los ocultos</span>, <span class="ui">Nombre original</span> al renombrar, y
+<span class="ui">Orden automático</span> hace que la PS5 vuelva a ordenar por sí sola.</p>
+</div></div>
+
+<div class="qa"><h3>¿Qué vídeos sirven para el fondo animado?</h3><div>
+<p>Archivos MP4 con H.264 o HEVC, hasta 4K y 8 GB. Añádelos en el Studio o cópialos en una carpeta <code>liveshell</code> de una
+memoria USB. Si el fondo animado no se inicia, desactívalo y vuelve a activarlo.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Actualizaciones</h2>
+
+<div class="qa"><h3>¿Cómo actualizo el payload?</h3><div>
+<p><span class="menu">Opciones &gt; PS5 Theme Studio &gt; Actualizaciones &gt; Buscar actualizaciones</span> y después
+<span class="ui">Descargar e instalar</span>. La PS5 solo acepta actualizaciones firmadas con la clave de PS5 Theme Studio. Algunas
+actualizaciones solo se inician tras reiniciar la PS5; la PS5 te lo dice.</p>
+</div></div>
+
+<div class="qa"><h3>Cargo el payload con autoload o con un payload manager.</h3><div>
+<p>Con autoload, sustituye el ELF por el de la nueva versión; el menú de la PS5 te lo recuerda. En el payload manager,
+la versión nueva aparece poco después de su publicación.</p>
+</div></div>
+
+<div class="qa"><h3>¿Cómo actualizo el Studio sin perder mis temas?</h3><div>
+<p>Descomprime el ZIP nuevo en una carpeta nueva y copia en ella la carpeta <code>data</code> de la carpeta antigua del Studio. O usa
+<span class="ui">Crear copia de seguridad</span> en el Studio antiguo y <span class="ui">Restaurar copia de seguridad</span> en el nuevo.</p>
+</div></div>
+
+<div class="qa"><h3>Después de una actualización, la PS5 falla.</h3><div>
+<p>Si una versión nueva falla dos veces, la PS5 recupera la versión anterior. En <span class="menu">Actualizaciones</span> puedes volver a
+intentarlo o guardar los registros con <span class="ui">Informar del problema</span>.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Temas y carátulas</h2>
+
+<div class="qa"><h3>¿Cómo comparto un tema?</h3><div>
+<p>Expórtalo como <code>.ztheme</code>: el archivo contiene todas sus imágenes, vídeos y fuentes. En la galería puedes proponerlo con
+<span class="ui">Compartir tu propio tema</span>. Comparte solo imágenes, fuentes y música que tengas permiso para compartir.</p>
+</div></div>
+
+<div class="qa"><h3>¿Puedo usar temas del ZhiThemes original?</h3><div>
+<p>Sí. Los archivos <code>.ztheme</code> de ZhiThemes, también los antiguos, se pueden importar e instalar.</p>
+</div></div>
+
+<div class="qa"><h3>¿Por qué mis carátulas no están en el tema exportado?</h3><div>
+<p>Las carátulas, los mosaicos propios y los fondos de cada juego están en la consola, no en el tema. Así cada uno conserva sus propios
+juegos e imágenes, e instalar un tema no los cambia.</p>
+</div></div>
+
+<div class="qa"><h3>Mis carátulas no aparecen.</h3><div>
+<p>En la página Carátulas, activa <span class="ui">Mosaicos propios</span>, <span class="ui">Fondos</span> o <span class="ui">Logotipos</span>
+y pulsa <span class="ui">Aplicar en la PS5</span>. Después, la pantalla de inicio se recarga.</p>
+</div></div>
+
+<div class="qa"><h3>¿Dónde consigo una clave de SteamGridDB?</h3><div>
+<p>Regístrate gratis en steamgriddb.com, abre <span class="menu">Preferences &gt; API</span> y crea una clave. Solo se guarda en
+tu PC y solo se envía a SteamGridDB.</p>
+</div></div>
+
+<div class="qa"><h3>¿Qué significa «experimental»?</h3><div>
+<p>Las opciones marcadas así, como <span class="ui">Apps en la fila Multimedia</span>, solo se han probado brevemente en una consola real.
+Si la pantalla de inicio se ve mal con una de ellas, restablécela.</p>
+</div></div>
+</section>

@@ -1,0 +1,48 @@
+{
+  "reviewed_for": "1.0.5",
+  "languages": ["de", "en", "es", "fr", "it"],
+  "docs": [
+    {
+      "id": "quickstart",
+      "hero": "editor",
+      "de": {"title": "Kurzanleitung", "file": "Kurzanleitung",
+             "sub": "Vom Download zum eigenen PS5-Startbildschirm, Schritt für Schritt – mit Home Hider."},
+      "en": {"title": "Quick start guide", "file": "Quick-Start",
+             "sub": "From the download to your own PS5 home screen, step by step – with Home Hider."},
+      "es": {"title": "Guía rápida", "file": "Guia-rapida",
+             "sub": "De la descarga a tu propia pantalla de inicio de la PS5, paso a paso, con Home Hider."},
+      "fr": {"title": "Guide de démarrage rapide", "file": "Guide-rapide",
+             "sub": "Du téléchargement à votre propre écran d’accueil PS5, étape par étape – avec Home Hider."},
+      "it": {"title": "Guida rapida", "file": "Guida-rapida",
+             "sub": "Dal download alla tua schermata Home della PS5, passo dopo passo – con Home Hider."}
+    },
+    {
+      "id": "manual",
+      "hero": "library",
+      "de": {"title": "Benutzerhandbuch", "file": "Benutzerhandbuch",
+             "sub": "Alles über das Studio, die Payload auf der PS5 und Home Hider."},
+      "en": {"title": "User manual", "file": "User-Manual",
+             "sub": "Everything about the Studio, the payload on the PS5 and Home Hider."},
+      "es": {"title": "Manual de usuario", "file": "Manual-de-usuario",
+             "sub": "Todo sobre el Studio, el payload en la PS5 y Home Hider."},
+      "fr": {"title": "Manuel d’utilisation", "file": "Manuel-utilisateur",
+             "sub": "Tout sur le Studio, la payload sur la PS5 et Home Hider."},
+      "it": {"title": "Manuale utente", "file": "Manuale-utente",
+             "sub": "Tutto sullo Studio, sul payload per la PS5 e su Home Hider."}
+    },
+    {
+      "id": "faq",
+      "hero": "home-tiles",
+      "de": {"title": "Häufige Fragen", "file": "FAQ-DE",
+             "sub": "Antworten auf die Fragen, die am häufigsten gestellt werden – und was bei Problemen hilft."},
+      "en": {"title": "Frequently asked questions", "file": "FAQ-EN",
+             "sub": "Answers to the questions asked most often – and what helps when something goes wrong."},
+      "es": {"title": "Preguntas frecuentes", "file": "FAQ-ES",
+             "sub": "Respuestas a las preguntas más habituales, y qué hacer cuando algo no funciona."},
+      "fr": {"title": "Questions fréquentes", "file": "FAQ-FR",
+             "sub": "Les réponses aux questions les plus posées – et que faire quand quelque chose ne va pas."},
+      "it": {"title": "Domande frequenti", "file": "FAQ-IT",
+             "sub": "Le risposte alle domande più comuni – e cosa fare quando qualcosa non va."}
+    }
+  ]
+}

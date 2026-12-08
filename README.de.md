@@ -61,6 +61,8 @@ Unter Windows (64 Bit) ist nichts zu installieren: Die Release-ZIP bringt ihr ei
 3. Theme anlegen, Vorlage wählen, anpassen, fertig. Deine Themes liegen in `data/`.
 4. Als `.ztheme` exportieren oder **An PS5 senden** drücken.
 
+**Anleitungen:** Jedes Release enthält eine Kurzanleitung, ein Benutzerhandbuch und eine FAQ, als PDF und HTML in jeder Sprache des Studios (Deutsch, Englisch, Spanisch, Französisch, Italienisch) ([neueste Version](https://github.com/strongt1me/PS5-Theme-Studio/releases/latest)).
+
 ### An die PS5 senden
 
 Deine PS5 braucht einen Jailbreak, der ELF-Payloads ausführt, und die laufende Payload von PS5 Theme Studio (oder die Original-Payload von ZhiThemes). Dann:
@@ -117,8 +119,9 @@ Die PS5-Payload aktualisiert sich aus diesem Repository (*Optionen > PS5 Theme S
 1. Einmalig: `python tools/make_update.py --new-key` erzeugt den Schlüssel. Der private Teil liegt in `~/.ps5-theme-studio/update-key.pem` (sichern, nie committen), der öffentliche in `build/update_public_key.txt`.
 2. `VERSION` und `BUILD` in `build/studio_release.py` (und `STUDIO_VERSION` in `app/server.py`) erhöhen, dann die ELF bauen. Der Bau bettet Home Hider ein: `python build/homehider_bundle.py fetch` lädt das festgelegte Release einmalig (`HomeHider.elf` und die Quelltext-ZIP, geprüft gegen ihre SHA-256) nach `~/.ps5-theme-studio/homehider/`.
 3. `python tools/make_update.py --notes "Was ist neu"` prüft die ELF und schreibt `update/latest.json` und `payload-manager/ps5-theme-studio.json` (den Eintrag für den PS5 Payload Manager von itsPLK).
-4. Committen, Tag `v<Version>` setzen, dann baut `python tools/make_release_zip.py` aus dem Tag die `release/PS5-Theme-Studio-<Version>.zip` mit Python für Windows (geprüft gegen die SHA-256 von python.org; `--download` lädt es einmalig).
-5. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ZIP, die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`) und die Quelltext-ZIP von Home Hider aus `~/.ps5-theme-studio/homehider/<Version>/` hochladen (die ELF gibt Home Hider weiter, also gehört sein Quelltext dazu, GPL-3.0 Abschnitt 6), dann `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
+4. Die Anleitungen in `docs/manual/<Sprache>/` durchlesen und anpassen, was neu ist, in jeder Sprache des Studios (alle Sprachen behalten denselben Aufbau; `node tools/docs_shots.mjs` nimmt neue Screenshots des Studios in jeder Sprache mit Test-Nachbauten der Konsole auf). Bekommt das Studio eine neue Sprache, braucht sie auch die Anleitungen: `build_docs.py` baut sonst nicht. In `docs/manual/manual.json` `reviewed_for` auf die neue Version setzen, dann schreibt `python tools/build_docs.py` die PDFs und eine HTML-ZIP nach `release/docs/<Version>/` (braucht Edge oder Chrome; `--check` prüft nur die Quellen).
+5. Committen, Tag `v<Version>` setzen, dann baut `python tools/make_release_zip.py` aus dem Tag die `release/PS5-Theme-Studio-<Version>.zip` mit Python für Windows (geprüft gegen die SHA-256 von python.org; `--download` lädt es einmalig). Sie baut nicht, solange die Anleitungen am Tag nicht für diese Version durchgesehen oder noch nicht gebaut sind.
+6. Ein GitHub-Release mit dem Tag `v<Version>` anlegen, die ZIP, die ELF unter dem angezeigten Namen (`PS5-Theme-Studio-<Version>.elf`), die Quelltext-ZIP von Home Hider aus `~/.ps5-theme-studio/homehider/<Version>/` (die ELF gibt Home Hider weiter, also gehört sein Quelltext dazu, GPL-3.0 Abschnitt 6) und die Anleitungen aus `release/docs/<Version>/` (drei PDFs je Sprache und die HTML-ZIP) hochladen, alle mit ihrer Prüfsumme in `SHA256SUMS.txt`. Dann `update/latest.json` sowie `payload-manager/` pushen. Die Payload-Quelle [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) übernimmt den neuen Eintrag innerhalb einer Stunde.
 
 Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update/latest.json` und das Release) öffentlich ist.
 

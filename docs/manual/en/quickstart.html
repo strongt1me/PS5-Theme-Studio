@@ -1,0 +1,170 @@
+<section>
+<h2>Before you start</h2>
+<p class="lead">PS5 Theme Studio has two parts: the <b>Studio</b> on your PC, where you design your theme with a live preview,
+and the <b>payload</b> on the PS5, which puts the theme on the Home screen. The payload also brings <b>Home Hider</b>, which
+hides, renames and sorts your tiles.</p>
+
+<div class="need">
+<div>
+<h4>On the PC</h4>
+<ul>
+<li>Windows 10 or 11 (64-bit). Python is already in the ZIP.</li>
+<li>Linux or macOS work too, with Python 3.8 or newer.</li>
+<li>From the release: <code>{{zip}}</code> and <code>{{elf}}</code></li>
+</ul>
+</div>
+<div>
+<h4>On the PS5</h4>
+<ul>
+<li>A jailbreak that loads ELF payloads (kstuff and an ELF loader, port 9021), firmware 1.00 to 14.22.</li>
+<li>PS5 and PC on the same network (Wi-Fi or cable).</li>
+<li>A USB stick is handy, but not needed.</li>
+</ul>
+</div>
+</div>
+
+<div class="box stop"><span class="t">Not together with other HENs</span>
+etaHEN, OnionHEN, AniketosHEN (and Yoncore, kylin-core, wmdw-jwm, CheatRunner) load into the Home screen as well. Two of
+them there crash it. Load only kstuff, an ELF loader and PS5 Theme Studio.</div>
+</section>
+
+<section>
+<h2>Your own theme in eight steps</h2>
+
+<div class="step"><div class="n">1</div><div class="body">
+<h3>Start the Studio</h3>
+<p>Unzip <code>{{zip}}</code> <b>completely</b> (right-click, <span class="ui">Extract All</span>) and double-click
+<code>Start-Studio.bat</code>. The Studio opens in its own window. The black window behind it is the Studio's small server:
+<b>leave it open</b> while you work. On the first start you pick your language and a look.</p>
+<figure class="shot center" data-shot="welcome" data-width="60"><figcaption>The first start: pick a language, then a look to start from.</figcaption></figure>
+</div></div>
+
+<div class="step"><div class="n">2</div><div class="body">
+<h3>Start the payload on the PS5</h3>
+<p>Start the jailbreak and send <code>{{elf}}</code> to the PS5's ELF loader (port 9021), or load it with your payload
+manager. After a few seconds the PS5 greets you with its address. <b>Home Hider starts along with it</b>; there is nothing
+else to load.</p>
+<div class="ps5"><div class="scr">
+<div class="tiles"><i></i><i class="f"></i><i></i><i></i><i></i></div>
+<div class="toast">{{logo}}<div><b>Welcome to PS5 Theme Studio! 🎨</b><span>Based on ZhiThemes by Zhi {{base}} (modified version).<br>Open {{ip}}:4444 to manage your themes.<br>Now loading Neon-Night</span></div></div>
+</div><div class="cap">The greeting on the PS5 (simplified). The messages appear in the PS5's system language.</div></div>
+<div class="box note"><span class="t">After every restart</span>A jailbreak does not survive a restart. Load the payload again after
+every restart of the PS5, or add it to your loader's autoload list.</div>
+</div></div>
+
+<div class="step"><div class="n">3</div><div class="body">
+<h3>Connect the PS5</h3>
+<div class="side">
+<figure class="shot" data-shot="settings-ps5" data-marks="address:r scan test save"><figcaption>Settings &gt; PS5</figcaption></figure>
+<div>
+<p>In the Studio, click the gear at the top right (<span class="ui">Settings</span>) and open the <span class="ui">PS5</span> tab.</p>
+<ol class="legend one">
+<li>Enter the PS5's IP address. You find it on the PS5 under <span class="menu">Settings &gt; Network &gt; Connection Status</span> or in the greeting.</li>
+<li>Or <span class="ui">Search network</span>: the Studio finds the PS5 itself.</li>
+<li><span class="ui">Test connection</span> checks that the payload answers.</li>
+<li><span class="ui">Save</span>. The top of the Studio then shows <span class="ui">PS5 · address</span> with a green dot.</li>
+</ol>
+</div>
+</div>
+</div></div>
+
+<div class="step"><div class="n">4</div><div class="body">
+<h3>Create a theme</h3>
+<div class="side">
+<figure class="shot" data-shot="new-theme" data-marks="name templates create"><figcaption>Library &gt; New theme</figcaption></figure>
+<div>
+<p>In the library, click <span class="ui">New theme</span>.</p>
+<ol class="legend one">
+<li>Give it a name (letters, digits, <code>-</code> <code>_</code> <code>.</code>).</li>
+<li>Pick a preset: Clean, Neon, Retro, Minimal, Library, Offline console – or <span class="ui">Blank (PS5 look)</span>.</li>
+<li><span class="ui">Create theme</span>. The editor opens.</li>
+</ol>
+</div>
+</div>
+</div></div>
+
+<div class="step"><div class="n">5</div><div class="body">
+<h3>Design</h3>
+<figure class="shot" data-shot="editor" data-marks="rail panel stage scenes health send"><figcaption>The editor: settings on the left, the live preview of the PS5 on the right.</figcaption></figure>
+<ol class="legend">
+<li>The sections: Style, Background, Tiles, Top bar, Text, Effects, Music &amp; sound, Screens, Declutter, Advanced.</li>
+<li>The section's settings. Each one can be reset on its own.</li>
+<li>The live preview. Click an element to open its settings.</li>
+<li>The screens of the preview: Home, Game page, Settings, Trophies.</li>
+<li>The theme check: <span class="ui">Ready to send</span> or what is still missing.</li>
+<li><span class="ui">Send to PS5</span> transfers the theme.</li>
+</ol>
+<p>Everything is saved automatically. <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, holding <kbd>V</kbd> shows the original for
+comparison, <kbd>Ctrl</kbd>+<kbd>K</kbd> finds every command and setting.</p>
+</div></div>
+
+<div class="step"><div class="n">6</div><div class="body">
+<h3>Send it to the PS5</h3>
+<div class="side">
+<figure class="shot" data-shot="send" data-marks="ps5 activate send"><figcaption>Send to PS5</figcaption></figure>
+<div>
+<ol class="legend one">
+<li>The Studio shows the PS5 it found, with version and firmware.</li>
+<li><span class="ui">Activate it on the PS5</span>: the theme is used right away; the Home screen reloads briefly.</li>
+<li><span class="ui">Send</span>. Big themes with videos can take up to a minute.</li>
+</ol>
+<div class="box tip"><span class="t">Without a network</span>With <span class="ui">Export .ztheme</span> you save the theme as a file. Copy it
+to a USB stick, into the folder <code>ZhiThemes/Themes/</code>, and install it on the PS5 from the Options menu.</div>
+</div>
+</div>
+</div></div>
+
+<div class="step"><div class="n">7</div><div class="body">
+<h3>Switch themes on the PS5</h3>
+<p>On the Home screen, press the <b>Options button</b> on any tile. At the very top is
+<span class="menu">🎨 PS5 Theme Studio</span>. Under <span class="menu">Themes &gt; Installed</span> you pick a theme;
+<span class="menu">PS5 default</span> switches back to the stock look.</p>
+<div class="ps5"><div class="scr">
+<div class="col"><div class="h">Options</div><div class="it sel">🎨 PS5 Theme Studio <span class="chev">›</span></div><div class="it dim">…</div><div class="it dim">…</div></div>
+<div class="col"><div class="h">PS5 Theme Studio</div><div class="it sel">🎨 Themes <span class="chev">›</span></div><div class="it">⚡ Quick settings <span class="chev">›</span></div><div class="it">⬇ Updates <span class="chev">›</span></div><div class="it">🛠 Tools <span class="chev">›</span></div><div class="it">ℹ About <span class="chev">›</span></div></div>
+<div class="col"><div class="h">Themes</div><div class="it sel">Installed (3) <span class="chev">›</span></div><div class="it">PS5 default (PS5 Theme Studio off)</div><div class="it">Install from USB: Retro</div><div class="it">Back up all themes to USB</div></div>
+</div><div class="cap">The Options menu on the PS5 (simplified).</div></div>
+</div></div>
+
+<div class="step"><div class="n">8</div><div class="body">
+<h3>Tidy up the Home screen with Home Hider</h3>
+<p>In the Studio, click <span class="ui">Home screen</span> at the top. This page talks to Home Hider on your PS5.</p>
+<figure class="shot" data-shot="home-tiles" data-marks="views hide rename order refresh"><figcaption>Home screen &gt; Tiles</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Tiles</span> or <span class="ui">Live wallpaper</span> (a video behind the Home screen).</li>
+<li>Hide a tile or show it again.</li>
+<li>Rename (an empty name = the original name).</li>
+<li><span class="ui">Change order</span>: drag tiles or use <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>.</li>
+<li><span class="ui">Refresh home screen</span> shows new names right away.</li>
+</ol>
+<p>Hidden or moved tiles change after you open and close a game or restart the PS5. On the PS5 you find Home Hider under
+<span class="menu">Options &gt; PS5 Theme Studio &gt; Tools</span>:</p>
+<div class="ps5"><div class="scr">
+<div class="col"><div class="h">PS5 Theme Studio</div><div class="it">🎨 Themes <span class="chev">›</span></div><div class="it">⚡ Quick settings <span class="chev">›</span></div><div class="it">⬇ Updates <span class="chev">›</span></div><div class="it sel">🛠 Tools <span class="chev">›</span></div><div class="it">ℹ About <span class="chev">›</span></div></div>
+<div class="col wide"><div class="h">Tools</div><div class="it">Editor: http://{{ip}}:4444</div><div class="it sel">Home Hider: http://{{ip}}:8090</div><div class="it">Start Home Hider with PS5 Theme Studio: <span class="val">On</span></div><div class="it">Reload the theme</div><div class="it">Clear the picture cache</div><div class="it">Copy logs to USB</div></div>
+</div><div class="cap"><b>Home Hider: …</b> opens Home Hider's menu in the PS5 browser. <b>Start … : On/Off</b> sets whether the payload starts Home Hider too.</div></div>
+</div></div>
+</section>
+
+<section>
+<h2>The essentials</h2>
+<div class="dodont">
+<div class="do"><h4>Good to do</h4>
+<ul>
+<li>Leave the Studio's black window open.</li>
+<li>Load the payload again after every restart of the PS5 (or use autoload).</li>
+<li>If you load Home Hider yourself, for example by autoload: turn its start off under <span class="menu">Tools</span>.</li>
+<li>If the PS5 says “restart” after an update: restart the PS5.</li>
+<li>Your themes live in the Studio's <code>data</code> folder. Take that folder along to a new version.</li>
+</ul></div>
+<div class="dont"><h4>Better not</h4>
+<ul>
+<li>Load etaHEN, OnionHEN or AniketosHEN together with PS5 Theme Studio.</li>
+<li>Put another app on port 8090: it belongs to Home Hider. Better put other apps on free ports, from 8190 for example.</li>
+<li>Load the payload several times in a row without a restart.</li>
+<li>Unzip only part of the ZIP, or start the Studio straight from the ZIP.</li>
+</ul></div>
+</div>
+<div class="box note"><span class="t">Read on</span>The <b>user manual</b> explains every feature. If something does not work, the
+<b>FAQ</b> helps. Both come with every release.</div>
+</section>

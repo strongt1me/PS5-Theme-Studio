@@ -1,0 +1,462 @@
+<section>
+<h2>Vue d’ensemble</h2>
+<p class="lead">Avec PS5 Theme Studio, vous concevez vous-même l’écran d’accueil de votre PS5 : arrière-plan, vignettes, couleurs, police, musique
+et plus encore, avec un aperçu en direct sur votre PC. Un clic envoie le thème terminé à la console. Avec Home Hider, vous pouvez aussi
+masquer, renommer et trier les vignettes, et placer une vidéo derrière l’écran d’accueil.</p>
+
+<div class="arch">
+<div class="side-box"><h4>💻 PC</h4>
+<div class="unit hl"><b>PS5 Theme Studio</b><small>lancé avec Start-Studio.bat · dans sa propre fenêtre</small></div>
+<div class="unit"><b>Vos thèmes</b><small>dans le dossier <code>data</code> du Studio</small></div>
+</div>
+<div class="wire"><div class="line"></div>Réseau domestique<br>Wi-Fi ou câble</div>
+<div class="side-box"><h4>🎮 PS5</h4>
+<div class="unit hl"><b>Payload PS5 Theme Studio</b><small>affiche le thème sur l’écran d’accueil · port 4444</small></div>
+<div class="unit"><b>Home Hider 2.1</b><small>masquer, renommer et trier les vignettes · port 8090</small></div>
+<div class="unit"><b>LiveShell</b><small>fond animé, fourni avec Home Hider</small></div>
+</div>
+</div>
+
+<h3>Ce qu’il vous faut</h3>
+<table>
+<tr><th>Où</th><th>Quoi</th></tr>
+<tr><td>PC</td><td>Windows 10 ou 11 (64 bits). Python est déjà inclus dans le ZIP. Linux et macOS fonctionnent avec Python 3.8 ou plus récent.</td></tr>
+<tr><td>PS5</td><td>Un jailbreak qui charge des payloads ELF (kstuff et un chargeur ELF sur le port 9021). Firmware 1.00 à 14.22 ; testé sur 12.00.</td></tr>
+<tr><td>Réseau</td><td>Le PC et la PS5 sur le même réseau domestique. La PS5 n’a pas besoin d’être allumée pour concevoir des thèmes, seulement pour les envoyer.</td></tr>
+<tr><td>Fichiers</td><td><code>{{zip}}</code> (le Studio) et <code>{{elf}}</code> (la payload), dans la release.</td></tr>
+</table>
+
+<div class="box stop"><span class="t">Pas avec d’autres HEN</span>
+etaHEN, OnionHEN, AniketosHEN (ainsi que Yoncore, kylin-core, wmdw-jwm, CheatRunner) se chargent eux aussi dans l’écran d’accueil, et deux
+d’entre eux en même temps le font planter. Si l’un d’eux est en cours d’exécution, PS5 Theme Studio ne démarre pas. Si l’un d’eux est chargé
+plus tard, PS5 Theme Studio se désactive d’abord. Redémarrez ensuite la PS5.</div>
+</section>
+
+<section>
+<h2>Installation et lancement</h2>
+
+<h3>Le Studio sur le PC</h3>
+<ol>
+<li>Décompressez <code>{{zip}}</code> <b>entièrement</b> dans le dossier de votre choix (clic droit, <span class="ui">Extraire tout</span>).
+Ne lancez pas le Studio directement depuis le ZIP.</li>
+<li>Double-cliquez sur <code>Start-Studio.bat</code>. Le Studio s’ouvre dans sa propre fenêtre.</li>
+<li>La fenêtre noire derrière est le petit serveur du Studio. Laissez-la ouverte pendant que vous travaillez ; si vous la fermez, le Studio
+s’arrête. Lancer <code>Start-Studio.bat</code> une deuxième fois ouvre le Studio déjà en cours d’exécution.</li>
+</ol>
+<p>Sous Linux ou macOS, vous lancez le Studio avec <code>python3 app/server.py --open</code>.</p>
+<figure class="shot center" data-shot="welcome" data-width="66"><figcaption>Au premier lancement, vous choisissez votre langue et un style. Vous pouvez modifier les deux plus tard.</figcaption></figure>
+
+<h3>La payload sur la PS5</h3>
+<p>Lancez le jailbreak de votre PS5. Il y a ensuite deux façons de faire :</p>
+<ul>
+<li><b>Depuis le PC :</b> envoyez <code>{{elf}}</code> avec un outil d’envoi de payloads au chargeur ELF de la PS5 (port 9021).</li>
+<li><b>Avec un payload manager :</b> chargez PS5 Theme Studio depuis la liste de votre payload manager dans le navigateur de la PS5.</li>
+</ul>
+<p>Après quelques secondes, la PS5 affiche <span class="ui">Bienvenue dans PS5 Theme Studio !</span> et son adresse. Home Hider
+démarre en même temps ; il n’y a rien d’autre à charger. Deux indications peuvent apparaître avant :</p>
+<table class="wide1">
+<tr><th>Message sur la PS5</th><th>Que faire</th></tr>
+<tr><td>Arrêtez un instant de naviguer sur l’écran d’accueil.</td><td>Lâchez brièvement la manette. Le chargement commence dès qu’elle n’est plus utilisée.</td></tr>
+<tr><td>… se chargera quand vous quitterez le payload manager.</td><td>Fermez le payload manager (navigateur). Le thème se charge alors.</td></tr>
+</table>
+
+<h3>Après un redémarrage de la PS5</h3>
+<p>Un jailbreak ne survit pas à un redémarrage. Ensuite, chargez d’abord le jailbreak, puis de nouveau la payload, ou ajoutez la
+payload à la liste d’autoload de votre chargeur. Ne la chargez pas plusieurs fois de suite sans redémarrer la PS5.</p>
+<div class="box tip"><span class="t">Où se trouvent vos thèmes</span>Sur le PC dans le dossier <code>data</code> du Studio, sur la PS5
+dans le dossier <code>/data/ZhiThemes</code>.</div>
+</section>
+
+<section>
+<h2>L’interface</h2>
+
+<h3>Bibliothèque</h3>
+<p>Après le lancement, vous voyez la bibliothèque avec vos thèmes et les préréglages.</p>
+<figure class="shot" data-shot="library" data-marks="newtheme import themes gallery covers home ps5 settings"><figcaption>La bibliothèque</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Nouveau thème</span> : partir d’un préréglage ou d’un thème vierge.</li>
+<li><span class="ui">Importer un .ztheme</span>. Vous pouvez aussi simplement glisser des fichiers dans la fenêtre.</li>
+<li>Vos thèmes. Un clic ouvre l’éditeur ; le menu de la carte propose Exporter, Renommer, Dupliquer et Supprimer.</li>
+<li><span class="ui">Galerie</span> : des thèmes de la communauté.</li>
+<li><span class="ui">Jaquettes</span> : images de vignette, arrière-plans et logos par jeu.</li>
+<li><span class="ui">Écran d’accueil</span> : vignettes et fond animé via Home Hider.</li>
+<li>La connexion à la PS5. Point vert : connectée.</li>
+<li>Les <span class="ui">Paramètres</span> du Studio.</li>
+</ol>
+
+<h3>Éditeur</h3>
+<figure class="shot" data-shot="editor" data-marks="rail panel stage scenes compare history health export send"><figcaption>L’éditeur</figcaption></figure>
+<ol class="legend">
+<li>Les sections, de <span class="ui">Style</span> à <span class="ui">Avancé</span>.</li>
+<li>Les réglages de la section choisie. Chacun peut être réinitialisé séparément.</li>
+<li>L’aperçu en direct. Cliquez sur un élément pour ouvrir ses réglages.</li>
+<li>Les écrans de l’aperçu : Accueil, Page du jeu, Paramètres, Trophées.</li>
+<li><span class="ui">Comparer avec l’original</span> : maintenez-le enfoncé (ou la touche <kbd>V</kbd>) pour voir la PS5 sans votre thème.</li>
+<li>État de l’enregistrement, annuler, rétablir et <span class="ui">Historique</span>.</li>
+<li>La vérification du thème : <span class="ui">Prêt à envoyer</span> ou le nombre de remarques.</li>
+<li><span class="ui">Exporter le .ztheme</span> : enregistrer le thème dans un fichier.</li>
+<li><span class="ui">Envoyer à la PS5</span>.</li>
+</ol>
+
+<h3>Recherche et commandes</h3>
+<div class="side narrow">
+<figure class="shot" data-shot="palette"><figcaption>Recherche et commandes (<kbd>Ctrl</kbd>+<kbd>K</kbd>)</figcaption></figure>
+<div>
+<p><kbd>Ctrl</kbd>+<kbd>K</kbd> ouvre un champ de recherche pour toutes les commandes et tous les réglages. Tapez par exemple « horloge » ou
+« particules » et accédez directement au bon réglage, ou ouvrez Jaquettes, Écran d’accueil et Galerie.</p>
+</div>
+</div>
+
+<h3>Raccourcis clavier</h3>
+<table class="keys">
+<tr><th>Touche</th><th>Action</th><th>Touche</th><th>Action</th></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Recherche et commandes</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Enregistrer maintenant</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Annuler</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Exporter en .ztheme</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Rétablir (aussi <kbd>Ctrl</kbd>+<kbd>Maj</kbd>+<kbd>Z</kbd>)</td><td><kbd>Ctrl</kbd>+<kbd>Entrée</kbd></td><td>Envoyer à la PS5</td></tr>
+<tr><td>Maintenir <kbd>V</kbd></td><td>Comparer avec l’original PS5</td><td></td><td></td></tr>
+</table>
+
+<h3>Paramètres</h3>
+<p>La roue dentée en haut à droite ouvre les paramètres du Studio :</p>
+<table>
+<tr><th>Onglet</th><th>Contenu</th></tr>
+<tr><td>Général</td><td>Langue (Deutsch, English, Español, Français, Italiano), apparence (sombre, clair, système), couleur de
+l’interface, réduire les animations et l’auteur enregistré dans vos thèmes.</td></tr>
+<tr><td>PS5</td><td>L’adresse et le port de la console, Enregistrer, Tester la connexion et Rechercher sur le réseau.</td></tr>
+<tr><td>Bibliothèque</td><td>Le dossier de données, Sauvegarder tous les thèmes, Restaurer une sauvegarde, l’éditeur classique et l’écran de bienvenue.</td></tr>
+<tr><td>À propos</td><td>Version, licence et les projets sur lesquels repose PS5 Theme Studio.</td></tr>
+</table>
+</section>
+
+<section>
+<h2>Concevoir des thèmes</h2>
+<p class="lead">L’éditeur range environ 100 réglages dans des sections simples. Chaque modification apparaît aussitôt dans l’aperçu,
+et tout est enregistré automatiquement.</p>
+
+<h3>Style et préréglages</h3>
+<p>Dans <span class="ui">Style</span>, vous choisissez un préréglage (Épuré, Néon, Rétro, Minimal, Bibliothèque, Console hors ligne) et la
+couleur d’accentuation. Un curseur d’arrondi rend d’un coup les vignettes, les cadres et les menus plus ronds ou plus carrés. Un préréglage
+remplace le style actuel ; <kbd>Ctrl</kbd>+<kbd>Z</kbd> le rétablit.</p>
+
+<h3>Arrière-plan</h3>
+<p>Une image (le Studio la recadre en 1920 × 1080) ou une vidéo MP4, avec assombrissement et particules. Vous pouvez prélever des couleurs
+directement dans le fond d’écran. Gardez les vidéos courtes : une vidéo H.264 en 1080p de quelques secondes suffit ; les grosses vidéos rendent
+le thème lourd et lent.</p>
+
+<h3>Vignettes et page du jeu</h3>
+<figure class="shot center" data-shot="editor-hub" data-width="80"><figcaption>Vignettes, ici avec l’aperçu de la page du jeu</figcaption></figure>
+<p>Forme, taille, nombre et cadre de sélection des vignettes. La rangée de jeux affiche jusqu’à 20 jeux, si bien que vous n’avez presque plus
+besoin d’ouvrir la Bibliothèque de jeux ; à partir de 13, la PS5 remplit la rangée avec tous les jeux installés. <span class="ui">Apps dans la
+rangée Multimédia</span> (jusqu’à 30) est une option <b>expérimentale</b> : si l’écran d’accueil s’affiche mal avec elle, remettez la valeur à 0.</p>
+
+<h3>Barre supérieure, texte et effets</h3>
+<ul>
+<li><b>Barre supérieure :</b> onglets, onglets d’accès rapide (Récemment joué, Favoris, Jamais joué), icônes et horloge.</li>
+<li><b>Texte :</b> police, titres des jeux et ombre du texte. Vos propres polices sont intégrées au thème.</li>
+<li><b>Effets :</b> lueur, animations et arrière-plan système.</li>
+</ul>
+
+<h3>Musique et son</h3>
+<div class="side">
+<figure class="shot" data-shot="editor-music"><figcaption>Musique et son</figcaption></figure>
+<div>
+<p>Votre propre musique pour l’écran d’accueil, à partir de fichiers MP3, M4A, AAC, WAV, OGG ou MP4. Le Studio la convertit en MP4 avec son AAC,
+que la PS5 lit. <span class="ui">Écouter</span> vous permet de l’entendre d’abord.</p>
+<p>Gardez la fenêtre du Studio au premier plan pendant la conversion. Il faut pour cela un Edge ou un Chrome récent.</p>
+</div>
+</div>
+
+<h3>Écrans et épuration</h3>
+<p><span class="ui">Écrans</span> colore les Paramètres, les Trophées, les menus et les couleurs système en harmonie. <span class="ui">Épuration</span>
+masque ce que vous n’utilisez pas. <span class="ui">Console hors ligne</span> masque en un clic tout ce qui nécessite le PSN (boutique,
+actualités, recommandations, amis) ; le bouton Jouer et les trophées restent.</p>
+
+<h3>Avancé et éditeur classique</h3>
+<p><span class="ui">Avancé</span> affiche tous les champs du moteur de thèmes (plus de 560), avec une recherche, et si vous le souhaitez
+uniquement ceux qui ont été modifiés. Vous ouvrez l’éditeur ZhiThemes d’origine dans <span class="menu">Paramètres &gt; Bibliothèque &gt; Ouvrir l’éditeur classique</span>.</p>
+
+<h3>Vérification du thème</h3>
+<p>Avant l’envoi, le Studio vérifie votre thème. Remarques possibles :</p>
+<ul>
+<li>Un fond d’écran, une superposition ou un arrière-plan des Paramètres est activé, mais son fichier manque.</li>
+<li>Une grosse vidéo, une grande image ou un thème volumineux dans l’ensemble.</li>
+<li>Le texte des onglets, le titre du jeu ou l’horloge sont difficiles à lire sur votre arrière-plan (contraste).</li>
+<li>Énormément de particules (40 à 60 suffisent en général), ou des vignettes plus grandes que la vignette sélectionnée.</li>
+<li>Des valeurs qui n’étaient ni de simples nombres, ni des interrupteurs, ni des textes, et qui ont été remplacées par les valeurs d’origine de la PS5.</li>
+</ul>
+<p>Certaines remarques peuvent être corrigées en un clic. Vous pouvez de toute façon envoyer le thème à tout moment.</p>
+
+<h3>Historique et réinitialisation</h3>
+<p>Chaque modification est ajoutée à l’<span class="ui">Historique</span> en bas de l’éditeur. De là, vous revenez à un état
+antérieur. Vous rétablissez un seul réglage à la valeur d’origine de la PS5 avec son icône de réinitialisation, une section entière avec
+<span class="ui">Réinitialiser la section</span>.</p>
+</section>
+
+<section>
+<h2>Transférer les thèmes sur la PS5</h2>
+
+<h3>Envoi par le réseau</h3>
+<div class="side">
+<figure class="shot" data-shot="send" data-marks="ps5 activate send"><figcaption>Envoyer à la PS5</figcaption></figure>
+<div>
+<ol class="legend one">
+<li>La PS5 trouvée. <span class="ui">Modifier</span> permet de choisir une autre adresse.</li>
+<li><span class="ui">Activer sur la PS5</span> : le thème est utilisé tout de suite ; l’écran d’accueil se recharge brièvement.
+Si l’option est désactivée, le thème est seulement installé.</li>
+<li><span class="ui">Envoyer</span>. Les gros thèmes avec des vidéos peuvent prendre jusqu’à une minute.</li>
+</ol>
+</div>
+</div>
+<p>Vous saisissez une seule fois l’adresse de la PS5 dans <span class="menu">Paramètres &gt; PS5</span> :</p>
+<div class="side">
+<figure class="shot" data-shot="settings-ps5" data-marks="address:r save test scan"><figcaption>Paramètres &gt; PS5</figcaption></figure>
+<ol class="legend one">
+<li>L’adresse IP de la PS5 (sur la PS5 dans <span class="menu">Paramètres &gt; Réseau &gt; État de la connexion</span>). Le port reste 4444.</li>
+<li><span class="ui">Enregistrer</span></li>
+<li><span class="ui">Tester la connexion</span> : si la payload répond, vous voyez sa version et le firmware.</li>
+<li><span class="ui">Rechercher sur le réseau</span> trouve la PS5 tout seul.</li>
+</ol>
+</div>
+
+<h3>Exporter et importer</h3>
+<p>Un thème est un seul fichier <code>.ztheme</code> contenant toutes ses images, vidéos et polices. Vous l’exportez avec
+<span class="ui">Exporter le .ztheme</span> dans l’éditeur ou depuis le menu d’une carte dans la bibliothèque. Pour importer, faites glisser des
+fichiers <code>.ztheme</code> ou <code>.zip</code> dans la fenêtre. Si le nom est déjà pris, le nouveau thème reçoit un numéro (<code>Name-2</code>).</p>
+
+<h3>Par clé USB</h3>
+<p>Sans réseau, copiez le <code>.ztheme</code> sur une clé USB, dans le dossier <code>ZhiThemes/Themes/</code>
+(<code>ZhiThemes/</code>, <code>Themes/</code> ou la racine de la clé fonctionnent aussi). Puis, sur la PS5 :
+<span class="menu">Options &gt; PS5 Theme Studio &gt; Thèmes &gt; Installer depuis l’USB</span>. Quand le fichier sur la clé change,
+<span class="ui">Mettre à jour depuis l’USB</span> y apparaît.</p>
+
+<h3>Galerie</h3>
+<p>La <span class="ui">Galerie</span> présente des thèmes de la communauté. <span class="ui">Charger</span> ajoute un thème à votre
+bibliothèque, <span class="ui">Charger et envoyer à la PS5</span> l’envoie aussitôt à la console. Chaque fichier est d’abord comparé à la liste de
+la galerie ; s’il ne correspond pas, il n’est pas chargé. Vous proposez vos propres thèmes avec <span class="ui">Proposer votre propre thème</span>.</p>
+
+<h3>Sauvegardes</h3>
+<ul>
+<li><b>Sur le PC :</b> <span class="menu">Paramètres &gt; Bibliothèque &gt; Sauvegarder tous les thèmes</span> enregistre tous les thèmes dans un seul fichier ZIP.
+<span class="ui">Restaurer une sauvegarde</span> les rétablit ; les thèmes que vous avez déjà sont conservés.</li>
+<li><b>Sur la PS5 :</b> <span class="menu">Options &gt; PS5 Theme Studio &gt; Thèmes &gt; Sauvegarder tous les thèmes sur l’USB</span>.</li>
+</ul>
+
+<div class="box note"><span class="t">Les thèmes sont sûrs</span>Un thème ne contient que des valeurs : nombres, interrupteurs, textes et fichiers
+comme des images. Il ne peut pas exécuter de code sur votre PS5. Les valeurs qui ne conviennent pas sont remplacées par la valeur d’origine de la PS5.</div>
+</section>
+
+<section>
+<h2>Jaquettes</h2>
+<p class="lead">Dans <span class="ui">Jaquettes</span>, vous choisissez pour chaque jeu l’image de vignette, l’arrière-plan et le logo que
+l’écran d’accueil affiche. La PS5 doit être connectée pour cela.</p>
+<figure class="shot center" data-shot="covers" data-marks="games switches formats add sgdb" data-width="72"><figcaption>La page Jaquettes</figcaption></figure>
+<ol class="legend">
+<li>Tous les titres installés sur la PS5, applications homebrew comprises.</li>
+<li><span class="ui">Vignettes personnalisées</span>, <span class="ui">Arrière-plans</span> et <span class="ui">Logos</span> activent la fonction sur l’écran d’accueil.</li>
+<li>Les formats : Carré, Vertical, Steam, Arrière-plan, Logo. Le Studio indique celui que votre disposition utilise actuellement.</li>
+<li><span class="ui">Ajouter une image</span> depuis votre PC, avec un outil de recadrage. Vous pouvez aussi glisser des images sur la page.</li>
+<li><span class="ui">SteamGridDB</span> : rechercher des illustrations et les utiliser.</li>
+</ol>
+
+<h3>Comment ça marche</h3>
+<ol>
+<li>Choisissez un jeu, puis un format.</li>
+<li>Sélectionnez une image existante ou ajoutez-en une nouvelle. Images jusqu’à 32 Mo ; le Studio les enregistre en PNG, les logos en
+PNG transparent. <span class="ui">Télécharger le modèle</span> vous donne une image vide exactement à la bonne taille.</li>
+<li><span class="ui">Appliquer à la PS5</span>. L’écran d’accueil se recharge.</li>
+</ol>
+<p>Les images sont stockées sur la console, pas dans le thème : installer un thème ne les modifie pas, et elles ne sont pas incluses
+dans un thème que vous partagez.</p>
+
+<h3>SteamGridDB</h3>
+<p>Pour la recherche, il vous faut votre propre clé d’API gratuite : connectez-vous sur steamgriddb.com, ouvrez <span class="menu">Preferences &gt; API</span>,
+créez une clé et collez-la dans le Studio. La clé reste uniquement sur votre PC et n’est envoyée qu’à SteamGridDB, jamais dans un thème
+ni dans une sauvegarde. Les images appartiennent à leurs auteurs.</p>
+</section>
+
+<section>
+<h2>Écran d’accueil avec Home Hider</h2>
+<p class="lead">La page <span class="ui">Écran d’accueil</span> fonctionne via <b>Home Hider</b> d’Euphoric-Dev sur votre PS5. La
+payload PS5 Theme Studio fournit Home Hider 2.1 et le lance dès que le thème est chargé.</p>
+
+<h3>Vignettes</h3>
+<figure class="shot" data-shot="home-tiles" data-marks="views filters hide rename order refresh"><figcaption>Écran d’accueil &gt; Vignettes</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Vignettes</span> ou <span class="ui">Fond animé</span>.</li>
+<li>Filtres : Toutes, Onglet Jeux, Onglet Multimédia, Masquées, Modifiées.</li>
+<li><span class="ui">Masquer</span> ou <span class="ui">Afficher</span>.</li>
+<li><span class="ui">Renommer</span>. Un nom vide rétablit le nom d’origine.</li>
+<li><span class="ui">Modifier l’ordre</span> : faites glisser les vignettes, utilisez les flèches ou <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>.</li>
+<li><span class="ui">Actualiser l’écran d’accueil</span> : affiche aussitôt les nouveaux noms.</li>
+</ol>
+<p>Chaque vignette peut aussi être déplacée vers l’onglet Jeux ou l’onglet Multimédia. <span class="ui">Ordre automatique</span> laisse de nouveau
+la PS5 trier selon la dernière utilisation, <span class="ui">Tout réafficher</span> fait réapparaître toutes les vignettes masquées. Les vignettes
+marquées <span class="ui">Fixe</span> sont placées par la PS5 elle-même ; vous pouvez quand même les masquer.</p>
+<div class="box note"><span class="t">Quand voir les modifications</span>Chaque modification est aussitôt enregistrée sur la PS5. Les nouveaux noms
+apparaissent avec <span class="ui">Actualiser l’écran d’accueil</span>. Les vignettes masquées ou déplacées sont mises à jour une fois que vous avez
+ouvert et fermé un jeu, ou redémarré la PS5.</div>
+
+<h3>Fond animé</h3>
+<div class="side">
+<figure class="shot" data-shot="home-live" data-marks="power use add"><figcaption>Écran d’accueil &gt; Fond animé</figcaption></figure>
+<div>
+<ol class="legend one">
+<li>Fond animé activé ou désactivé.</li>
+<li><span class="ui">Utiliser</span> fait d’une vidéo l’arrière-plan.</li>
+<li><span class="ui">Ajouter un MP4</span> : H.264 ou HEVC, jusqu’à 4K et 8 Go. Ou faites glisser des fichiers sur la page.</li>
+</ol>
+<p>Les vidéos placées dans un dossier <code>liveshell</code> sur une clé USB apparaissent aussi. Le fond animé provient de LiveShell (ZiZc3),
+intégré à Home Hider. Il est indépendant du fond d’écran vidéo d’un thème.</p>
+</div>
+</div>
+
+<h3>Home Hider sur la PS5</h3>
+<div class="ps5"><div class="scr">
+<div class="col"><div class="h">PS5 Theme Studio</div><div class="it">🎨 Thèmes <span class="chev">›</span></div><div class="it">⚡ Paramètres rapides <span class="chev">›</span></div><div class="it">⬇ Mises à jour <span class="chev">›</span></div><div class="it sel">🛠 Outils <span class="chev">›</span></div><div class="it">ℹ À propos <span class="chev">›</span></div></div>
+<div class="col wide"><div class="h">Outils</div><div class="it">Éditeur : http://{{ip}}:4444</div><div class="it sel">Home Hider : http://{{ip}}:8090</div><div class="it">Lancer Home Hider avec PS5 Theme Studio : <span class="val">Activé</span></div><div class="it">Recharger le thème</div><div class="it">Vider le cache des images</div><div class="it">Copier les journaux sur l’USB</div></div>
+</div><div class="cap">Options &gt; PS5 Theme Studio &gt; Outils (simplifié)</div></div>
+<ul>
+<li><span class="ui">Home Hider : http://…:8090</span> ouvre le menu de Home Hider dans le navigateur de la PS5. Si Home Hider n’est
+pas lancé, l’élément s’intitule <span class="ui">Home Hider : lancer maintenant</span>.</li>
+<li><span class="ui">Lancer Home Hider avec PS5 Theme Studio</span> détermine si la payload lance aussi Home Hider. Le désactiver
+n’arrête pas un Home Hider déjà lancé ; il continue de fonctionner jusqu’au prochain redémarrage.</li>
+<li>La première fois, Home Hider démarre discrètement en arrière-plan après un redémarrage (son mode autoload) au lieu d’ouvrir son
+menu. Les réglages que vous avez faits dans Home Hider restent inchangés.</li>
+</ul>
+<div class="box warn"><span class="t">Port 8090</span>Si une autre app utilise déjà le port 8090, Home Hider n’est pas lancé et la PS5
+le signale. Si vous chargez Home Hider vous-même (via l’autoload, par exemple), désactivez son lancement dans <span class="menu">Outils</span>,
+afin qu’il ne soit pas lancé deux fois.</div>
+</section>
+
+<section>
+<h2>Le menu sur la PS5</h2>
+<p class="lead">Sur l’écran d’accueil, sélectionnez n’importe quelle vignette et appuyez sur la <b>touche Options</b>. Le premier élément,
+<span class="menu">🎨 PS5 Theme Studio</span>, ouvre le menu de la payload. Il s’affiche dans la langue système de la PS5.</p>
+
+<h3>Thèmes</h3>
+<table class="wide1">
+<tr><th>Élément</th><th>Ce qu’il fait</th></tr>
+<tr><td>Installés (nombre)</td><td>Vos thèmes sur la PS5. Choisissez-en un pour l’utiliser ; le thème actif porte la mention <span class="ui">(utilisé)</span>.</td></tr>
+<tr><td>PS5 par défaut (PS5 Theme Studio désactivé)</td><td>Retour au style d’origine. Seul cet élément de menu reste, pour que vous puissiez de nouveau choisir un thème.</td></tr>
+<tr><td>Installer depuis l’USB / Mettre à jour depuis l’USB</td><td>Installer des thèmes depuis une clé USB, ou installer par-dessus un thème un fichier plus récent.</td></tr>
+<tr><td>Installer depuis le dossier Install</td><td>Les fichiers que vous avez copiés (par FTP, par exemple) dans <code>/data/ZhiThemes/Install/</code>.</td></tr>
+<tr><td>Sauvegarder tous les thèmes sur l’USB</td><td>Copie tous les thèmes sur la clé USB.</td></tr>
+</table>
+
+<h3>Paramètres rapides</h3>
+<table class="wide1">
+<tr><th>Élément</th><th>Ce qu’il fait</th></tr>
+<tr><td>Onglets supplémentaires</td><td>Active ou désactive Joués récemment, Favoris et Jamais joué à côté de Jeux et Multimédia.</td></tr>
+<tr><td>Masquer des vignettes</td><td>Masque ou affiche PlayStation Store, Toutes les applications et Galerie multimédia.</td></tr>
+</table>
+
+<h3>Mises à jour</h3>
+<table class="wide1">
+<tr><th>Élément</th><th>Ce qu’il fait</th></tr>
+<tr><td>Rechercher des mises à jour</td><td>Recherche une nouvelle version ; à côté figure le moment de la dernière recherche.</td></tr>
+<tr><td>Vérifier automatiquement</td><td>Vérifie de lui-même une fois par jour et vous signale une nouvelle version.</td></tr>
+<tr><td>Nouvelle version &gt; Télécharger et installer</td><td>Télécharge et installe la mise à jour (voir le chapitre Mises à jour).</td></tr>
+<tr><td>Signaler le problème</td><td>Apparaît après un plantage : copie les journaux sur la clé USB ou les place dans l’éditeur (onglet Logs).</td></tr>
+</table>
+
+<h3>Outils</h3>
+<table class="wide1">
+<tr><th>Élément</th><th>Ce qu’il fait</th></tr>
+<tr><td>Éditeur : http://…:4444</td><td>Ouvre l’éditeur intégré de la payload dans le navigateur de la PS5. La même adresse fonctionne sur un PC ou un téléphone.</td></tr>
+<tr><td>Home Hider : http://…:8090</td><td>Ouvre le menu de Home Hider (ou le lance s’il ne tourne pas).</td></tr>
+<tr><td>Lancer Home Hider avec PS5 Theme Studio</td><td>Activé ou Désactivé, voir le chapitre Écran d’accueil avec Home Hider.</td></tr>
+<tr><td>Recharger le thème</td><td>Recharge le thème actif, par exemple après une modification dans l’éditeur.</td></tr>
+<tr><td>Vider le cache des images</td><td>Supprime les images mises en cache. L’écran d’accueil recrée ce dont il a besoin.</td></tr>
+<tr><td>Copier les journaux sur l’USB</td><td>Pour les rapports de bug ; le message indique le dossier sur la clé.</td></tr>
+</table>
+
+<h3>À propos</h3>
+<p><span class="ui">PS5 Theme Studio {{version}}</span> ouvre la page GitHub du projet dans le navigateur de la PS5.
+<span class="ui">Soutenir : ko-fi.com/zhi</span> affiche le code QR de Zhi, l’auteur de ZhiThemes.</p>
+<div class="box tip"><span class="t">Si le navigateur ne s’ouvre pas</span>La PS5 affiche alors l’adresse. Ouvrez-la sur votre PC ou votre téléphone.</div>
+</section>
+
+<section>
+<h2>Mises à jour</h2>
+
+<h3>Mettre à jour la payload</h3>
+<ol>
+<li>Sur la PS5 : <span class="menu">Options &gt; PS5 Theme Studio &gt; Mises à jour &gt; Rechercher des mises à jour</span>. Si
+<span class="ui">Vérifier automatiquement</span> est activé, la PS5 vous signale d’elle-même une nouvelle version.</li>
+<li><span class="ui">Télécharger et installer</span>. La PS5 n’accepte que les mises à jour signées avec la clé de PS5 Theme Studio.</li>
+<li>La nouvelle version démarre tout de suite ou après un redémarrage de la PS5. La PS5 vous indique ce qu’il en est.</li>
+</ol>
+<p>Si vous chargez la payload via l’autoload, remplacez-y l’ELF par la nouvelle version ; le menu vous le rappelle. Dans le payload
+manager, la nouvelle version apparaît peu après la release.</p>
+<div class="box tip"><span class="t">Filet de sécurité intégré</span>Si une nouvelle version plante deux fois, la PS5 rétablit la version
+précédente. Dans <span class="menu">Mises à jour</span>, vous pouvez alors réessayer ou signaler le problème. S’il n’y a pas de version précédente,
+le thème reste désactivé (mode sans échec) ; envoyez alors votre ELF précédent.</div>
+
+<h3>Mettre à jour le Studio</h3>
+<ol>
+<li>Téléchargez le nouveau <code>{{zip}}</code> depuis la release et décompressez-le dans un <b>nouveau</b> dossier.</li>
+<li>Copiez le dossier <code>data</code> de l’ancien dossier du Studio dans le nouveau. Il contient tous vos thèmes.</li>
+<li>Lancez <code>Start-Studio.bat</code> dans le nouveau dossier. Une fois que tout fonctionne, vous pouvez supprimer l’ancien dossier.</li>
+</ol>
+<p>Ou bien : <span class="ui">Sauvegarder tous les thèmes</span> dans l’ancien Studio, <span class="ui">Restaurer une sauvegarde</span> dans le nouveau.
+Le Studio et la payload d’une même release vont le mieux ensemble.</p>
+</section>
+
+<section>
+<h2>Dépannage</h2>
+
+<h3>Messages fréquents</h3>
+<table class="wide1 long">
+<tr><th>Problème</th><th>Solution</th></tr>
+<tr><td>Le Studio affiche « Le serveur du Studio est injoignable. »</td><td>La fenêtre noire a été fermée. Relancez <code>Start-Studio.bat</code>. Le ZIP doit être entièrement décompressé.</td></tr>
+<tr><td>« Impossible de joindre la PS5. »</td><td>La payload est-elle lancée ? Rechargez-la après un redémarrage. Vérifiez l’adresse ou utilisez <span class="ui">Rechercher sur le réseau</span>. Le PC et la PS5 doivent être sur le même réseau.</td></tr>
+<tr><td>« Quelque chose a répondu, mais ce n’est pas PS5 Theme Studio. »</td><td>Autre chose tourne sur le port 4444 de la PS5. Envoyez la payload PS5 Theme Studio.</td></tr>
+<tr><td>« PS5 Theme Studio ne peut pas fonctionner avec … »</td><td>Un autre HEN est lancé. Redémarrez la PS5 et ne chargez que kstuff, un chargeur ELF et PS5 Theme Studio.</td></tr>
+<tr><td>« PS5 Theme Studio s’est désactivé : … a été chargé. »</td><td>Un autre HEN a été chargé ensuite. Redémarrez la PS5.</td></tr>
+<tr><td>« Home Hider n’a pas été lancé : une autre app utilise son port 8090. »</td><td>Déplacez l’autre app vers un port libre (à partir de 8190, par exemple). S’il s’agit de votre propre Home Hider, désactivez son lancement dans Outils.</td></tr>
+<tr><td>« Impossible de lancer Home Hider (aucun ELF loader sur le port 9021). »</td><td>Le chargeur ELF de votre jailbreak n’est pas lancé. Rechargez le jailbreak.</td></tr>
+<tr><td>La page Écran d’accueil indique « Home Hider n’est pas lancé ».</td><td>Chargez la payload actuelle ; vérifiez dans Outils que son lancement est activé, ou utilisez <span class="ui">Home Hider : lancer maintenant</span>.</td></tr>
+<tr><td>Le fond animé ne démarre pas.</td><td>Vérifiez que le chargeur ELF est lancé, puis désactivez et réactivez le fond animé.</td></tr>
+<tr><td>Les vignettes masquées sont toujours là.</td><td>Ouvrez et fermez un jeu, ou redémarrez la PS5.</td></tr>
+<tr><td>Les jaquettes ne s’affichent pas.</td><td>Sur la page Jaquettes, activez <span class="ui">Vignettes personnalisées</span>, <span class="ui">Arrière-plans</span> ou <span class="ui">Logos</span> et cliquez sur <span class="ui">Appliquer à la PS5</span>.</td></tr>
+<tr><td>La musique ne peut pas être convertie.</td><td>Utilisez un Edge ou un Chrome récent et gardez la fenêtre au premier plan pendant la conversion.</td></tr>
+</table>
+
+<h3>Mode sans échec</h3>
+<p>Si l’écran d’accueil plante deux fois de suite, PS5 Theme Studio désactive le thème (mode sans échec). Renvoyez alors l’ELF et
+choisissez un autre thème ou <span class="ui">PS5 par défaut</span>.</p>
+<p>Frein d’urgence : créez un fichier vide <code>ZhiThemes/no_theme</code> sur une clé USB. Tant que la clé est branchée,
+les thèmes restent désactivés. Retirez la clé et choisissez un thème qui fonctionne.</p>
+
+<h3>Les ports</h3>
+<table>
+<tr><th>Port</th><th>Usage</th></tr>
+<tr><td>4444 sur le PC</td><td>Le Studio. Seul votre PC peut y accéder. Si le port est occupé, le Studio en utilise un autre.</td></tr>
+<tr><td>4444 sur la PS5</td><td>La payload : elle reçoit les thèmes et affiche son éditeur intégré dans le navigateur.</td></tr>
+<tr><td>8090 sur la PS5</td><td>Home Hider. N’y mettez pas d’autre app ; utilisez des ports libres pour les autres apps, à partir de 8190 par exemple.</td></tr>
+<tr><td>9021 sur la PS5</td><td>Le chargeur ELF de votre jailbreak. La payload lance aussi Home Hider par son intermédiaire.</td></tr>
+</table>
+
+<h3>Journaux et rapports de bug</h3>
+<ul>
+<li><span class="menu">Outils &gt; Copier les journaux sur l’USB</span> copie les journaux de la PS5 sur la clé.</li>
+<li>Après un plantage, <span class="menu">Mises à jour</span> propose <span class="ui">Signaler le problème</span>.</li>
+<li>Signalez les bugs sur <code>github.com/strongt1me/PS5-Theme-Studio/issues</code> en indiquant le firmware, la version et les journaux.</li>
+</ul>
+</section>
+
+<section>
+<h2>Sécurité et confidentialité</h2>
+<ul>
+<li>Seul votre propre PC peut accéder au Studio (127.0.0.1). Comme adresse de la PS5, il n’accepte que des adresses de votre réseau domestique.</li>
+<li>Le Studio ne se connecte à Internet que lorsque vous ouvrez la <b>Galerie</b> (GitHub) ou utilisez <b>SteamGridDB</b> (avec votre propre clé).
+L’éditeur classique peut aussi rechercher des fonds d’écran sur motionbgs.com.</li>
+<li>La payload sur la PS5 interroge GitHub pour les mises à jour : quand vous lancez une recherche, ou une fois par jour avec <span class="ui">Vérifier automatiquement</span>.
+Elle n’accepte que les mises à jour signées.</li>
+<li>Les thèmes ne contiennent que des valeurs et des fichiers, pas de code. Les thèmes de la galerie sont vérifiés avant d’être chargés.</li>
+<li>La payload contient le <code>HomeHider.elf</code> 2.1 officiel, inchangé ; son code source est fourni avec chaque release.</li>
+<li>Les polices, images et vidéos des thèmes appartiennent à leurs auteurs. Ne partagez que ce que vous avez le droit de partager.</li>
+</ul>
+<div class="box warn"><span class="t">À vos propres risques</span>PS5 Theme Studio est un projet amateur sans lien avec Sony
+Interactive Entertainment. Le jailbreak et les homebrews s’utilisent à vos propres risques.</div>
+</section>

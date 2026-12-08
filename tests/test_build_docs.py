@@ -1,0 +1,158 @@
+"""tools/build_docs.py and the user guides in docs/manual: complete, in both languages, and part of every release."""
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import build_docs as bd  # noqa: E402
+import make_release_zip as mrz  # noqa: E402
+
+MARKS = {"de": {"shot": {"w": 100, "h": 50, "marks": {"big": [10, 10, 50, 50], "btn": [60, 80, 8, 4]}}}}
+
+
+class Sources(unittest.TestCase):
+    def test_the_guides_are_complete(self):
+        # every guide in every language, its screenshots and marks, the same structure in each language
+        self.assertEqual(bd.check(), [])
+
+    def test_reviewed_for_names_a_version(self):
+        self.assertRegex(bd.load_meta()["reviewed_for"], r"^\d+\.\d+\.\d+$")
+
+    def test_every_language_of_the_studio_has_the_guides(self):
+        # a new Studio language (studio/js/i18n.js) needs its guides before the next release
+        studio = bd.app_languages()
+        self.assertGreaterEqual(len(studio), 5)
+        self.assertEqual(sorted(bd.load_meta()["languages"]), sorted(studio))
+        for lang in studio:
+            self.assertEqual(set(bd.FRAME[lang]), set(bd.FRAME["en"]), lang)
+
+    def test_a_missing_language_is_reported(self):
+        meta = dict(bd.load_meta())
+        meta["languages"] = [x for x in meta["languages"] if x != "it"]
+        self.assertTrue(any("speaks 'it'" in p for p in bd.check(meta)))
+        self.assertFalse(any("speaks" in p for p in bd.check(meta, every_language=False)))
+
+    def test_no_real_console_address_in_the_texts(self):
+        for lang in bd.load_meta()["languages"]:
+            folder = os.path.join(bd.DOCS, lang)
+            for name in os.listdir(folder):
+                with open(os.path.join(folder, name), encoding="utf-8") as f:
+                    self.assertNotRegex(f.read(), r"192\.168\.1\.\d", name)
+
+
+class Figures(unittest.TestCase):
+    def render(self, marks_attr):
+        html = '<figure class="shot" data-shot="shot" data-marks="%s"><figcaption>Cap</figcaption></figure>' % marks_attr
+        with mock.patch.object(bd, "picture", return_value="data:image/webp;base64,"):
+            return bd.figures(html, "de", MARKS)
+
+    def test_marks_are_numbered_in_order(self):
+        out = self.render("big btn")
+        self.assertIn('class="mark" style="left:10.00%;top:10.00%">1<', out)
+        # a small target gets its number at its left edge, half way down
+        self.assertIn('class="mark edge" style="left:60.00%;top:82.00%">2<', out)
+        self.assertEqual(out.count('class="box-mark"'), 2)
+        self.assertIn('alt="Cap"', out)
+
+    def test_right_edge_mark(self):
+        out = self.render("btn:r")
+        self.assertIn('class="mark edge-r" style="left:68.00%;top:82.00%">1<', out)
+
+    def test_unknown_mark_or_position_is_refused(self):
+        with self.assertRaises(bd.Problem):
+            self.render("nothing")
+        with self.assertRaises(bd.Problem):
+            self.render("btn:x")
+
+
+class Text(unittest.TestCase):
+    def test_dates_in_every_language(self):
+        import datetime
+        d8, d1 = datetime.date(2026, 12, 8), datetime.date(2026, 3, 1)
+        self.assertEqual(bd.fmt_date(d8, "de"), "08.12.2026")
+        self.assertEqual(bd.fmt_date(d8, "en"), "8 December 2026")
+        self.assertEqual(bd.fmt_date(d8, "es"), "8 de diciembre de 2026")
+        self.assertEqual(bd.fmt_date(d1, "fr"), "1er mars 2026")
+        self.assertEqual(bd.fmt_date(d8, "it"), "8 dicembre 2026")
+
+    def test_heading_ids_without_accents(self):
+        self.assertEqual(bd.slug("Démarrage <b>rapide</b>"), "demarrage-rapide")
+        self.assertEqual(bd.slug("Größe & Año"), "groesse-ano")
+
+    def test_language_links_name_the_language_they_open(self):
+        meta = bd.load_meta()
+        doc = meta["docs"][0]
+        with mock.patch.object(bd, "picture", return_value="data:image/webp;base64,"):
+            page = bd.build_html(doc, "de", meta, bd.load_marks(), "9.9.9", __import__("datetime").date(2026, 1, 1), False)
+        bar = re.search(r'<div class="langbar screen-only">(.*?)</div>', page).group(1)
+        self.assertIn('href="PS5-Theme-Studio-9.9.9-%s.html" lang="en">English<' % doc["en"]["file"], bar)
+        self.assertNotIn(">Deutsch<", bar)
+        self.assertEqual(bar.count("<a "), len(meta["languages"]) - 1)
+
+    def test_unknown_placeholder_is_refused(self):
+        self.assertEqual(bd.fill("v{{version}}", {"version": "1.2.3"}), "v1.2.3")
+        with self.assertRaises(bd.Problem):
+            bd.fill("{{nope}}", {"version": "1"})
+
+    def test_manual_headings_are_numbered(self):
+        text, toc = bd.headings("<h2>Eins</h2><h3>A</h3><h3>B</h3><h2>Zwei</h2>", "manual")
+        self.assertEqual([t[0] for t in toc], ["Eins", "Zwei"])
+        self.assertEqual(len(toc[0][2]), 2)
+        self.assertIn('<span class="num">1.2</span>B', text)
+        plain, _ = bd.headings("<h2>Eins</h2>", "faq")
+        self.assertNotIn('class="num"', plain)
+
+
+class ReleaseGate(unittest.TestCase):
+    """make_release_zip.py builds no ZIP without guides reviewed for the version and built for it."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="ztc-guides-")
+        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        self.meta = {"reviewed_for": "9.9.9", "languages": ["de", "en"],
+                     "docs": [{"id": "faq", "de": {"file": "FAQ-DE"}, "en": {"file": "FAQ-EN"}}]}
+
+    def shown(self, meta):
+        done = subprocess.CompletedProcess([], 0, stdout=json.dumps(meta).encode("utf-8"))
+        return mock.patch.object(mrz.subprocess, "run", return_value=done)
+
+    def built(self, *names):
+        folder = os.path.join(self.tmp, "9.9.9")
+        os.makedirs(folder, exist_ok=True)
+        for n in names:
+            open(os.path.join(folder, n), "wb").close()
+
+    def test_not_reviewed_for_this_version(self):
+        with self.shown(dict(self.meta, reviewed_for="9.9.8")), self.assertRaises(SystemExit) as e:
+            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
+        self.assertIn("reviewed for 9.9.8", str(e.exception))
+
+    def test_not_built(self):
+        self.built("PS5-Theme-Studio-9.9.9-FAQ-DE.pdf")
+        with self.shown(self.meta), self.assertRaises(SystemExit) as e:
+            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
+        self.assertIn("FAQ-EN.pdf", str(e.exception))
+        self.assertIn("Docs-HTML.zip", str(e.exception))
+
+    def test_ready(self):
+        self.built("PS5-Theme-Studio-9.9.9-FAQ-DE.pdf", "PS5-Theme-Studio-9.9.9-FAQ-EN.pdf",
+                   "PS5-Theme-Studio-9.9.9-Docs-HTML.zip")
+        with self.shown(self.meta):
+            got = mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
+        self.assertEqual([os.path.basename(g) for g in got], ["PS5-Theme-Studio-9.9.9-FAQ-DE.pdf",
+                         "PS5-Theme-Studio-9.9.9-FAQ-EN.pdf", "PS5-Theme-Studio-9.9.9-Docs-HTML.zip"])
+
+    def test_missing_at_the_tag(self):
+        failed = subprocess.CalledProcessError(128, ["git"])
+        with mock.patch.object(mrz.subprocess, "run", side_effect=failed), self.assertRaises(SystemExit):
+            mrz.guides_ready("v9.9.9", self.tmp, "9.9.9")
+
+
+if __name__ == "__main__":
+    unittest.main()

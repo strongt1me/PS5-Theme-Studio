@@ -1,0 +1,245 @@
+<section>
+<h2>General</h2>
+
+<div class="qa"><h3>What is PS5 Theme Studio?</h3><div>
+<p>A program for your PC to design themes for your PS5's Home screen, plus the payload for the PS5 that shows the theme.
+It is a modified version of ZhiThemes by Zhi and not the original. Home Hider by Euphoric-Dev comes inside the payload.</p>
+</div></div>
+
+<div class="qa"><h3>Does it cost anything?</h3><div>
+<p>No. PS5 Theme Studio is free and open source (GPL-3.0).</p>
+</div></div>
+
+<div class="qa"><h3>Which firmware is supported?</h3><div>
+<p>The payload is made for every firmware from 1.00 to 14.22 on which a jailbreak runs ELF payloads. It is tested on 12.00;
+ZhiThemes was made on 9.60 and confirmed on 13.60. On 4.03 to 7.00, parts of the older Home screen do not follow the theme
+yet. Reports about other versions are welcome.</p>
+</div></div>
+
+<div class="qa"><h3>Can a theme harm my PS5?</h3><div>
+<p>A theme only holds values and files such as pictures, no code. The theme only works while the payload runs: if you start
+the PS5 without it, the Home screen looks as always. For emergencies there is the safe mode (see below). A jailbreak and
+homebrew still always run at your own risk.</p>
+</div></div>
+
+<div class="qa"><h3>Do I need internet?</h3><div>
+<p>No. Your home network is enough to design and send. You only need internet for the gallery, the SteamGridDB search and
+payload updates.</p>
+</div></div>
+
+<div class="qa"><h3>Which languages does PS5 Theme Studio speak?</h3><div>
+<p>The Studio on the PC: Deutsch, English, Español, Français and Italiano (switch it in the settings). The messages on the PS5
+follow the console's system language.</p>
+</div></div>
+</section>
+
+<section>
+<h2>The Studio on the PC</h2>
+
+<div class="qa"><h3>The Studio does not start or shows “The Studio server is not reachable.”</h3><div>
+<ul>
+<li>Unzip the ZIP <b>completely</b> and start <code>Start-Studio.bat</code> from the unzipped folder, not from the ZIP.</li>
+<li>Leave the black window open. If you close it, the Studio stops.</li>
+<li>If the black window shows an error message, follow it. If the <code>python</code> folder is missing, unzip the ZIP again.</li>
+</ul>
+</div></div>
+
+<div class="qa"><h3>Do I have to install Python?</h3><div>
+<p>Not on Windows: the ZIP brings its own Python. On Linux and macOS you need Python 3.8 or newer and start with
+<code>python3 app/server.py --open</code>.</p>
+</div></div>
+
+<div class="qa"><h3>Does the PS5 have to be on while I design?</h3><div>
+<p>No. You only need the PS5 to send, for covers and for the Home screen page.</p>
+</div></div>
+
+<div class="qa"><h3>Where are my themes, and how do I back them up?</h3><div>
+<p>In the Studio's <code>data</code> folder. <span class="menu">Settings &gt; Library &gt; Back up all themes</span> saves all themes in
+one ZIP file; <span class="ui">Restore backup</span> brings them back.</p>
+</div></div>
+
+<div class="qa"><h3>Can I open the Studio from my phone or another PC?</h3><div>
+<p>No. For security, only the PC it runs on can reach the Studio. The payload's built-in editor, on the other hand, works from
+every device on your home network at <code>http://PS5-address:4444</code>.</p>
+</div></div>
+
+<div class="qa"><h3>I clicked the wrong thing. How do I get back?</h3><div>
+<p><kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes, the <span class="ui">History</span> at the bottom of the editor jumps to an earlier state, and
+every setting can be reset to the PS5 default on its own. Hold <kbd>V</kbd> to see the original for comparison.</p>
+</div></div>
+
+<div class="qa"><h3>The music cannot be converted.</h3><div>
+<p>The conversion runs in the Studio window and needs a current Edge or Chrome. Keep the window in front while it works.
+MP3, M4A, AAC, WAV, OGG and MP4 are allowed.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Connection</h2>
+
+<div class="qa"><h3>The Studio does not find my PS5.</h3><div>
+<ul>
+<li>Is the payload running? You have to load it again after every restart of the PS5.</li>
+<li>Are PC and PS5 on the same network? A guest Wi-Fi or “client isolation” on the router keeps the devices apart.</li>
+<li>Enter the address by hand: you find it on the PS5 under <span class="menu">Settings &gt; Network &gt; Connection Status</span>
+and in the payload's greeting. The port is 4444.</li>
+<li>A VPN or a firewall on the PC can block the connection.</li>
+</ul>
+</div></div>
+
+<div class="qa"><h3>“Something answered, but it isn't PS5 Theme Studio.”</h3><div>
+<p>Another program runs on port 4444 of the PS5, or the address belongs to another device. Check the address and send the
+PS5 Theme Studio payload to the PS5.</p>
+</div></div>
+
+<div class="qa"><h3>Sending takes long or breaks off.</h3><div>
+<p>Big themes with videos take up to a minute. If the connection drops, send again. Keep wallpaper videos short (an H.264
+video in 1080p of a few seconds is enough); a cable is faster than Wi-Fi.</p>
+</div></div>
+
+<div class="qa"><h3>Does it work without a network?</h3><div>
+<p>Yes. Export the theme as <code>.ztheme</code>, copy it to a USB stick into the folder <code>ZhiThemes/Themes/</code> and install it
+on the PS5 with <span class="menu">Options &gt; PS5 Theme Studio &gt; Themes &gt; Install from USB</span>.</p>
+</div></div>
+</section>
+
+<section>
+<h2>On the PS5</h2>
+
+<div class="qa"><h3>How do I load the payload?</h3><div>
+<p>Start the jailbreak and send the ELF to the PS5's ELF loader (port 9021), or load PS5 Theme Studio from your payload
+manager's list. After a few seconds, “Welcome to PS5 Theme Studio!” appears.</p>
+</div></div>
+
+<div class="qa"><h3>Do I have to load the payload after every restart?</h3><div>
+<p>Yes, because the jailbreak does not survive a restart. Your loader's autoload list makes it easier. Do not load the payload
+several times in a row without restarting the PS5, though.</p>
+</div></div>
+
+<div class="qa"><h3>Where do I find the PS5 Theme Studio menu?</h3><div>
+<p>On the Home screen, press the Options button on any tile. The first item is
+<span class="menu">🎨 PS5 Theme Studio</span>.</p>
+</div></div>
+
+<div class="qa"><h3>The PS5 says: “PS5 Theme Studio can't run together with …”</h3><div>
+<p>Another HEN (etaHEN, OnionHEN, AniketosHEN and others) is already running. Together they would crash the Home screen.
+Restart the PS5 and load only kstuff, an ELF loader and PS5 Theme Studio.</p>
+</div></div>
+
+<div class="qa"><h3>What does “stop moving on the Home for a moment” mean?</h3><div>
+<p>The payload waits until the controller is left alone for a moment, then loads the theme. Just wait a second. If the message
+says it loads when you leave the payload manager, close the payload manager.</p>
+</div></div>
+
+<div class="qa"><h3>How do I turn the theme off?</h3><div>
+<p><span class="menu">Options &gt; PS5 Theme Studio &gt; Themes &gt; PS5 default</span>. Only the menu item stays, so you can pick a
+theme again later. A restart without the payload turns everything off too.</p>
+</div></div>
+
+<div class="qa"><h3>The Home screen crashes with my theme.</h3><div>
+<p>After two crashes in a row, PS5 Theme Studio turns the theme off by itself (safe mode). Then send the ELF again and pick
+another theme. Emergency brake: an empty file <code>ZhiThemes/no_theme</code> on a USB stick keeps the themes off while the stick
+is plugged in.</p>
+</div></div>
+
+<div class="qa"><h3>How do I send a bug report?</h3><div>
+<p><span class="menu">Tools &gt; Copy logs to USB</span> puts the logs on a USB stick. Then report the bug at
+<code>github.com/strongt1me/PS5-Theme-Studio/issues</code> with firmware, version and the logs.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Home Hider</h2>
+
+<div class="qa"><h3>Do I have to load Home Hider separately?</h3><div>
+<p>No. The PS5 Theme Studio payload brings Home Hider 2.1 along and starts it once the theme is loaded, unless it is running already.</p>
+</div></div>
+
+<div class="qa"><h3>I already load Home Hider myself, for example by autoload.</h3><div>
+<p>Then turn its start off: <span class="menu">Options &gt; PS5 Theme Studio &gt; Tools &gt; Start Home Hider with PS5 Theme Studio: Off</span>.
+That way it is not started twice.</p>
+</div></div>
+
+<div class="qa"><h3>“Home Hider was not started: another app uses its port 8090.”</h3><div>
+<p>Port 8090 belongs to Home Hider. Move the other app to a free port, from 8190 for example. If the other app is your own
+Home Hider, turn its start off under Tools.</p>
+</div></div>
+
+<div class="qa"><h3>The Home screen page says “Home Hider is not running”.</h3><div>
+<p>Load the current payload and check under <span class="menu">Tools</span> that its start is on. There,
+<span class="ui">Home Hider: start now</span> starts it right away. If the PS5 says no ELF loader answers, load the jailbreak again.</p>
+</div></div>
+
+<div class="qa"><h3>I hid a tile, but it is still there.</h3><div>
+<p>The change is already saved. Hidden and moved tiles change after you open and close a game or restart the PS5.
+<span class="ui">Refresh home screen</span> shows new names right away.</p>
+</div></div>
+
+<div class="qa"><h3>How do I undo Home Hider's changes?</h3><div>
+<p>On the Home screen page: <span class="ui">Show all hidden</span>, <span class="ui">Original name</span> when renaming, and
+<span class="ui">Automatic order</span> lets the PS5 sort by itself again.</p>
+</div></div>
+
+<div class="qa"><h3>Which videos work for the live wallpaper?</h3><div>
+<p>MP4 files with H.264 or HEVC, up to 4K and 8 GB. Add them in the Studio, or copy them into a folder <code>liveshell</code> on a
+USB stick. If the live wallpaper does not start, turn it off and on again.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Updates</h2>
+
+<div class="qa"><h3>How do I update the payload?</h3><div>
+<p><span class="menu">Options &gt; PS5 Theme Studio &gt; Updates &gt; Check for updates</span>, then
+<span class="ui">Download and install</span>. The PS5 only accepts updates signed with PS5 Theme Studio's key. Some updates
+start only after a restart of the PS5; the PS5 tells you.</p>
+</div></div>
+
+<div class="qa"><h3>I load the payload by autoload or with a payload manager.</h3><div>
+<p>With autoload, replace the ELF with the one from the new release; the PS5's menu reminds you. In the payload manager,
+the new version shows up shortly after the release.</p>
+</div></div>
+
+<div class="qa"><h3>How do I update the Studio without losing my themes?</h3><div>
+<p>Unzip the new ZIP into a new folder and copy the <code>data</code> folder from the old Studio folder into it. Or use
+<span class="ui">Back up all themes</span> in the old Studio and <span class="ui">Restore backup</span> in the new one.</p>
+</div></div>
+
+<div class="qa"><h3>After an update, the PS5 crashes.</h3><div>
+<p>If a new version crashes twice, the PS5 brings the previous version back. Under <span class="menu">Updates</span> you can try again
+or save the logs with <span class="ui">Report the problem</span>.</p>
+</div></div>
+</section>
+
+<section>
+<h2>Themes and covers</h2>
+
+<div class="qa"><h3>How do I share a theme?</h3><div>
+<p>Export it as <code>.ztheme</code>: the file holds all its pictures, videos and fonts. In the gallery you can suggest it with
+<span class="ui">Submit your own theme</span>. Only share pictures, fonts and music you are allowed to share.</p>
+</div></div>
+
+<div class="qa"><h3>Can I use themes from the original ZhiThemes?</h3><div>
+<p>Yes. <code>.ztheme</code> files from ZhiThemes, older ones too, can be imported and installed.</p>
+</div></div>
+
+<div class="qa"><h3>Why are my covers not in the exported theme?</h3><div>
+<p>Covers, custom tiles and backgrounds per game live on the console, not in the theme. That way everyone keeps their own
+games and pictures, and installing a theme does not change them.</p>
+</div></div>
+
+<div class="qa"><h3>My covers do not show.</h3><div>
+<p>On the Covers page, turn on <span class="ui">Custom tiles</span>, <span class="ui">Backgrounds</span> or <span class="ui">Logos</span>
+and press <span class="ui">Apply to PS5</span>. The Home screen then reloads.</p>
+</div></div>
+
+<div class="qa"><h3>Where do I get a SteamGridDB key?</h3><div>
+<p>Sign up for free on steamgriddb.com, open <span class="menu">Preferences &gt; API</span> and create a key. It is only stored on
+your PC and only sent to SteamGridDB.</p>
+</div></div>
+
+<div class="qa"><h3>What does “experimental” mean?</h3><div>
+<p>Options marked like this, such as <span class="ui">Apps in the Media row</span>, were only briefly tried on a real console.
+If the Home screen looks wrong with one, reset it.</p>
+</div></div>
+</section>

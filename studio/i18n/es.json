@@ -325,6 +325,7 @@
   "send.notConnected": "PS5 sin conexión",
   "send.noPs5": "Añade primero la dirección de tu PS5",
   "send.change": "Cambiar",
+  "send.files.one": "{n} archivo",
   "send.files": "{n} archivos",
   "send.activate": "Activar en la PS5",
   "send.activate.note": "La pantalla de inicio se recarga un momento.",

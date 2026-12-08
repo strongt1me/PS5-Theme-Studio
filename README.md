@@ -61,6 +61,8 @@ Nothing to install on Windows (64-bit): the release ZIP brings its own Python (p
 3. Create a theme, pick a preset, adjust, done. Your themes live in `data/`.
 4. Export a `.ztheme`, or press **Send to PS5**.
 
+**Guides:** every release comes with a quick start guide, a user manual and an FAQ, as PDF and HTML in every language of the Studio (English, German, Spanish, French, Italian) ([latest release](https://github.com/strongt1me/PS5-Theme-Studio/releases/latest)).
+
 ### Sending to your PS5
 
 Your PS5 needs a jailbreak that runs ELF payloads and the PS5 Theme Studio payload (or the original ZhiThemes payload) running. Then:
@@ -116,6 +118,7 @@ lang/        language packs of the classic editor
 tools/       extract_fields.py, build_editor.py, language tools, tests helpers
 build/       build_elf.ps1 / .sh: builds the PS5 payload (WSL + ps5-payload-sdk)
 tests/       python -I -m unittest discover -s tests
+docs/manual/ the user guides (quick start, manual, FAQ) in de/, en/, es/, fr/, it/, screenshots in img/
 ```
 
 - The server listens on `127.0.0.1` only and checks Host and Origin headers. The REST API is under `/api/v1`.
@@ -137,8 +140,9 @@ The PS5 payload updates itself from this repository (Options > PS5 Theme Studio 
 1. Once: `python tools/make_update.py --new-key` makes the key. The private half goes to `~/.ps5-theme-studio/update-key.pem` (back it up, never commit it), the public half to `build/update_public_key.txt`, which every build embeds.
 2. Raise `VERSION` and `BUILD` in `build/studio_release.py` (and `STUDIO_VERSION` in `app/server.py`), then build the ELF. The build embeds Home Hider: `python build/homehider_bundle.py fetch` downloads the pinned release once (`HomeHider.elf` and its source ZIP, checked against their SHA-256) into `~/.ps5-theme-studio/homehider/`.
 3. `python tools/make_update.py --notes "what is new"` checks the ELF and writes `update/latest.json` and `payload-manager/ps5-theme-studio.json` (the entry for itsPLK's PS5 Payload Manager).
-4. Commit, tag `v<version>`, then `python tools/make_release_zip.py` builds `release/PS5-Theme-Studio-<version>.zip` from the tag, with Python for Windows inside (checked against python.org's SHA-256; `--download` fetches it once).
-5. Make a GitHub release with the tag `v<version>`, upload the ZIP, the ELF under the name the tool prints (`PS5-Theme-Studio-<version>.elf`) and Home Hider's source ZIP from `~/.ps5-theme-studio/homehider/<version>/` (the ELF passes Home Hider on, so its source goes with it, GPL-3.0 section 6), then push `update/latest.json` and `payload-manager/`. The payload source [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) picks up the new entry within an hour.
+4. Read the user guides in `docs/manual/<language>/` through and change what is new, in every language the Studio speaks (all languages keep the same structure; `node tools/docs_shots.mjs` takes new screenshots of the Studio in every language, with stand-ins for the console). A new Studio language needs its guides too: `build_docs.py` refuses to build without them. Set `reviewed_for` in `docs/manual/manual.json` to the new version, then `python tools/build_docs.py` writes the PDFs and an HTML ZIP into `release/docs/<version>/` (it needs Edge or Chrome; `--check` only checks the sources).
+5. Commit, tag `v<version>`, then `python tools/make_release_zip.py` builds `release/PS5-Theme-Studio-<version>.zip` from the tag, with Python for Windows inside (checked against python.org's SHA-256; `--download` fetches it once). It refuses to build while the guides at the tag are not reviewed for this version or not built yet.
+6. Make a GitHub release with the tag `v<version>`, upload the ZIP, the ELF under the name the tool prints (`PS5-Theme-Studio-<version>.elf`), Home Hider's source ZIP from `~/.ps5-theme-studio/homehider/<version>/` (the ELF passes Home Hider on, so its source goes with it, GPL-3.0 section 6) and the guides from `release/docs/<version>/` (three PDFs per language and the HTML ZIP), each with its checksum in `SHA256SUMS.txt`. Then push `update/latest.json` and `payload-manager/`. The payload source [strongt1me/ps5-payload-source](https://github.com/strongt1me/ps5-payload-source) picks up the new entry within an hour.
 
 The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 

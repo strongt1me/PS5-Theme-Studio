@@ -8,6 +8,11 @@ uses it first and falls back to an installed Python 3.8+ without it (a git clone
   python tools/make_release_zip.py              ZIP of the tag v<VERSION> (build/studio_release.py)
   python tools/make_release_zip.py --ref HEAD   ZIP of another commit (for a test)
   python tools/make_release_zip.py --download   fetches the Python package first, if it is missing
+  python tools/make_release_zip.py --no-guides  skips the check of the user guides (a test build only)
+
+The user guides (quick start, user manual, FAQ, in every language of the Studio) belong to every release: the ZIP is only built when
+docs/manual/manual.json at the tag says they were reviewed for this version and tools/build_docs.py
+has built them into release/docs/<version>/, ready to upload next to the ZIP.
 
 The Python package is kept outside the repository (~/.ps5-theme-studio/python-embed/) and checked
 against the SHA-256 that python.org publishes for it; another file is refused.
@@ -15,6 +20,7 @@ against the SHA-256 that python.org publishes for it; another file is refused.
 import argparse
 import hashlib
 import io
+import json
 import os
 import subprocess
 import sys
@@ -127,12 +133,36 @@ def build(archive, package, prefix, out_path, ref=None):
                      zipfile.ZIP_DEFLATED, 9)
 
 
+def guides_ready(ref, out_base=os.path.join(ROOT, "release", "docs"), version=rel.VERSION):
+    """The built user guides of this version (PDFs and the HTML ZIP), or SystemExit with what to do."""
+    try:
+        shown = subprocess.run(["git", "-C", ROOT, "show", "%s:docs/manual/manual.json" % ref],
+                               capture_output=True, check=True).stdout
+        meta = json.loads(shown.decode("utf-8"))
+    except (OSError, subprocess.CalledProcessError, ValueError):
+        raise SystemExit("the user guides are missing at %s (docs/manual/manual.json)" % ref)
+    if meta.get("reviewed_for") != version:
+        raise SystemExit("the user guides were last reviewed for %s, not %s: read them through, change what is new, "
+                         "set \"reviewed_for\" in docs/manual/manual.json, commit, then run tools/build_docs.py"
+                         % (meta.get("reviewed_for"), version))
+    folder = os.path.join(out_base, version)
+    want = ["PS5-Theme-Studio-%s-%s.pdf" % (version, d[lang]["file"]) for d in meta["docs"] for lang in meta["languages"]]
+    want.append("PS5-Theme-Studio-%s-Docs-HTML.zip" % version)
+    missing = [w for w in want if not os.path.isfile(os.path.join(folder, w))]
+    if missing:
+        raise SystemExit("build the user guides first (python tools/build_docs.py); not in %s: %s"
+                         % (folder, ", ".join(missing)))
+    return [os.path.join(folder, w) for w in want]
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--ref", default="v" + rel.VERSION, help="tag or commit (default: %(default)s)")
     ap.add_argument("--out", default=os.path.join(ROOT, "release", "PS5-Theme-Studio-%s.zip" % rel.VERSION))
     ap.add_argument("--download", action="store_true", help="fetch the Python package if it is missing")
+    ap.add_argument("--no-guides", action="store_true", help="skip the check of the user guides (a test build only)")
     a = ap.parse_args()
+    guides = [] if a.no_guides else guides_ready(a.ref)
     package = python_package(a.download)
     prefix = "PS5-Theme-Studio-%s/" % rel.VERSION
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
@@ -141,6 +171,10 @@ def main():
         data = f.read()
     print("written: %s (%d bytes, sha256 %s)" % (os.path.relpath(a.out, ROOT), len(data), sha256(data)))
     print("with Python %s for Windows in %s%s/" % (PY_VERSION, prefix, PY_DIR))
+    if guides:
+        print("upload these user guides with the release too:")
+        for g in guides:
+            print("  " + os.path.relpath(g, ROOT))
 
 
 if __name__ == "__main__":
