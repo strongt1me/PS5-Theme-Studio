@@ -14,9 +14,9 @@
 .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 .btn svg { width: 17px; height: 17px; flex: none; }
 .btn.primary {
-  --_bg: linear-gradient(135deg, var(--accent-strong), color-mix(in srgb, var(--accent-2) 80%, var(--accent-strong)));
-  --_bg-h: linear-gradient(135deg, var(--accent), var(--accent-2));
-  --_fg: #fff; --_bd: transparent;
+  --_bg: linear-gradient(135deg, var(--btn-a), var(--btn-b));
+  --_bg-h: linear-gradient(var(--btn-tint), var(--btn-tint)), linear-gradient(135deg, var(--btn-a), var(--btn-b));
+  --_fg: var(--on-accent); --_bd: transparent;
   box-shadow: 0 6px 18px hsl(var(--accent-h) 100% 55% / .28), inset 0 1px 0 rgba(255, 255, 255, .22);
 }
 .btn.primary:hover { box-shadow: 0 8px 24px hsl(var(--accent-h) 100% 55% / .4), inset 0 1px 0 rgba(255, 255, 255, .28); }
@@ -73,8 +73,10 @@
 .seg > button:hover { color: var(--text); }
 .seg > button[aria-pressed="true"], .seg > button.on { background: var(--bg-4); color: var(--text); box-shadow: var(--sh-1); }
 .seg > button svg { width: 15px; height: 15px; }
-.seg.full { display: flex; width: 100%; }
-.seg.full > button { flex: 1 1 0; justify-content: center; padding: 0 6px; }
+/* a choice the width of the panel: in a narrow panel (or a language with long words) a name goes on a second
+   line in its button, and a button that is still too wide starts a second row, so none sticks out */
+.seg.full { display: flex; flex-wrap: wrap; width: 100%; }
+.seg.full > button { flex: 1 1 0; justify-content: center; padding: 4px 6px; height: auto; min-height: 28px; white-space: normal; line-height: 1.2; text-align: center; overflow-wrap: break-word; }
 
 /* ---------- slider ---------- */
 .slider { position: relative; flex: 1 1 auto; height: 22px; display: flex; align-items: center; min-width: 0; touch-action: none; }

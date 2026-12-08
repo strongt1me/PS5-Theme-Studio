@@ -27,6 +27,7 @@
   "library.title": "Vos thèmes",
   "library.subtitle": "Concevez votre écran d’accueil PS5 et envoyez-le à votre console en un clic.",
   "library.search": "Rechercher des thèmes",
+  "library.search.clear": "Effacer la recherche",
   "library.new": "Nouveau thème",
   "library.new.card": "Créer un thème",
   "library.drop": "ou déposez un fichier .ztheme ici",

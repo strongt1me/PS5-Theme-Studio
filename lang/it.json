@@ -1362,7 +1362,7 @@
   "The row slides in from the side of the new tab, and the tab panel moves to the new tab like a worm ·": "La riga entra scorrendo dal lato della nuova scheda, e il pannello della scheda si sposta sulla nuova scheda come un verme ·",
   "The screen does not get darker behind the tiles' Options menu": "Lo schermo non si scurisce dietro il menu Opzioni dei riquadri",
   "The system screens and menus": "Le schermate e i menu di sistema",
-  "The theme in use. To change its name: Theme ▾ → Rename": "Il tema in uso. Per cambiarne il nome: Tema ▾ → Rinomina",
+  "The theme in use. To change its name: Theme ▼ → Rename": "Il tema in uso. Per cambiarne il nome: Tema ▼ → Rinomina",
   "The themes on this PS5: switch, make, rename or delete one": "I temi su questa PS5: cambia, crea, rinomina o elimina un tema",
   "The tiles' Options menu opens at its own place (Screen tab: \"Options menu\")": "Il menu Opzioni dei riquadri si apre nella sua posizione (scheda Schermo: \"Menu Opzioni\")",
   "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after": "L'intero theme.js con i valori di questo tema. Vengono conservati solo i valori (theme.json sulla PS5); le modifiche fatte qui hanno effetto solo dopo",
@@ -1372,7 +1372,7 @@
   "Thickness": "Spessore",
   "Things still being tested": "Cose ancora in fase di test",
   "This PS5": "Questa PS5",
-  "This is a modified version of ZhiThemes by Zhi (multilingual editor). Open the original project.": "Questa è una versione modificata di ZhiThemes by Zhi (editor multilingue). Apri il progetto originale.",
+  "PS5 Theme Studio: a modified version of ZhiThemes by Zhi. Opens its page on GitHub.": "PS5 Theme Studio: una versione modificata di ZhiThemes by Zhi. Apre la sua pagina su GitHub.",
   "Tick inside a switch that is on; system colour; empty = stock": "Segno dentro un interruttore attivato; colore di sistema; vuoto = originale",
   "Tile name": "Nome del riquadro",
   "Tile name X": "Nome del riquadro X",
@@ -1657,7 +1657,8 @@
   "Each theme keeps its wallpapers, icons and fonts in Themes/&lt;name&gt;/ on the PS5 (a file two themes share is stored once). Your folders, custom tiles and game backgrounds are the same in every theme. <b>Install</b> adds a .ztheme as a new theme.": "Ogni tema conserva i propri wallpaper, icone e font in Themes/&lt;name&gt;/ sulla PS5 (un file condiviso da due temi viene salvato una sola volta). Le tue cartelle, i riquadri personalizzati e gli sfondi dei giochi sono uguali in ogni tema. <b>Installa</b> aggiunge un .ztheme come nuovo tema.",
   "Everything goes to one file, <b>zhithemes.log</b>: every session one after the other (about the last 16 MB), each starting with the firmware, the ZhiThemes version and the theme. A session that did not end cleanly is marked <b>CRASHED</b> at the next start (or, when the PS5 was switched off or restarted, with a warning that says so). Each line has its time (UTC) and a letter: E error, W warning, A what you did, I info, D debug, H health. Debug mode adds more lines (keys, the screen map, also of Settings and Trophies, which makes them slower): turn it on, use the PS5 where something goes wrong, then turn it off. The log is also on the PS5 in <b>/data/ZhiThemes/Logs/</b> (FTP or USB). Debug mode is never saved in a theme.": "Tutto finisce in un unico file, <b>zhithemes.log</b>: ogni sessione una dopo l'altra (circa gli ultimi 16 MB), ciascuna con firmware, versione di ZhiThemes e tema all'inizio. Una sessione non terminata correttamente è contrassegnata <b>CRASHED</b> al prossimo avvio (oppure, quando la PS5 è stata spenta o riavviata, con un avviso che lo segnala). Ogni riga ha la propria ora (UTC) e una lettera: E errore, W avviso, A ciò che hai fatto, I info, D debug, H stato. La modalità debug aggiunge altre righe (tasti, la mappa dello schermo, anche di Impostazioni e Trofei, che li rende più lenti): attivala, usa la PS5 dove qualcosa va storto, poi disattivala. Il log si trova anche sulla PS5 in <b>/data/ZhiThemes/Logs/</b> (FTP o USB). La modalità debug non viene mai salvata in un tema.",
   "Share your theme with <b>Download</b> (one <b>.ztheme</b> file with its wallpaper, icons and fonts); others add it with <b>Install</b> (it becomes a theme of its own; switch themes with the <b>Theme</b> button). Folders and custom tiles always stay with each person.": "Condividi il tuo tema con <b>Scarica</b> (un file <b>.ztheme</b> con il suo wallpaper, icone e font); gli altri lo aggiungono con <b>Installa</b> (diventa un tema a sé; cambia tema con il pulsante <b>Tema</b>). Cartelle e riquadri personalizzati restano sempre a ciascuno.",
-  "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.": "L'intero theme.js con i valori di questo tema. Vengono conservati solo i valori (theme.json sulla PS5); le modifiche fatte qui hanno effetto solo dopo <b>Applica</b>."
+  "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.": "L'intero theme.js con i valori di questo tema. Vengono conservati solo i valori (theme.json sulla PS5); le modifiche fatte qui hanno effetto solo dopo <b>Applica</b>.",
+  "Fewer options ▲": "Meno opzioni ▲"
  },
  "templates": {
   "A short description of {0}:": "Una breve descrizione di {0}:",
@@ -1686,6 +1687,7 @@
   "Icon {0}": "Icona {0}",
   "Info: Logs, code, about ({0} fields, {1} changed)": "Info: Log, codice, informazioni ({0} campi, {1} modificati)",
   "Misc: Font, trophies, Options menu, footer, boxes ({0} fields, {1} changed)": "Varie: Font, trofei, menu Opzioni, barra inferiore, box ({0} campi, {1} modificati)",
+  "More options ({0}) ▼": "Altre opzioni ({0}) ▼",
   "More: Other fields ({0} fields, {1} changed)": "Altro: Altri campi ({0} campi, {1} modificati)",
   "Pictures: Covers, backgrounds, logos, SteamGridDB ({0} fields, {1} changed)": "Immagini: Copertine, sfondi, loghi, SteamGridDB ({0} campi, {1} modificati)",
   "Screen: Drag everything on the image ({0} fields, {1} changed)": "Schermo: Trascina tutto sull'immagine ({0} campi, {1} modificati)",

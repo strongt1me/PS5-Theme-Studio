@@ -926,8 +926,18 @@
   /* "label: value" for menu items such as "Studio: On"; French puts a
      no-break space before the colon */
   function txPair(label, value) {
-    return label + (ZT_LANG.split('-')[0] === 'fr' ? ' : ' : ': ') + value;
+    return label + (ZT_LANG.split('-')[0] === 'fr' ? '\u00a0: ' : ': ') + value;
   }
+  T.txPair = txPair;
+  /* a size from the module ("12.3 MB") as the menu's language writes it:
+     a decimal comma where the language uses one, "Mo" in French */
+  var DECIMAL_COMMA = /^(pt|es|fr|de|it|nl|pl|ru|uk|cs|da|fi|no|sv|el|hu|ro|tr|id|vi)$/;
+  function txSize(s) {
+    var m = /^(\d+)(?:\.(\d+))? MB$/.exec(String(s)), base = ZT_LANG.split('-')[0];
+    if (!m) return s;
+    return m[1] + (m[2] ? (DECIMAL_COMMA.test(base) ? ',' : '.') + m[2] : '') + (base === 'fr' ? '\u00a0Mo' : ' MB');
+  }
+  T.txSize = txSize;
   /* the PS5's words, asked once the Home's I18nPS is there; new ones go to
      ZhiThemes for the next start (the Home only) */
   function sysTextLoad() {
@@ -7918,7 +7928,7 @@
     else if (u.available && !u.rolledBack) {
       items.push(infoItem('zt-upd-new', '❗ ' + tx('uNew', { v: u.latest }) + (u.crashedBefore ? ' ' + tx('uCrashedHere') : '')));
       if (u.notes) items.push(infoItem('zt-upd-notes', u.notes.length > 90 ? u.notes.slice(0, 87) + '...' : u.notes));
-      var mb = u.size > 0 ? ' (' + (u.size / 1048576).toFixed(1) + ' MB)' : '';
+      var mb = u.size > 0 ? ' (' + txSize((u.size / 1048576).toFixed(1) + ' MB') + ')' : '';
       items.push(menuItem('zt-upd-go', tx('uInstall') + mb, 'ztthemes:upd?install'));
       if (u.loadLimit === 0 || u.loads >= u.loadLimit)
         items.push(infoItem('zt-upd-rsn', u.loadLimit === 0 ? tx('uAfterRestartFw') : tx('uAfterRestartN', { num: u.loads })));
@@ -8007,7 +8017,7 @@
                       'ztthemes:tool?' + (hh.on ? 'hhoff' : 'hhon')));
     }
     if (!off) t.push(menuItem('zt-t-reload', tx('tReload'), 'ztthemes:tool?reload'));
-    var cache = menuItem('zt-t-cache', tx('tCache') + (tools.cache ? ' (' + tools.cache + ')' : ''), 'ztthemes:tool?cache');
+    var cache = menuItem('zt-t-cache', tx('tCache') + (tools.cache ? ' (' + txSize(tools.cache) + ')' : ''), 'ztthemes:tool?cache');
     if (!tools.cacheFiles) cache.disabled = true;
     t.push(cache);
     var logs = menuItem('zt-t-logs', busy === 'logs' ? tx('tCopyingLogs') :

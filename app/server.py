@@ -2218,6 +2218,19 @@ class BodyReader:
         return out
 
 
+class CountedInput:
+    """A request's input while it is handled: counts the body bytes the handlers read, so an error answer
+    can read away what is left first (Handler._read_away)."""
+
+    def __init__(self, raw):
+        self.raw, self.got = raw, 0
+
+    def read(self, n=-1):
+        out = self.raw.read(n)
+        self.got += len(out)
+        return out
+
+
 # ---------------------------------------------------------------------------
 # the web server
 # ---------------------------------------------------------------------------
@@ -4160,6 +4173,8 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         pass
 
     def _begin(self, code, ctype, length=None, extra=None):
+        if code >= 400:
+            self._read_away()
         self._started = True
         self.send_response(code)
         self.send_header('Content-Type', ctype)
@@ -4220,6 +4235,29 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
                 break
             want -= len(chunk)
 
+    def _read_away(self):
+        """Before an error answer: what is left of a small body nobody read is read away, so the client gets
+        the answer and not a reset connection (seen on Windows: closing over unread bytes sends a reset that
+        can drop the answer). With more left, or when that fails, the connection closes after the answer."""
+        got = getattr(self.rfile, 'got', None)
+        if got is None:
+            return
+        try:
+            want = int(self.headers.get('Content-Length') or 0)
+        except ValueError:
+            want = 0
+        left = want - got
+        if left <= 0:
+            return
+        if left <= MAX_REFUSED_BODY:
+            try:
+                self._drain(left)
+            except OSError:
+                pass
+            if self.rfile.got >= want:
+                return
+        self.close_connection = True
+
     def _recv_to(self, dest, want):
         """The body to dest while it arrives (never whole in memory): written to a temp file, then renamed."""
         fd, tmp = temp_beside(dest, '.part')
@@ -4253,6 +4291,14 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         return ok, got
 
     def _dispatch(self, method):
+        raw = self.rfile
+        self.rfile = CountedInput(raw)   # what the handlers read of the body (see _read_away)
+        try:
+            self._handle(method)
+        finally:
+            self.rfile = raw
+
+    def _handle(self, method):
         self._started = False
         u = urllib.parse.urlsplit(self.path)
         api = u.path == API_PREFIX or u.path.startswith(API_PREFIX + '/')
@@ -4268,13 +4314,7 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             # pack builds or downloads started from a foreign page
             denied = ('cross-site requests are not allowed', 'bad-origin')
         if denied:
-            # a small body is read away first, so the 403 arrives instead of a reset connection (seen on Windows)
-            try:
-                want = int(self.headers.get('Content-Length') or 0)
-            except ValueError:
-                want = 0
-            if 0 < want <= MAX_REFUSED_BODY:
-                self._drain(want)
+            # the 403 reads a small body away first (_read_away), so it arrives instead of a reset connection
             self.close_connection = True
             return self._api_error(403, denied[1], denied[0]) if api else self._send(403, denied[0])
         q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))

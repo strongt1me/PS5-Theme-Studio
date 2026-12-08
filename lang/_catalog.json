@@ -1377,7 +1377,7 @@
   "The row slides in from the side of the new tab, and the tab panel moves to the new tab like a worm ·",
   "The screen does not get darker behind the tiles' Options menu",
   "The system screens and menus",
-  "The theme in use. To change its name: Theme ▾ → Rename",
+  "The theme in use. To change its name: Theme ▼ → Rename",
   "The themes on this PS5: switch, make, rename or delete one",
   "The tiles' Options menu opens at its own place (Screen tab: \"Options menu\")",
   "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after",
@@ -1387,7 +1387,7 @@
   "Thickness",
   "Things still being tested",
   "This PS5",
-  "This is a modified version of ZhiThemes by Zhi (multilingual editor). Open the original project.",
+  "PS5 Theme Studio: a modified version of ZhiThemes by Zhi. Opens its page on GitHub.",
   "This version crashed on this PS5 before.",
   "Tick inside a switch that is on; system colour; empty = stock",
   "Tile name",
@@ -2373,7 +2373,7 @@
    "<html><span class=\"ti\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.7\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect x=\"4\" y=\"3\" width=\"16\" height=\"18\" rx=\"2\"></rect><path d=\"M8 8h8M8 12h8M8 16h5\"></path></svg></span><span class=\"tt\"><b>Game page</b><small>Title, buttons, sections, library</small></span><span class=\"count\" title=\"fields changed from the PS5 stock values\">1</span>",
    "<html><span id=\"statusTxt\">loading…</span><i id=\"stBar\"></i>",
    "<html>SteamGridDB API key (kept on the PS5, never in a theme): <b id=\"ctkeystate\">…</b>",
-   "<html>Theme: <b id=\"themeNow\">…</b> ▾"
+   "<html>Theme: <b id=\"themeNow\">…</b> ▼"
   ],
   "demo-data": [
    "DAVE THE DIVER",

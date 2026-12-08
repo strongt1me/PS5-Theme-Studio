@@ -13,6 +13,8 @@ Ein Wort für jede Sache in jeder Sprache, und die Anleitungen in allen fünf Sp
 - **Französisch:** PS5-Menü und Benachrichtigungen folgen jetzt der französischen Typografie (geschütztes Leerzeichen vor „:“, „!“ und „?“, „…“ und typografische Apostrophe).
 - **Behoben:** Beim Senden einer einzelnen Datei stand im Englischen, Spanischen und Französischen die Mehrzahl („1 files“); jetzt steht dort „1 file“, „1 archivo“ bzw. „1 fichier“.
 - **Anleitungen in jeder Sprache des Studios:** Kurzanleitung, Benutzerhandbuch und FAQ als PDF (und HTML) auf Deutsch, Englisch, Spanisch, Französisch und Italienisch, mit Screenshots des Studios. Sie liegen jedem Release bei; bei 1.0.5 wurden sie nachgereicht.
+- **Editor auf der PS5:** Der Name des Themes in der oberen Leiste wird vollständig angezeigt (im PS5-Browser war er auf „STUDIO-“ abgeschnitten): Fehlt Platz, wird zuerst die Statuszeile schmaler und dann die Schrift des Namens kleiner. Die Knöpfe unter der Theme-Liste brechen in der kleinsten Zoomstufe um, und die Statuszeile zeigt ihre ganze Meldung als Tooltip.
+- **Studio:** Knöpfe und Texte bleiben mit jeder Akzentfarbe gut lesbar, hell wie dunkel; das Logo im Info-Fenster hat wieder seine richtige Größe; eine Suche in der Bibliothek ohne Treffer sagt das und bietet an, die Suche zu leeren; Auswahlfelder und Knöpfe brechen um, statt abgeschnitten zu werden (Spanisch, Italienisch); im schmalen Fenster verdeckt das geschlossene Seitenfeld nicht mehr die linke Leiste.
 
 Konsolen mit 1.0.0 bis 1.0.5 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
 

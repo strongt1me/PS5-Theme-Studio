@@ -1,9 +1,9 @@
 {
  "version": "1.0.6",
  "build": 1006,
- "size": 13699744,
- "sha256": "b286572d8bbef32f010bd0e45b87a00efcecfb82c1e44cc017be6c6287f9ac66",
+ "size": 13798048,
+ "sha256": "e7ce298cc61d8fd933f0c132aa4d51e367ac77f6abb84472f0778b6dcb86509c",
  "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.6/PS5-Theme-Studio-1.0.6.elf",
- "notes": "One word for each thing in every language: the PS5 menu, the notifications, the editor and the Studio now use the same names (French with French typography). Sending one file says \"1 file\". New guides (quick start, manual, FAQ) in English, German, Spanish, French and Italian come with every release.",
- "sig": "30BZHZFOgsHl85Uu2sMzGrTQNVcw+HuYnZtjv8Zw/HYqhwCEtVPuij2IyCCdWbYiSaLm+D0vvcx22AF2K7I/CQ=="
+ "notes": "One word for each thing in every language: the PS5 menu, the notifications, the editor and the Studio now use the same names (French with French typography). Sending one file says \"1 file\". The editor shows the theme's whole name in the PS5 browser, and the Studio fixes several display issues. New guides in five languages come with every release.",
+ "sig": "ZlaLUcfxjrbmx9BSrPhz/o3Szkalctqg3oKYZib6zGGutAck3KHhLm3hTH2v3F6BgBWq9q5E1n/Tc5qWqCiDCQ=="
 }

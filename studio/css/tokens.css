@@ -24,11 +24,17 @@
 
   /* brand + status */
   --accent-h: 218;
-  --accent: hsl(var(--accent-h) 100% 66%);
+  --accent: hsl(var(--accent-h) 100% var(--accent-l, 66%));
   --accent-2: hsl(calc(var(--accent-h) + 52) 92% 68%);
   --accent-strong: hsl(var(--accent-h) 100% 58%);
   --accent-soft: hsl(var(--accent-h) 100% 66% / .14);
   --accent-line: hsl(var(--accent-h) 100% 66% / .5);
+  /* a primary button's gradient and the text on it (and on badges in the accent colour): js/accent.js sets
+     them for the chosen hue and look so that the text stays readable */
+  --btn-a: var(--accent-strong);
+  --btn-b: color-mix(in srgb, var(--accent-2) 80%, var(--accent-strong));
+  --on-accent: #fff;
+  --btn-tint: rgb(0 0 0 / .1); /* over a primary button under the pointer: darker under white text, lighter under dark */
   --ok: #3ddc97;
   --warn: #ffc857;
   --err: #ff6b7a;
@@ -99,9 +105,14 @@
   --line-3: rgba(16, 24, 48, .24);
   --text: #0f1626;
   --text-2: #4a5570;
-  --text-3: #7b869f;
+  --text-3: #535e78; /* 4.5:1 on every light background, the accent's glow included */
   --text-inv: #ffffff;
-  --accent: hsl(var(--accent-h) 90% 50%);
+  /* status colours dark enough for text on a light background (and on their own light tint) */
+  --ok: #07683a;
+  --warn: #7a5200;
+  --err: #b31c2e;
+  --info: #155db3;
+  --accent: hsl(var(--accent-h) 90% var(--accent-l, 50%));
   --accent-2: hsl(calc(var(--accent-h) + 52) 80% 52%);
   --accent-strong: hsl(var(--accent-h) 90% 44%);
   --accent-soft: hsl(var(--accent-h) 90% 50% / .12);

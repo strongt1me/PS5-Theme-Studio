@@ -72,6 +72,14 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    The Tools menu gets "Home Hider: <address>" (opens its menu in the PS5 browser)
                    and an on/off item; turning it on asks the payload (ZhiThemes/homehider_start)
                    to start it within 3 s.
+12. theme_web.cpp  POST /browser/close: the O button held in the PS5 browser (editor) closes the
+                   browser. The page cannot do that itself (window.close() and history.back() do
+                   nothing there), so the module brings the Home to the front as the PS button does
+                   (pshomeui:navigateToHome, GoToURI: sceShellUIUtilLaunchByUri in a thread of its
+                   own), and the shell closes the browser on the way, as in PS5 Cooling & System
+                   Center. Only the console's own browser may ask (the peer is this console's
+                   address or 127.0.0.1), and only the editor's page: a request whose Origin
+                   is another site is refused. The page's few words on the press go to the log.
 """
 import os
 import sys
@@ -911,6 +919,64 @@ def main():
           b'    return "";\n'
           b'  }\n',
           done=b'  if (tool == "openhh") {')
+
+    # 12. the O button held in the PS5 browser closes the browser (the editor asks, the module does it)
+    web = os.path.join(src, "shellui", "src", "theme_web.cpp")
+    patch(web,
+          b'  if (method == "POST" && path == "/log/clear") {\n',
+          b'  /* PS5 Theme Studio: the O button held in the console\'s browser (editor).\n'
+          b'     The page cannot close the browser itself, so the Home comes to the\n'
+          b'     front as with the PS button and the shell closes the browser on the\n'
+          b'     way (as PS5 Cooling & System Center does). Only the console\'s own\n'
+          b'     browser may ask (the peer is this console\'s address or 127.0.0.1),\n'
+          b'     and only this server\'s page: another site open in that browser\n'
+          b'     sends its own Origin and is refused. */\n'
+          b'  if (method == "POST" && path == "/browser/close") {\n'
+          b'    struct sockaddr_in peer = {}, self = {};\n'
+          b'    socklen_t pl = sizeof(peer), sl = sizeof(self);\n'
+          b'    const bool here = getpeername(fd, (struct sockaddr *)&peer, &pl) == 0 &&\n'
+          b'                      getsockname(fd, (struct sockaddr *)&self, &sl) == 0 &&\n'
+          b'                      peer.sin_family == AF_INET &&\n'
+          b'                      (peer.sin_addr.s_addr == self.sin_addr.s_addr ||\n'
+          b'                       peer.sin_addr.s_addr == htonl(INADDR_LOOPBACK));\n'
+          b'    if (!here)\n'
+          b'      return reply(fd, 403, "Forbidden", "text/plain", "only the console\'s own browser");\n'
+          b'    auto header = [&head](const std::string &name) {\n'
+          b'      for (size_t at = 0; (at = head.find("\\r\\n", at)) != std::string::npos;) {\n'
+          b'        at += 2;\n'
+          b'        if (head.size() - at <= name.size() || head[at + name.size()] != \':\' ||\n'
+          b'            strncasecmp(head.c_str() + at, name.c_str(), name.size()) != 0)\n'
+          b'          continue;\n'
+          b'        size_t v = at + name.size() + 1, e = head.find("\\r\\n", v);\n'
+          b'        if (e == std::string::npos)\n'
+          b'          e = head.size();\n'
+          b'        while (v < e && (head[v] == \' \' || head[v] == \'\\t\'))\n'
+          b'          v++;\n'
+          b'        while (e > v && (head[e - 1] == \' \' || head[e - 1] == \'\\t\'))\n'
+          b'          e--;\n'
+          b'        return head.substr(v, e - v);\n'
+          b'      }\n'
+          b'      return std::string();\n'
+          b'    };\n'
+          b'    const std::string origin = header("Origin"), host = header("Host");\n'
+          b'    if (!origin.empty() && (host.empty() || strcasecmp(origin.c_str(), ("http://" + host).c_str()) != 0)) {\n'
+          b'      zt_logl(\'W\', "web: browser close refused: origin %.80s, host %.80s", origin.c_str(), host.c_str());\n'
+          b'      return reply(fd, 403, "Forbidden", "text/plain", "only the editor\'s page");\n'
+          b'    }\n'
+          b'    if (!sceShellUIUtilInitialize || !sceShellUIUtilLaunchByUri) {\n'
+          b'      zt_logl(\'W\', "web: browser close asked, but the shell call is missing");\n'
+          b'      return reply(fd, 503, "Service Unavailable", "text/plain", "cannot close the browser");\n'
+          b'    }\n'
+          b'    std::string why = body.substr(0, 120);\n'
+          b'    for (char &ch : why)\n'
+          b'      if ((unsigned char)ch < 32 || (unsigned char)ch > 126)\n'
+          b'        ch = \'?\';\n'
+          b'    zt_logl(\'A\', "web: browser closed with the O button held (%s)", why.c_str());\n'
+          b'    GoToURI("pshomeui:navigateToHome?bootCondition=psButton");\n'
+          b'    return reply(fd, 200, "OK", "application/json", "{\\"ok\\":true}");\n'
+          b'  }\n'
+          b'  if (method == "POST" && path == "/log/clear") {\n',
+          done=b'path == "/browser/close"')
 
 
 if __name__ == "__main__":

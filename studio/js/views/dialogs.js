@@ -17,7 +17,7 @@ const dotFor = s => ({ online: 'ok', checking: 'busy', offline: 'err' }[s] || ''
 export function aboutContent() {
   const b = app.brand;
   return h('div', { class: 'col', style: { gap: '18px' } },
-    h('div', { class: 'row', style: { gap: '16px' } }, logoMark('mark'),
+    h('div', { class: 'row about-head', style: { gap: '16px' } }, logoMark('mark'),
       h('div', null, h('h3', { style: { fontSize: 'var(--fs-xl)' } }, b.product), h('div', { class: 'muted' }, t('about.by', { author: b.author }), ` · v${b.version}`))),
     h('p', { class: 'muted' }, t('about.text')),
     h('div', null, h('div', { class: 'section-title', style: { margin: '0 0 10px' } }, h('h2', { style: { fontSize: 'var(--fs-lg)' } }, t('about.credits'))),

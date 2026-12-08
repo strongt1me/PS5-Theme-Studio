@@ -1362,7 +1362,7 @@
   "The row slides in from the side of the new tab, and the tab panel moves to the new tab like a worm ·": "La rangée glisse depuis le côté du nouvel onglet, et le panneau d’onglet se déplace vers le nouvel onglet comme une chenille ·",
   "The screen does not get darker behind the tiles' Options menu": "L’écran ne s’assombrit pas derrière le menu Options des vignettes",
   "The system screens and menus": "Les écrans et menus système",
-  "The theme in use. To change its name: Theme ▾ → Rename": "Le thème en cours d’utilisation. Pour changer son nom : Thème ▾ → Renommer",
+  "The theme in use. To change its name: Theme ▼ → Rename": "Le thème en cours d’utilisation. Pour changer son nom : Thème ▼ → Renommer",
   "The themes on this PS5: switch, make, rename or delete one": "Les thèmes de cette PS5 : en changer, en créer, en renommer ou en supprimer un",
   "The tiles' Options menu opens at its own place (Screen tab: \"Options menu\")": "Le menu Options des vignettes s’ouvre à son propre emplacement (onglet Écran : « Menu Options »)",
   "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after": "Le theme.js complet avec les valeurs de ce thème. Seules les valeurs sont conservées (theme.json sur la PS5) ; les modifications faites ici ne prennent effet qu’après",
@@ -1372,7 +1372,7 @@
   "Thickness": "Épaisseur",
   "Things still being tested": "Fonctionnalités encore en test",
   "This PS5": "Cette PS5",
-  "This is a modified version of ZhiThemes by Zhi (multilingual editor). Open the original project.": "Ceci est une version modifiée de ZhiThemes by Zhi (éditeur multilingue). Ouvrir le projet original.",
+  "PS5 Theme Studio: a modified version of ZhiThemes by Zhi. Opens its page on GitHub.": "PS5 Theme Studio : une version modifiée de ZhiThemes by Zhi. Ouvre sa page sur GitHub.",
   "Tick inside a switch that is on; system colour; empty = stock": "Coche à l’intérieur d’un interrupteur activé ; couleur système ; vide = d’origine",
   "Tile name": "Nom de la vignette",
   "Tile name X": "Nom de la vignette X",
@@ -1657,7 +1657,8 @@
   "Each theme keeps its wallpapers, icons and fonts in Themes/&lt;name&gt;/ on the PS5 (a file two themes share is stored once). Your folders, custom tiles and game backgrounds are the same in every theme. <b>Install</b> adds a .ztheme as a new theme.": "Chaque thème conserve ses fonds d’écran, icônes et polices dans Themes/&lt;name&gt;/ sur la PS5 (un fichier partagé par deux thèmes n’est stocké qu’une fois). Vos dossiers, vignettes personnalisées et arrière-plans de jeux sont les mêmes dans tous les thèmes. <b>Installer</b> ajoute un .ztheme comme nouveau thème.",
   "Everything goes to one file, <b>zhithemes.log</b>: every session one after the other (about the last 16 MB), each starting with the firmware, the ZhiThemes version and the theme. A session that did not end cleanly is marked <b>CRASHED</b> at the next start (or, when the PS5 was switched off or restarted, with a warning that says so). Each line has its time (UTC) and a letter: E error, W warning, A what you did, I info, D debug, H health. Debug mode adds more lines (keys, the screen map, also of Settings and Trophies, which makes them slower): turn it on, use the PS5 where something goes wrong, then turn it off. The log is also on the PS5 in <b>/data/ZhiThemes/Logs/</b> (FTP or USB). Debug mode is never saved in a theme.": "Tout est regroupé dans un seul fichier, <b>zhithemes.log</b> : toutes les sessions les unes après les autres (environ les 16 derniers Mo), chacune commençant par le firmware, la version de ZhiThemes et le thème. Une session qui ne s’est pas terminée proprement est marquée <b>CRASHED</b> au prochain démarrage (ou, lorsque la PS5 a été éteinte ou redémarrée, avec un avertissement qui l’indique). Chaque ligne porte son heure (UTC) et une lettre : E erreur, W avertissement, A ce que vous avez fait, I info, D débogage, H santé. Le mode débogage ajoute des lignes (touches, plan de l’écran, aussi de Paramètres et Trophées, ce qui les ralentit) : activez-le, utilisez la PS5 là où quelque chose ne va pas, puis désactivez-le. Le journal se trouve aussi sur la PS5 dans <b>/data/ZhiThemes/Logs/</b> (FTP ou USB). Le mode débogage n’est jamais enregistré dans un thème.",
   "Share your theme with <b>Download</b> (one <b>.ztheme</b> file with its wallpaper, icons and fonts); others add it with <b>Install</b> (it becomes a theme of its own; switch themes with the <b>Theme</b> button). Folders and custom tiles always stay with each person.": "Partagez votre thème avec <b>Télécharger</b> (un fichier <b>.ztheme</b> avec son fond d’écran, ses icônes et ses polices) ; les autres l’ajoutent avec <b>Installer</b> (il devient un thème à part entière ; changez de thème avec le bouton <b>Thème</b>). Les dossiers et les vignettes personnalisées restent toujours propres à chacun.",
-  "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.": "Le theme.js complet avec les valeurs de ce thème. Seules les valeurs sont conservées (theme.json sur la PS5) ; les modifications faites ici ne prennent effet qu’après <b>Appliquer</b>."
+  "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.": "Le theme.js complet avec les valeurs de ce thème. Seules les valeurs sont conservées (theme.json sur la PS5) ; les modifications faites ici ne prennent effet qu’après <b>Appliquer</b>.",
+  "Fewer options ▲": "Moins d’options ▲"
  },
  "templates": {
   "A short description of {0}:": "Une courte description de {0} :",
@@ -1686,6 +1687,7 @@
   "Icon {0}": "Icône {0}",
   "Info: Logs, code, about ({0} fields, {1} changed)": "Infos : journaux, code, à propos ({0} champs, {1} modifié(s))",
   "Misc: Font, trophies, Options menu, footer, boxes ({0} fields, {1} changed)": "Divers : police, trophées, menu Options, pied de page, boîtes ({0} champs, {1} modifié(s))",
+  "More options ({0}) ▼": "Plus d’options ({0}) ▼",
   "More: Other fields ({0} fields, {1} changed)": "Plus : autres champs ({0} champs, {1} modifié(s))",
   "Pictures: Covers, backgrounds, logos, SteamGridDB ({0} fields, {1} changed)": "Images : jaquettes, arrière-plans, logos, SteamGridDB ({0} champs, {1} modifié(s))",
   "Screen: Drag everything on the image ({0} fields, {1} changed)": "Écran : faites tout glisser sur l’image ({0} champs, {1} modifié(s))",

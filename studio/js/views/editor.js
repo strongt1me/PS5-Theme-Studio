@@ -319,9 +319,9 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     const el = panelBody.querySelector(`.grp[data-id="${groupId}"]`);
     if (!el) return;
     if (el.toggle && el.dataset.open !== 'true') el.toggle(true);
+    editorEl.classList.add('panel-open');
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     flash(el);
-    editorEl.classList.add('panel-open');
   }
 
   function selectTarget(target) {

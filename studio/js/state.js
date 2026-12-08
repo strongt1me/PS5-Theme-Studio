@@ -1,6 +1,7 @@
 // Global app state + tiny event bus. Views subscribe with on('themes'|'prefs'|'ps5'|'session'|'route', fn).
 
 import { api } from './api.js';
+import { accentVars } from './accent.js';
 
 const bus = new EventTarget();
 export const on = (type, fn) => { const h = e => fn(e.detail); bus.addEventListener(type, h); return () => bus.removeEventListener(type, h); };
@@ -28,7 +29,11 @@ export function applyPrefs() {
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
   document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
   document.documentElement.dataset.motion = p.reduceMotion ? 'off' : 'on';
-  document.documentElement.style.setProperty('--accent-h', String(p.accentHue ?? 218));
+  /* a number, or the Studio's blue (null and '' too: Number() would make them 0, a red) */
+  const hue = typeof p.accentHue === 'number' && Number.isFinite(p.accentHue) ? p.accentHue : 218;
+  document.documentElement.style.setProperty('--accent-h', String(hue));
+  /* the accent's lightness and its buttons' text colour, so that both stay readable for this hue and look */
+  for (const [k, v] of Object.entries(accentVars(hue, dark))) document.documentElement.style.setProperty(k, v);
 }
 
 /* saves one after the other, each with the newest prefs: a slow save can never land after a newer one */

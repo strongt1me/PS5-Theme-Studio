@@ -31,6 +31,7 @@
   "library.title": "Your themes",
   "library.subtitle": "Design your PS5 home screen and send it to your console in one click.",
   "library.search": "Search themes",
+  "library.search.clear": "Clear search",
   "library.new": "New theme",
   "library.new.card": "Create a new theme",
   "library.drop": "or drop a .ztheme here",

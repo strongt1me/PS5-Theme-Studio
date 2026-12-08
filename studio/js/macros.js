@@ -98,7 +98,7 @@ function buildOffline(ctx) {
   const state = h('span', { class: 'badge' });
   const apply = btn(t('offline.apply'), { kind: 'primary', size: 'sm', icon: 'check', onClick: () => s.patch(Object.fromEntries(keys.map(k => [k, true])), { label: t('offline.title') }) });
   const undo = btn(t('offline.undo'), { size: 'sm', kind: 'ghost', icon: 'reset', onClick: () => s.patch(Object.fromEntries(keys.map(k => [k, undefined])), { label: t('offline.title') }) });
-  const el = h('div', { class: 'ctl' }, h('div', { class: 'ctl-top' }, h('label', null, t('offline.title')), state), h('div', { class: 'ctl-note' }, t('offline.note')), h('div', { class: 'row', style: { marginTop: '6px' } }, apply, undo));
+  const el = h('div', { class: 'ctl' }, h('div', { class: 'ctl-top' }, h('label', null, t('offline.title')), state), h('div', { class: 'ctl-note' }, t('offline.note')), h('div', { class: 'row', style: { marginTop: '6px', flexWrap: 'wrap' } }, apply, undo));
   function refresh() {
     const on = keys.filter(k => s.get(k)).length;
     state.textContent = on === keys.length ? t('offline.on') : on ? t('offline.partial', { n: on }) : t('offline.off');

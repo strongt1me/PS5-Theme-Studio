@@ -31,6 +31,7 @@
   "library.title": "Tus temas",
   "library.subtitle": "Diseña la pantalla de inicio de tu PS5 y envíala a la consola con un clic.",
   "library.search": "Buscar temas",
+  "library.search.clear": "Borrar búsqueda",
   "library.new": "Nuevo tema",
   "library.new.card": "Crear un tema nuevo",
   "library.drop": "o suelta aquí un .ztheme",

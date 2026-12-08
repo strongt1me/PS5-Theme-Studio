@@ -124,6 +124,14 @@ docs/manual/ the user guides (quick start, manual, FAQ) in de/, en/, es/, fr/, i
 - The server listens on `127.0.0.1` only and checks Host and Origin headers. The REST API is under `/api/v1`.
 - `python -I -X utf8 tools/extract_fields.py` regenerates `studio/data/fields.json` from the engine.
 - Texts: `studio/i18n/<code>.json`; check with `python -I -X utf8 tools/check_studio_i18n.py`.
+- UI checks (they start their own servers and Edge headless, and ask no console or web site):
+  - `node tools/ui_audit.mjs` opens every view of the classic editor in every language at the PS5 browser's zoom sizes;
+  - `node tools/studio_audit.mjs` opens every view and dialog of the Studio in every language, dark and light, at
+    several window sizes (with stand-ins for the console, Home Hider and the gallery).
+  - Both report texts left in English, cut-off or covered texts, menus past the window's edge, text with too little
+    contrast (WCAG AA, `tools/page_checks.mjs`) and JavaScript errors; `--shots <folder>` keeps a picture of each view.
+  - `node tools/navtest.mjs` checks Back and the PS5's O button in the classic editor (steps back, "Close the
+    browser?", O held to close).
 - Home screen view: the server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to Home Hider (`--home-hider-port`, default 8090) and LiveShell. `tests/homehider_standin.py --hh-port 8090 --live-port 9050` stands in for both when you have no console.
 - Building the payload: `build/build_elf.ps1` runs `build/build_elf.sh` in WSL2 (distro `Ubuntu-26.04` by default, `-Distro` to change it). It needs:
   - clang 18 plus an LLVM 19 to 22 install (for `llvm-nm` / `llvm-ar`), cmake, ninja, rsync, dos2unix, binutils and python3-pyelftools;

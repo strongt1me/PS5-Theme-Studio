@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <!--ZT-I18N-->
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ZhiThemes Editor</title>
+<title>PS5 Theme Studio – Editor (ZhiThemes by Zhi)</title>
 <link rel="icon" id="favicon" type="image/webp" href="data:,">
 <style>
   :root {
     --bg: #0a0d14; --bg2: #0f131c; --panel: #141925; --panel2: #1a2030; --line: #242c3d; --line2: #303a50;
-    --text: #e8ebf2; --muted: #8b94aa; --dim: #5d667c; --accent: #2fd0e6; --accent2: #5b7cff;
+    --text: #e8ebf2; --muted: #8b94aa; --dim: #8089a0; --accent: #2fd0e6; --accent2: #5b7cff;
     --accent-ink: #04222a; --ok: #4ade80; --err: #f87171; --warn: #fbbf24;
     --r: 10px; --head: 72px; --tabs: 0px; --side: 244px;
   }
@@ -23,7 +23,8 @@
   ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 10px; border: 2px solid var(--bg); }
   ::-webkit-scrollbar-track { background: transparent; }
   /* ---- header + tabs ---- */
-  .top { position: sticky; top: 0; z-index: 20; background: rgba(10, 13, 20, .86); backdrop-filter: blur(12px);
+  .top { position: sticky; top: 0; z-index: 20; background: rgba(10, 13, 20, .86); -webkit-backdrop-filter: blur(12px);
+         backdrop-filter: blur(12px);
          border-bottom: 1px solid var(--line); }
   header { display: flex; gap: 8px; align-items: center; height: var(--head); padding: 0 16px; }
   .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; min-width: 0; }
@@ -37,7 +38,9 @@
   #status.ok { color: var(--ok); } #status.ok::before { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
   #status.err { color: var(--err); } #status.err::before { background: var(--err); }
   /* progress: a bar under the status pill (uploads to the PS5) and .zt-prog boxes (downloads, video) */
-  #status { position: relative; }
+  /* short of room in the top bar, the status pill gives way before the theme's name (its whole text is its
+     tooltip) */
+  #status { position: relative; flex: 0 8 auto; min-width: 72px; }
   #stBar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); display: none;
            transition: width .2s; border-radius: 2px; }
   #status.prog #stBar { display: block; }
@@ -55,8 +58,14 @@
   .sep { width: 1px; height: 24px; background: var(--line); margin: 0 4px; }
   /* the theme's name in the middle of the top bar (click to change) */
   header .brand { margin-right: 0; flex: 1 1 0; }
-  #themeTitleBox { flex: 0 1 auto; min-width: 0; display: flex; justify-content: center; }
+  /* the name keeps its width: short of room, the status pill gives way first, then fitThemeTitle() makes
+     its letters smaller */
+  #themeTitleBox { flex: 0 0 auto; min-width: 0; display: flex; justify-content: center; }
   #themeTitleBox + .grow { flex: 1 1 0; }
+  /* a name too long even in small letters: in one colour, so that its "…" shows (the gradient is clipped to
+     the letters, and the "…" of a cut text is not one of them) */
+  #themeTitleBox.ell { flex-shrink: 1; }
+  #themeTitleBox.ell #themeTitle { background: none; color: var(--accent); }
   #themeTitle { max-width: 100%; box-sizing: border-box;
                 font: 700 26px/1 'Orbitron', 'Segoe UI', system-ui, sans-serif; letter-spacing: 2px; text-transform: uppercase;
                 white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 6px 14px; border-radius: 10px;
@@ -86,6 +95,7 @@
   #themesWrap { position: relative; }
   #btnThemes { max-width: 240px; overflow: hidden; text-overflow: ellipsis; }
   #btnThemes b { color: var(--accent); font-weight: 650; }
+  #btnThemes .caret { font-size: .7em; color: var(--muted); }
   #themesPanel { position: absolute; right: 0; top: calc(100% + 6px); width: 540px; max-width: calc(100vw - 32px); max-height: 70vh; overflow: auto; z-index: 40;
                  background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); padding: 10px;
                  box-shadow: 0 12px 40px rgba(0, 0, 0, .5); display: none; }
@@ -96,7 +106,7 @@
   #themesPanel .th-name { flex: 1 0 auto; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   #themesPanel .th-size { color: var(--dim); font-size: 11.5px; white-space: nowrap; }
   #themesPanel .th-row button { padding: 3px 8px; font-size: 12px; }
-  #themesPanel .th-new { display: flex; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+  #themesPanel .th-new { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
   #themesPanel .th-new button { flex: 1; }
   #themesPanel .th-tip { color: var(--muted); font-size: 12px; margin: 6px 4px 2px; }
   button, label.btn, select.btn, a.btn {
@@ -114,7 +124,12 @@
   .top { margin-left: calc(-1 * var(--side)); }
   nav#tabs { position: fixed; left: 0; top: var(--head); bottom: 0; width: var(--side); z-index: 15; display: flex; flex-direction: column;
              gap: 3px; padding: 10px 8px 16px; overflow-y: auto; overflow-x: hidden; border-right: 1px solid var(--line);
-             background: rgba(10, 13, 20, .72); backdrop-filter: blur(10px); scrollbar-width: thin; }
+             background: rgba(10, 13, 20, .72); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+             scrollbar-width: thin; }
+  /* without backdrop-filter (some PS5 browsers) the page would show through the bars */
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .top, nav#tabs { background: rgb(10, 13, 20); }
+  }
   nav#tabs .side-top { display: flex; flex-direction: column; gap: 6px; padding: 0 2px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
   nav#tabs .side-top .advsw { justify-content: center; }
   nav#tabs .tablist { display: flex; flex-direction: column; gap: 3px; }
@@ -127,7 +142,8 @@
   nav#tabs .ti svg { width: 20px; height: 20px; }
   nav#tabs button.tab.on .ti { color: var(--accent); border-color: rgba(47, 208, 230, .45); background: rgba(47, 208, 230, .08); }
   nav#tabs .tt { display: flex; flex-direction: column; min-width: 0; flex: 1; line-height: 1.25; }
-  nav#tabs .tt b { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  nav#tabs .tt b { font-weight: 600; font-size: 13.5px; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical;
+                   -webkit-line-clamp: 3; white-space: normal; }
   nav#tabs .tt small { font-size: 11px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   nav#tabs .count { flex: none; font-size: 10.5px; font-weight: 650; color: var(--accent-ink); background: var(--accent); border-radius: 10px;
                     padding: 0 6px; min-width: 18px; text-align: center; }
@@ -172,6 +188,23 @@
   .iw-head { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
   .iw-head h3 { margin: 0; font-size: 18px; flex: 1; }
   .iw-close { background: var(--panel2); border: 1px solid var(--line); color: var(--text); border-radius: 8px; width: 34px; height: 34px; cursor: pointer; }
+  /* the O button on the start view in the PS5 browser: "Close the browser?", O held closes it */
+  #exitAsk { z-index: 1100; }
+  #exitAsk[hidden] { display: none; }
+  #exitAsk .iw { width: min(470px, 100%); }
+  #exitAsk .iw-head { margin-bottom: 8px; }
+  #exitAsk p { margin: 6px 0; color: var(--muted); } #exitAsk p b { color: var(--text); }
+  #exitAsk .row { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+  /* the PS5 browser zoomed in all the way (312×143): the message and OK fit without scrolling */
+  @media (max-height: 320px) {
+    #exitAsk { padding: 4px; }
+    #exitAsk .iw { padding: 6px 10px; max-height: calc(100vh - 8px); }
+    #exitAsk .iw-head { margin-bottom: 2px; }
+    #exitAsk .iw-head h3 { font-size: 14px; }
+    #exitAsk p { margin: 1px 0; font-size: 12px; line-height: 1.3; }
+    #exitAsk .row { margin-top: 3px; }
+    #exitAsk .row button { padding: 1px 14px; }
+  }
   .section h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 1.2px; color: var(--muted); font-weight: 650;
                 margin: 0 0 10px; display: flex; align-items: center; gap: 10px; }
   .section h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -181,9 +214,10 @@
   .card:hover { border-color: var(--line2); }
   .card.changed { border-color: rgba(47, 208, 230, .35); }
   .card .head { display: flex; gap: 8px; align-items: center; min-height: 22px; }
-  .card .key { font-weight: 600; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* a field's name wraps (in some languages it is long): never cut */
+  .card .key { font-weight: 600; flex: 1; min-width: 0; overflow-wrap: break-word; }
   .card .id { font: 11px ui-monospace, Consolas, monospace; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .card .reset { padding: 0 6px; font-size: 12px; border-radius: 6px; color: var(--accent); background: none;
+  .card .reset { display: inline-flex; align-items: center; padding: 2px 6px; font-size: 12px; border-radius: 6px; color: var(--accent); background: none;
                  border-color: transparent; visibility: hidden; }
   .card.changed .reset { visibility: visible; }
   .card .reset:hover { border-color: var(--accent); background: none; }
@@ -221,6 +255,9 @@
   .section.rows.cols2 .card { grid-template-columns: minmax(0, 1fr) auto; }
   .section.rows.cols2 .card + .card { border-top: 0; }
   .section.rows.cols2 .card:has(input[type=range]) { grid-column: 1 / -1; grid-template-columns: minmax(150px, 36%) minmax(0, 1fr); }
+  .section.rows.cols2 .card.k-range { grid-column: 1 / -1; grid-template-columns: minmax(150px, 36%) minmax(0, 1fr); }
+  /* a colour in a half column: its name above the control (beside it, the name was cut to one letter) */
+  .section.rows.cols2 .card.k-colour { grid-template-columns: minmax(0, 1fr); row-gap: 6px; }
   /* a second switch in the same group starts its own part */
   .section.rows .card[data-key="playInfoOn"] { border-top: 1px solid var(--line2); margin-top: 8px; padding-top: 12px; }
   .section.rows .card.adv { border-left: 0; }
@@ -359,7 +396,8 @@
   .sysgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
   .sysgrid .key { font-size: 15px; margin-top: 2px; white-space: normal; word-break: break-word; }
   .qrbox { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
-  .sysgrid .link { overflow-wrap: anywhere; }
+  /* a web address wraps after a "/" (<wbr>), inside a part only when that part alone is too wide */
+  .sysgrid .link { overflow-wrap: break-word; }
   .qrbox .qr { width: 112px; height: 112px; border-radius: 6px; flex: none; display: block; }
   .qrbox a.btn { display: inline-block; text-decoration: none; }
   .logfile { display: flex; gap: 8px; align-items: center; padding: 8px 12px; border: 1px solid var(--line);
@@ -418,17 +456,21 @@
   /* logos, any shape, on a checkerboard */
   .ct-lg { width: 180px; } .ct-lg img, .ct-lg .noimg { aspect-ratio: 16 / 7; object-fit: contain !important;
     background: repeating-conic-gradient(#8884 0% 25%, #0000 0% 50%) 50% / 16px 16px, #333 !important; }
+  .ct-lg .noimg { color: var(--text); }
   .sg-pick .sg-big.ct-lg { width: 100%; }
-  .ct-fmts { display: grid; grid-template-columns: 0.7fr 0.7fr 1.2fr 1.3fr 1.2fr; gap: 8px; margin-top: 8px; align-items: end; }
+  /* the five formats side by side, each at least as wide as the longest word of its name ("Hochformatig") */
+  .ct-fmts { display: grid; gap: 8px; margin-top: 8px; align-items: end;
+             grid-template-columns: minmax(min-content, 0.7fr) minmax(min-content, 0.7fr) minmax(min-content, 1.2fr)
+                                    minmax(min-content, 1.3fr) minmax(min-content, 1.2fr); }
   .ct-fmt { cursor: pointer; text-align: center; font-size: 11px; color: var(--muted); padding: 6px; border-radius: 10px;
             border: 2px solid var(--line); background: var(--panel); min-width: 0; width: auto; }
   .ct-fmt.on { border-color: var(--accent); color: var(--text); }
   .ct-fmt img, .ct-fmt .noimg { width: 100%; display: block; object-fit: cover; border-radius: 6px; background: var(--panel2);
                                 box-sizing: border-box; }
   .ct-fmt .noimg { display: flex; align-items: center; justify-content: center; font-size: 10px; }
-  .ct-fmt span { display: block; margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ct-fmt span { display: block; margin-top: 4px; overflow-wrap: break-word; }
   .ct-fmt .tag { display: inline-block; margin-top: 3px; padding: 0 6px; border-radius: 8px; background: var(--accent);
-                 color: var(--accent-ink); font-size: 10px; max-width: 100%; box-sizing: border-box; }
+                 color: var(--accent-ink); font-size: 10px; max-width: 100%; box-sizing: border-box; overflow-wrap: anywhere; }
   /* Animated only (SteamGridDB) next to the game name; animated thumbnails can be videos */
   .imp-prev { display: block; max-width: 100%; margin: 6px 0; border-radius: 8px; border: 2px solid var(--accent);
               background: repeating-conic-gradient(#8884 0% 25%, #0000 0% 50%) 50% / 16px 16px, #222; cursor: grab; touch-action: none; }
@@ -494,7 +536,7 @@
   details.menu { position: relative; }
   details.menu > summary { list-style: none; cursor: pointer; display: block; }
   details.menu > summary::-webkit-details-marker { display: none; }
-  details.menu > summary::after { content: " ▾"; color: var(--muted); }
+  details.menu > summary::after { content: " ▼"; font-size: .7em; color: var(--muted); }
   details.menu .pop { position: absolute; z-index: 30; top: calc(100% + 8px); left: -3px; min-width: 220px; padding: 6px;
                       background: var(--panel2); border: 1px solid var(--line2); border-radius: 10px;
                       box-shadow: 0 12px 30px rgba(0, 0, 0, .5); display: grid; gap: 1px; }
@@ -558,7 +600,7 @@
   .dist.h span { left: 50%; top: -38px; transform: translateX(-50%); }
   .dist.v span { top: 50%; left: 12px; transform: translateY(-50%); }
   .guide { position: absolute; background: #ff3fa4; z-index: 30; pointer-events: none; } .estimatedTxt { color: var(--warn); }
-  /* the "more" menu of the header (Install, Download, Reset all): phone only */
+  /* the "more" menu of the header (Install, Download, Reset all): a narrow window only */
   #moreWrap { position: relative; display: none; }
   #moreMenu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 190px; z-index: 40; display: none;
               background: var(--panel); border: 1px solid var(--line2); border-radius: var(--r); padding: 6px;
@@ -566,9 +608,21 @@
   #moreMenu.open { display: block; }
   #moreMenu button { display: block; width: 100%; text-align: left; border: 0; background: none; padding: 9px 10px; }
   #moreMenu button:hover { background: var(--panel2); }
-  /* phone: header in two lines, the tabs in a strip that scrolls sideways,
-     every option with its name above and the control the whole width */
-  @media (max-width: 700px) {
+  /* "All elements" above an element's options too (the one below is far down on a long list) */
+  #vpanel .back.top { margin: 0 0 10px; }
+  /* a narrower window (or the PS5 browser zoomed in): Install, Download and Reset all go to the
+     ⋯ menu, so the top bar is never wider than the window; html.tight = the bar did not fit
+     (other fonts), set by fitHeader() */
+  @media (max-width: 1300px) {
+    #fwinfo, header .sep, label[for=file], #btnDownload, #btnFactory { display: none; }
+    #moreWrap { display: block; }
+  }
+  html.tight #fwinfo, html.tight header .sep, html.tight label[for=file], html.tight #btnDownload,
+  html.tight #btnFactory { display: none; }
+  html.tight #moreWrap { display: block; }
+  /* phone (and the PS5 browser zoomed in): header in two lines, the tabs in a strip that
+     scrolls sideways, every option with its name above and the control the whole width */
+  @media (max-width: 860px) {
     body { padding-left: 0; }
     .top { margin-left: 0; }
     header { height: auto; flex-wrap: wrap; padding: 8px 10px 7px; gap: 6px 8px; }
@@ -584,6 +638,8 @@
     #status { order: 11; flex: 1 1 0; min-width: 0; max-width: none; }
     #reloadCount { order: 12; }
     #themesPanel { position: fixed; left: 10px; right: 10px; top: 96px; width: auto; max-width: none; }
+    /* the language button is the first in the header here: its list opens to the right */
+    #ztLangMenu .pop { left: 0; right: auto; }
     nav#tabs { position: static; width: auto; display: block; padding: 8px 0 6px; overflow: visible;
                border-right: 0; border-bottom: 1px solid var(--line); }
     nav#tabs .side-top { flex-direction: row; align-items: center; padding: 0 10px 6px; margin: 0; border-bottom: 0; }
@@ -597,7 +653,7 @@
     nav#tabs .ti { width: 22px; height: 22px; border: 0; background: none; }
     nav#tabs .ti svg { width: 16px; height: 16px; }
     nav#tabs .tt small { display: none; }
-    nav#tabs .tt b { font-size: 13px; }
+    nav#tabs .tt b { font-size: 13px; display: block; white-space: nowrap; text-overflow: ellipsis; }
     #tabhead { padding: 12px 12px 0; gap: 10px; }
     #tabhead .tabpic { display: none; }
     main { padding: 10px 10px 30px; }
@@ -605,17 +661,23 @@
     .section.rows { padding: 10px 12px 6px; border-radius: 12px; }
     .section.rows .card { grid-template-columns: minmax(0, 1fr); row-gap: 5px; padding: 8px 0; }
     .section.rows.cols2 .grid { grid-template-columns: minmax(0, 1fr); }
-    .section.rows.cols2 .card:has(input[type=range]) { grid-template-columns: minmax(0, 1fr); }
+    .section.rows.cols2 .card:has(input[type=range]), .section.rows.cols2 .card.k-range { grid-template-columns: minmax(0, 1fr); }
     .iw { padding: 12px; }
     .iw .card { grid-template-columns: minmax(0, 1fr) !important; }
+    /* the five picture formats of a game in two or three columns, the About logo smaller */
+    .ct-fmts { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); align-items: start; }
+    .about .aboutlogo { width: 72px; height: 72px; margin: 0 0 6px 10px; }
   }
+  /* the phone layout on a short screen (the PS5 browser zoomed in): the top bar scrolls
+     away with the page, or it would cover most of it */
+  @media (max-width: 860px) and (max-height: 700px) { .top { position: relative; } }
 </style>
 </head>
 <body>
 <div class="top">
 <header>
-  <div class="brand"><img class="logo" id="brandLogo" alt=""><div class="brandtxt"><h1>ZhiThemes <span class="by" translate="no">by Zhi</span><span class="ed"> · PS5 theme editor</span></h1><a id="modNote" href="https://github.com/itsRealZhi/ZhiThemes" target="_blank" rel="noopener" title="This is a modified version of ZhiThemes by Zhi (multilingual editor). Open the original project.">Modified version</a></div></div>
-  <div id="themeTitleBox"><div id="themeTitle" title="The theme in use. To change its name: Theme ▾ → Rename">…</div></div><span class="grow"></span>
+  <div class="brand"><img class="logo" id="brandLogo" alt=""><div class="brandtxt"><h1>ZhiThemes <span class="by" translate="no">by Zhi</span><span class="ed"> · PS5 theme editor</span></h1><a id="modNote" href="https://github.com/strongt1me/PS5-Theme-Studio" target="_blank" rel="noopener" title="PS5 Theme Studio: a modified version of ZhiThemes by Zhi. Opens its page on GitHub.">Modified version</a></div></div>
+  <div id="themeTitleBox"><div id="themeTitle" title="The theme in use. To change its name: Theme ▼ → Rename">…</div></div><span class="grow"></span>
   <span id="fwinfo" title="PS5 firmware and ZhiThemes version"></span>
   <div id="updWrap" hidden><button id="updPill" title="ZhiThemes update"></button><div id="updPanel"></div></div>
   <span id="status"><span id="statusTxt">loading…</span><i id="stBar"></i></span>
@@ -623,7 +685,7 @@
   <details class="menu" id="ztLangMenu" translate="no"><summary title="Language" aria-label="Language">🌐 <span id="ztLangCur">EN</span></summary><div class="pop" id="ztLangList"></div></details>
   <label class="btn advsw" title="Advanced: every field in each tab and Screen module, marked with an Advanced label. Off: the main fields only (in the Screen tab the rest is under More options)"><input type="checkbox" id="advSwitch"><span class="advtxt">Advanced</span></label>
   <div id="themesWrap">
-    <button id="btnThemes" title="The themes on this PS5: switch, make, rename or delete one">Theme: <b id="themeNow">…</b> ▾</button>
+    <button id="btnThemes" title="The themes on this PS5: switch, make, rename or delete one">Theme: <b id="themeNow">…</b> <span class="caret">▼</span></button>
     <div id="themesPanel"></div>
   </div>
   <label class="btn" for="file" title="Install a .ztheme (a theme with its wallpapers, icons and fonts; older theme files work too) as a theme of its own on this PS5 and use it. Your folders and custom tiles stay">Install</label>
@@ -642,10 +704,23 @@
 <nav id="tabs"></nav>
 <div id="tabhead"></div>
 <main id="view"></main>
+<div id="exitAsk" class="iw-back" hidden role="dialog" aria-modal="true" aria-labelledby="exitAskH">
+  <div class="iw" data-fit>
+    <div class="iw-head"><h3 id="exitAskH">Close the browser?</h3></div>
+    <p data-ea="ask">Hold <b>○</b> down to close the browser.</p>
+    <p data-ea="ask">A short press only closes this message.</p>
+    <p data-ea="closing" hidden>Closing the browser…</p>
+    <p data-ea="failed" hidden>The browser could not be closed. Close it with the PS button.</p>
+    <div class="row"><button id="exitAskStay" class="primary">OK</button></div>
+  </div>
+</div>
 <script>
 (function () {
   var source = '';
   var current = null;
+  /* a sentence put together here (numbers, names, parts): translated as a whole by the templates of
+     the language pack ("Delete {0} from the PS5?"); a text the page shows unchanged needs no call */
+  function ztT(s) { return window.ZT_I18N ? ZT_I18N.t(s) : s; }
   var statusEl = document.getElementById('status');
   var tabsEl = document.getElementById('tabs');
   var view = document.getElementById('view');
@@ -1381,11 +1456,17 @@
     }
     return !!ADV_SET[k];
   }
-  function status(text, kind) { document.getElementById('statusTxt').textContent = text; statusEl.className = kind || ''; }
+  /* the pill shows the start of a long message: the whole of it is its tooltip */
+  function status(text, kind) {
+    document.getElementById('statusTxt').textContent = text; statusEl.title = text; statusEl.className = kind || '';
+    if (!window.ResizeObserver) fitHeader();   /* the pill's width moves the theme's name */
+  }
   /* status with a bar: frac 0..1, or null = waiting (moving bar) */
   function statusProg(text, frac) {
     document.getElementById('statusTxt').textContent = text;
+    statusEl.title = text;
     statusEl.className = 'prog' + (frac == null ? ' wait' : '');
+    if (!window.ResizeObserver) fitHeader();
     document.getElementById('stBar').style.width = (frac == null ? 0 : Math.max(2, Math.min(100, frac * 100))) + '%';
   }
   function sizeMB(n) { return (n / 1048576).toFixed(n < 10485760 ? 1 : 0); }
@@ -1755,6 +1836,8 @@
   function colourCtl(ctl, o) {
     var box = document.createElement('div');
     box.className = 'colour';
+    var cardEl = ctl.closest ? ctl.closest('.card') : null;
+    if (cardEl) cardEl.classList.add('k-colour');
     box.innerHTML = '<label class="swatch" title="Pick a colour"><input type="color"><span></span></label>' +
                     '<span class="cval"></span>' + (o.alpha ? '<input type="range" class="calpha" min="0" max="1" step="0.05" title="Opacity">' : '') +
                     (o.empty ? '<button type="button" class="btn cstock" title="Use the PS5 colour (empty)">Stock</button>' : '') +
@@ -1767,7 +1850,8 @@
       sw.style.background = hex ? hex : '';
       sw.style.opacity = hex ? String(Math.max(0.08, a)) : '1';
       sw.parentNode.classList.toggle('stock', !hex);
-      val.textContent = hex ? colourText(hex, a) + (a < 0.999 ? ' · ' + Math.round(a * 100) + '%' : '') : o.empty ? 'Stock' : '—';
+      /* at the PS5 colour the lit Stock button says it (no second "Stock" beside it) */
+      val.textContent = hex ? colourText(hex, a) + (a < 0.999 ? ' · ' + Math.round(a * 100) + '%' : '') : o.empty ? '' : '—';
       if (al) { al.value = String(a); al.disabled = !hex; }
       if (st) st.classList.toggle('on', !hex);
       chips.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.c === hex); });
@@ -1789,12 +1873,14 @@
     ctl.appendChild(box);
   }
 
+  /* the reset button's arrow (drawn: the PS5 browser has no font with U+21BA) */
+  var RESET_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v6h6"/></svg>';
   function card(f) {
     var el = document.createElement('div');
     el.className = 'card';
     var fab = factoryOf(f.hint);
     if (fab !== null && fab !== f.value) el.classList.add('changed');
-    el.innerHTML = '<div class="head"><span class="key"></span><code class="id"></code><button class="reset">↺</button></div>' +
+    el.innerHTML = '<div class="head"><span class="key"></span><code class="id"></code><button class="reset">' + RESET_ICON + '</button></div>' +
                    '<div class="hint"></div><div class="ctl"></div>';
     el.querySelector('.key').textContent = labelOf(f.key);
     el.querySelector('.id').textContent = f.key;
@@ -1804,7 +1890,7 @@
        (the line view of the tabs shows no hint under the name) */
     el.querySelector('.key').title = (hint ? hint + '\n' : '') + (fab !== null ? 'Default: ' + showValue(fab) + '\n' : '') + f.key;
     el.querySelector('.hint').innerHTML = html(hint) + (fab !== null ? (hint ? ' · ' : '') + '<span class="fab">default ' + html(showValue(fab)) + '</span>' : '') +
-      (RETIRED.test(f.key) ? ' · <b>old field</b>: ↺ removes it' : '');
+      (RETIRED.test(f.key) ? ' · <b>old field</b>: the reset button removes it' : '');
     /* an advanced field says so at the start of its description */
     if (isAdvanced(f.key)) {
       el.classList.add('adv');
@@ -2106,7 +2192,7 @@
       sel.className = 'btn';
       var now = f.value.slice(1, -1);
       var opts = /^footerIcon\d$/.test(f.key)
-        ? [['', 'None'], ['x', '✕ Cross'], ['circle', '○ Circle'], ['square', '□ Square'],
+        ? [['', 'None'], ['x', '× Cross'], ['circle', '○ Circle'], ['square', '□ Square'],
            ['triangle', '△ Triangle'], ['r1', 'R1'], ['r2', 'R2'], ['r3', 'R3'], ['l1', 'L1'],
            ['l2', 'L2'], ['l3', 'L3'], ['options', 'Options'], ['create', 'Create'], ['ps', 'PS button'],
            ['touchpad', 'Touchpad'], ['up', '↑ Up'], ['down', '↓ Down'], ['left', '← Left'], ['right', '→ Right']]
@@ -2322,7 +2408,7 @@
       };
       var fnone = document.createElement('button');
       fnone.className = 'btn';
-      fnone.textContent = '✕';
+      fnone.textContent = '×';
       fnone.title = 'No button';
       fnone.onclick = function () { setField(bkey, "''"); showBtn(); el.dispatchEvent(new Event('change', { bubbles: true })); };
       ctl.insertBefore(fnone, ctl.firstChild);
@@ -2428,7 +2514,7 @@
     bg.id = 'iconwin';
     bg.className = 'iw-back';
     bg.innerHTML = '<div class="iw" role="dialog" aria-modal="true"><div class="iw-head"><span class="ib-pic"></span><h3></h3>' +
-                   '<button type="button" class="iw-close" title="Close">✕</button></div><div class="grid"></div></div>';
+                   '<button type="button" class="iw-close" title="Close">×</button></div><div class="grid"></div></div>';
     bg.querySelector('h3').textContent = gr.name;
     bg.querySelector('.iw-head .ib-pic').innerHTML = iconPreview(gr, values().cur);
     var grid = bg.querySelector('.grid');
@@ -2469,7 +2555,7 @@
     bg.className = 'iw-back';
     bg.innerHTML = '<div class="iw" role="dialog" aria-modal="true"><div class="iw-head"><h3>PS5 icons</h3>' +
                    '<input type="search" class="fold-search" placeholder="Search icons…" style="flex:1;max-width:320px">' +
-                   '<button type="button" class="iw-close" title="Close">✕</button></div>' +
+                   '<button type="button" class="iw-close" title="Close">×</button></div>' +
                    '<p class="tip ip-msg" style="margin:0 0 10px">From this PS5. Click one to use it.</p><div class="icogrid"></div></div>';
     var grid = bg.querySelector('.icogrid'), search = bg.querySelector('input'), msg = bg.querySelector('.ip-msg');
     var names = SYSTEM_ICONS.split(','), failed = 0, loaded = 0;
@@ -2505,7 +2591,8 @@
     search.focus();
   }
   /* one tab = several theme.js sections, each with its own title */
-  function showSections(list, filter) {
+  /* quiet: more fields under a view of its own (Info, Folders, Pictures): nothing said when there are none */
+  function showSections(list, filter, quiet) {
     view.innerHTML = '';
     var q = (filter || '').trim().toLowerCase(), shown = 0;
     list.forEach(function (g) {
@@ -2559,7 +2646,7 @@
       sec.appendChild(grid);
       view.appendChild(sec);
     });
-    if (!shown) view.innerHTML = '<p class="empty">' + (q ? 'No field matches “' + html(filter) + '”.' : 'No fields here.') + '</p>';
+    if (!shown && !quiet) view.innerHTML = '<p class="empty">' + (q ? 'No field matches “' + html(filter) + '”.' : 'No fields here.') + '</p>';
     applyDepends();
   }
   /* ---- Visual: Settings and Trophies pages ----
@@ -2607,7 +2694,7 @@
   function bindPages() {
     view.querySelectorAll('#vpages button').forEach(function (b) {
       b.classList.toggle('on', b.dataset.p === V.page);
-      b.onclick = function () { V.page = b.dataset.p; store('theme-vpage', V.page); V.sel = null; showVisual(); };
+      b.onclick = function () { V.page = b.dataset.p; store('theme-vpage', V.page); V.sel = null; showVisual(); navPush(); };
     });
   }
   function showSysVisual() {
@@ -2624,7 +2711,7 @@
     live.onchange = function () { V.live = live.checked; store('theme-live', V.live ? '1' : '0'); };
     view.querySelectorAll('#vsyssub button').forEach(function (b) {
       b.classList.toggle('on', b.dataset.s === V.sysSub);
-      b.onclick = function () { V.sysSub = b.dataset.s; store('theme-vsys', V.sysSub); showSysVisual(); };
+      b.onclick = function () { V.sysSub = b.dataset.s; store('theme-vsys', V.sysSub); showSysVisual(); navPush(); };
     });
     var p = document.getElementById('vpanel'), v = values();
     p.innerHTML = '<h3>' + (V.page === 'trophy' ? 'Trophies' : 'Settings') + '</h3><p class="tip">Turn on <b>Own look</b> and press ' +
@@ -2790,7 +2877,7 @@
     pill.className = u.rolledBack ? 'bad' : '';
     pill.textContent = u.rolledBack ? '⚠ Update crashed' : u.state === 'downloading' ? '⬇ ' + Math.max(0, u.progress) + '%' :
       u.state === 'applying' ? '⬇ Starting…' : u.state === 'checking' ? '⬇ Checking…' :
-      u.restart ? '⟳ Restart to update' : '❗ Update ' + (u.latest || '');
+      u.restart ? '⬇ Restart to update' : '❗ Update ' + (u.latest || '');
     var h = '';
     if (u.rolledBack) {
       h += '<h3>' + esc(u.rolledBack) + ' crashed twice</h3><p>' +
@@ -2850,7 +2937,13 @@
       updShow();
     }
   });
-  function fmtSize(n) { return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  /* a file size as the page's language writes it: 1,5 MB (decimal comma), 1,5 Mo in French */
+  function fmtSize(n) {
+    var mb = n >= 1048576, s = mb ? (n / 1048576).toFixed(1) : String(Math.max(1, Math.round(n / 1024)));
+    var lang = (window.ZT_I18N ? ZT_I18N.lang() : 'en').split('-')[0];
+    if (/^(pt|es|fr|de|it|nl|pl|ru|uk|cs|da|fi|no|sv|el|hu|ro|tr|id|vi)$/.test(lang)) s = s.replace('.', ',');   /* as theme.js txSize */
+    return s + (lang === 'fr' ? '\u00a0' + (mb ? 'Mo' : 'Ko') : mb ? ' MB' : ' KB');
+  }
   function logKind(name) {
     if (name === 'zhithemes.log') return 'all sessions (newest at the end)';
     if (/^(ZhiThemes|PS5-Theme-Studio)-report-/.test(name)) return 'problem report made on the PS5 (send this file)';
@@ -2877,7 +2970,10 @@
         b.textContent = f.name;
         var h = document.createElement('div');
         h.className = 'hint';
-        h.textContent = [logKind(f.name), fmtSize(f.size), new Date(f.time * 1000).toLocaleString()].filter(Boolean).join(' · ');
+        /* what the file is: a text of its own, so the language pack translates it */
+        var kind = logKind(f.name);
+        if (kind) { var ks = document.createElement('span'); ks.textContent = kind; h.appendChild(ks); }
+        h.appendChild(document.createTextNode((kind ? ' · ' : '') + fmtSize(f.size) + ' · ' + new Date(f.time * 1000).toLocaleString()));
         info.appendChild(b); info.appendChild(h);
         row.appendChild(info);
         var dl = document.createElement('button');
@@ -2908,7 +3004,7 @@
   function showLog(extra) {
     logExtra = extra;
     view.innerHTML = '';
-    if (extra && extra.length) showSections(extra);
+    if (extra && extra.length) showSections(extra, '', true);
     var top = document.createDocumentFragment();
     var info = sysInfo || {};
     var sec = document.createElement('section');
@@ -2964,11 +3060,12 @@
         /* where to send it: a GitHub issue with the file attached. PS5 Theme Studio (modified version): its own
            repository, not ZhiThemes' (Zhi does not support this edition); sysInfo.home stays the original's */
         var issues = 'https://github.com/strongt1me/PS5-Theme-Studio/issues/new';
-        rdone.innerHTML = 'Now open an issue on GitHub: <a target="_blank" rel="noopener"></a> — say in a line what ' +
-          'happened and <b>attach</b> the file <b></b> (drag it into the issue).';
+        /* whole sentences (each one translated as a whole), the file's name after them */
+        rdone.innerHTML = '<span>Now open an issue on GitHub:</span> <a target="_blank" rel="noopener"></a><br>' +
+          '<span>Say in a line what happened and attach this file (drag it into the issue):</span> <b></b>';
         rdone.querySelector('a').href = issues;
         rdone.querySelector('a').textContent = issues;
-        rdone.querySelectorAll('b')[1].textContent = a.download;
+        rdone.querySelector('b').textContent = a.download;
         rdone.style.display = '';
       }).catch(function (e) { rmsg.textContent = 'failed: ' + e.message; })
         .then(function () { rbtn.disabled = false; });
@@ -3294,7 +3391,7 @@
         return f.key !== 'folders' && f.key !== 'foldersIcon' && f.key !== 'foldersPosition' && f.key !== 'foldersColor' && f.key !== 'foldersAlpha';
       }) };
     });
-    showSections(rest);
+    showSections(rest, '', true);
     view.insertAdjacentHTML('afterbegin', '<section class="section"><h2>Folders</h2>' +
       '<p class="tip">Drag a game onto a folder (or click a game, then a folder). The games in a folder leave the row. ' +
       'Press <b>Apply</b> to send it to the PS5.</p><div class="row"><button id="fnew">+ New folder</button>' +
@@ -3397,6 +3494,8 @@
     if (v === 'vertical' && rowKind() === 'sq') return 'v';
     return '';
   }
+  /* a picture format's name, alone ("Square 1:1") or in a sentence ("square 1:1"), in the page's language */
+  function fmtName(k, low) { var f = CT_FMT[k]; return ztT((low ? f.label.toLowerCase() : f.label) + ' ' + f.ratio); }
   function kRole(k) {
     if (k === rowKind()) return 'row';
     if (k === focusKind()) return 'focused tile';
@@ -3500,7 +3599,7 @@
     groups = (groups || []).map(function (g) { return now.filter(function (x) { return x.name === g.name; })[0] || g; });
     showSections((groups || []).map(function (g) {
       return { name: g.name, fields: g.fields.filter(function (f) { return f.key !== 'customTileChoice' && f.key !== 'customBgChoice'; }) };
-    }));
+    }), '', true);
     /* "Vertical tiles" / "Focused tile" / "Custom tiles" change what is shown */
     if (!view.__ctHook) {
       view.__ctHook = true;
@@ -4553,7 +4652,7 @@
     var box = document.createElement('div');
     box.className = 'sg-pick imp';
     var h = document.createElement('h3');
-    h.textContent = 'New ' + f.label.toLowerCase() + ' ' + f.ratio + ' picture' + (I.src === 'sgdb' ? ' (SteamGridDB)' : ' (upload)');
+    h.textContent = ztT('New ' + fmtName(k, true) + ' picture') + (I.src === 'sgdb' ? ' (SteamGridDB)' : ' (' + ztT('upload') + ')');
     box.appendChild(h);
     if (I.busy || !I.m) {
       box.appendChild(progEl(I.busy || '…', I.busyFrac == null ? null : I.busyFrac, 'impbusy'));
@@ -4614,14 +4713,17 @@
     };
     cv.onpointerup = function () { drag = null; };
     var info = document.createElement('p'); info.className = 'tip';
-    info.textContent = m.w + '×' + m.h + (m.kind === 'video' ? ' video, ' + (m.ms / 1000).toFixed(1) + ' s' :
-      m.anim ? ' animated ' + (m.kind === 'apng' ? 'PNG' : 'WebP') + ', ' + m.frames + ' frames, ' + (m.ms / 1000).toFixed(1) + ' s' : '') +
-      (shapeFits(m, k) ? '' : ' — not ' + f.ratio + ': drag the picture or use the sliders to choose the part') + '. ' +
-      (cropRect(m, k, I.c).w < o.w * 0.6 ? 'Low resolution: the part used is ' + Math.round(cropRect(m, k, I.c).w) + '×' +
-        Math.round(cropRect(m, k, I.c).h) + ' and the TV shows it bigger, so it looks soft (pick a bigger picture if you can). ' : '') +
-      (moves ? 'The PS5 gets ' + o.w + '×' + o.h + ' PNG (first frame) + ' + o.vw + '×' + o.vh + ' MP4, played ' +
-               (k === 'bg' ? 'behind the Home while the game is focused (not with your wallpaper on).' : 'on the focused tile.')
-             : 'Sent as PNG.') + (m.scaled ? ' (frames read at ' + Math.round(m.scaled * 100) + '% to fit in memory)' : '');
+    var cut = cropRect(m, k, I.c), says = [];
+    says.push(m.w + '×' + m.h + (m.kind === 'video' ? ' ' + ztT('video, ' + (m.ms / 1000).toFixed(1) + ' s') :
+      m.anim ? ' ' + ztT('animated ' + (m.kind === 'apng' ? 'PNG' : 'WebP') + ', ' + m.frames + ' frames, ' + (m.ms / 1000).toFixed(1) + ' s') : '') +
+      (shapeFits(m, k) ? '' : ' — ' + ztT('not ' + f.ratio + ': drag the picture or use the sliders to choose the part')) + '.');
+    if (cut.w < o.w * 0.6) says.push(ztT('Low resolution: the part used is ' + Math.round(cut.w) + '×' + Math.round(cut.h) +
+      ' and the TV shows it bigger, so it looks soft (pick a bigger picture if you can).'));
+    says.push(moves ? ztT('The PS5 gets ' + o.w + '×' + o.h + ' PNG (first frame) + ' + o.vw + '×' + o.vh + ' MP4, played ' +
+                          (k === 'bg' ? 'behind the Home while the game is focused (not with your wallpaper on).' : 'on the focused tile.'))
+                    : ztT('Sent as PNG.'));
+    if (m.scaled) says.push(ztT('(frames read at ' + Math.round(m.scaled * 100) + '% to fit in memory)'));
+    info.textContent = says.join(' ');
     box.appendChild(info);
     /* Smooth motion (only animated WebP / APNG) */
     if (moves && m.anim && !m.video) {
@@ -4638,8 +4740,8 @@
       });
       var st = document.createElement('span'); st.className = 'tip'; st.style.margin = '0';
       var stText = function () {
-        st.textContent = fps.toFixed(1) + ' fps → ' + (smoothUsed(m) ? SMOOTH_FPS + ' fps in the MP4' :
-          smoothMode === 'off' ? 'as it is' : 'already smooth, kept as it is');
+        st.textContent = ztT(fps.toFixed(1) + ' fps → ' + (smoothUsed(m) ? SMOOTH_FPS + ' fps in the MP4' :
+          smoothMode === 'off' ? 'as it is' : 'already smooth, kept as it is'));
       };
       sel.onchange = function () {
         smoothMode = sel.value;
@@ -4755,13 +4857,13 @@
       var f = CT_FMT[k], shown = kShown(k, g.id), n = kPics(k, g.id).length, role = kRole(k);
       var c = document.createElement('div');
       c.className = 'ct-fmt ' + f.cls + (sg.kind === k ? ' on' : '');
-      c.title = f.label + ' ' + f.ratio + ' (' + f.fmt + '): ' + n + ' picture' + (n === 1 ? '' : 's') + ' on the PS5' +
-                (role ? ', used now for the ' + role : '');
+      c.title = ztT(fmtName(k) + ' (' + f.fmt + '): ' + n + ' picture' + (n === 1 ? '' : 's') + ' on the PS5' +
+                    (role ? ', used now for the ' + ztT(role) : ''));
       if (shown) ctImg(c, kKind(k).dir + '?name=' + encodeURIComponent(shown.file), '#' + shown.n);
       else if (k === 'sq' && g.icon) ctImg(c, '/icon?p=' + g.icon, 'icon');
       else ctNoImg(c, k === 'bg' ? 'game art' : k === 'lg' ? (n ? 'no logo' : 'none') : n ? 'own icon' : 'none');
       var t = document.createElement('span');
-      t.textContent = f.label + ' ' + f.ratio + (n ? ' · ' + n : '');
+      t.textContent = fmtName(k) + (n ? ' · ' + n : '');
       c.appendChild(t);
       if (role) { var r = document.createElement('span'); r.className = 'tag'; r.textContent = role; c.appendChild(r); }
       c.onclick = function () {
@@ -4779,7 +4881,7 @@
     var box = document.createElement('div');
     box.className = 'ct-block';
     var h = document.createElement('h3');
-    h.textContent = 'On the PS5: ' + f.label.toLowerCase() + ' ' + f.ratio + (kRole(k) ? ' (' + kRole(k) + ')' : '');
+    h.textContent = ztT('On the PS5: ' + fmtName(k, true) + (kRole(k) ? ' (' + ztT(kRole(k)) + ')' : ''));
     box.appendChild(h);
     if (k === 'st' && focusKind() !== 'st') {
       var tip = document.createElement('p'); tip.className = 'tip';
@@ -4792,9 +4894,10 @@
         lw.textContent = '⚠ Game logos are off: they are not shown on the Home. Turn on "Game logo" in Games row › Logo.';
         box.appendChild(lw);
       }
-      tl.textContent = (foldField('logoOn') === 'true' ? 'Shown on the Home' : 'Shown on the Home with "Game logo" on') +
-        ' at the logo box (drag it in the Screen tab). Transparent margins are cut on download / upload. Logos are still pictures (an animated one gives its first frame: the PS5 has no video with transparency). ' +
-        (foldField('logoHidesTitle') === 'false' ? '' : 'A game with a logo hides its fake title.');
+      tl.textContent = ztT(foldField('logoOn') === 'true' ? 'Shown on the Home at the logo box (drag it in the Screen tab).'
+                                                    : 'Shown on the Home with "Game logo" on at the logo box (drag it in the Screen tab).') + ' ' +
+        ztT('Transparent margins are cut on download / upload. Logos are still pictures (an animated one gives its first frame: the PS5 has no video with transparency).') +
+        (foldField('logoHidesTitle') === 'false' ? '' : ' ' + ztT('A game with a logo hides its fake title.'));
       box.appendChild(tl);
     } else if (k === 'v' && rowKind() === 'sq' && focusKind() !== 'v') {
       var tv = document.createElement('p'); tv.className = 'tip';
@@ -5235,7 +5338,7 @@
     var k = sg.kind, f = CT_FMT[k];
     var box = document.createElement('div');
     box.className = 'sg-box';
-    box.innerHTML = '<h3>SteamGridDB: ' + f.label.toLowerCase() + ' ' + f.ratio + '</h3>' +
+    box.innerHTML = '<h3>SteamGridDB: ' + html(fmtName(k, true)) + '</h3>' +
       '<div class="row"><input class="fold-search sg-q" type="search"><button class="sg-go">Search</button></div>';
     var q = box.querySelector('.sg-q');
     q.value = sg.q;
@@ -5266,10 +5369,10 @@
       box.appendChild(progEl(sg.busy, sg.busyFrac, 'sgBusy'));
     } else if (sg.grids && sg.game) {
       var hd = document.createElement('p'); hd.className = 'tip';
-      hd.textContent = sg.game.name + ': ' + sg.total + ' ' + (sg.anim ? 'animated ' : '') + (k === 'bg'
+      hd.textContent = sg.game.name + ': ' + ztT(sg.total + ' ' + (sg.anim ? 'animated ' : '') + (k === 'bg'
         ? 'backgrounds (SteamGridDB "heroes"). Click one: it is downloaded whole, then pick the 16:9 part and Download.'
         : k === 'lg' ? 'logos (transparent PNG). Click one, then Download: the empty margins are cut.'
-        : f.label.toLowerCase() + ' pictures (' + f.size + '). Click one, then Download.');
+        : fmtName(k, true) + ' pictures (' + f.size + '). Click one, then Download.'));
       box.appendChild(hd);
       if (sg.games && sg.games.length > 1) {
         var back = document.createElement('button'); back.textContent = '\u2039 Other games';
@@ -5335,7 +5438,7 @@
       });
     } else {
       var hint = document.createElement('p'); hint.className = 'tip';
-      hint.textContent = 'Search the game, then the ' + f.label.toLowerCase() + ' pictures show here. The other formats use the same search (click them above).';
+      hint.textContent = ztT('Search the game, then the ' + fmtName(k, true) + ' pictures show here. The other formats use the same search (click them above).');
       box.appendChild(hint);
     }
     dEl.appendChild(box);
@@ -5635,8 +5738,8 @@
     }
     fEl.innerHTML = '';
     if (!list.some(function (f) { return f.space === foldSpace; }))
-      fEl.innerHTML = '<div class="fold-box"><div class="fold-empty">No ' + (foldSpace === 'media' ? 'Media' : 'Games') +
-                      ' folders. Press "+ New folder".</div></div>';
+      fEl.innerHTML = '<div class="fold-box"><div class="fold-empty">' + html(foldSpace === 'media'
+        ? 'No Media folders. Press "+ New folder".' : 'No Games folders. Press "+ New folder".') + '</div></div>';
     list.forEach(function (f, i) {
       if (f.space !== foldSpace) return;
       var card = document.createElement('div');
@@ -6462,7 +6565,10 @@
       return '<svg style="flex:none" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" fill="none" stroke="' + color +
              '" stroke-width="3" stroke-linecap="round"><rect x="9" y="5" width="30" height="38" rx="8" stroke-width="2.6"/>' +
              (id === 'options' ? '<path d="M17 18h14M17 24h14M17 30h14"/>' : '<path d="M24 14v20"/>') + '</svg>';
-    var t = { ps: 'PS', touchpad: '▭' }[id] || id.toUpperCase();
+    if (id === 'touchpad')
+      return '<svg style="flex:none" width="' + size + '" height="' + size + '" viewBox="0 0 48 48" fill="none" stroke="' + color +
+             '" stroke-width="2.6"><rect x="4" y="13" width="40" height="22" rx="7"/></svg>';
+    var t = { ps: 'PS' }[id] || id.toUpperCase();
     if (/^U\+[0-9a-f]+$/i.test(id)) t = String.fromCharCode(parseInt(id.slice(2), 16));
     return '<span style="flex:none;display:inline-grid;place-items:center;min-width:' + size + 'px;height:' + size + 'px;padding:0 ' + Math.round(size * 0.2) +
            'px;border:' + Math.max(2, Math.round(size / 18)) + 'px solid ' + color + ';border-radius:' + size + 'px;font-size:' + Math.round(size * 0.42) +
@@ -6888,7 +6994,7 @@
     bt.className = 'morebtn';
     var show = function () {
       box.style.display = moreOpen[id] ? '' : 'none';
-      bt.textContent = moreOpen[id] ? 'Fewer options ▴' : 'More options (' + n + ') ▾';
+      bt.textContent = moreOpen[id] ? 'Fewer options ▲' : 'More options (' + n + ') ▼';
     };
     bt.onclick = function () { moreOpen[id] = !moreOpen[id]; show(); };
     p.appendChild(bt);
@@ -6946,7 +7052,8 @@
     var v = values(), e = BY[V.sel], vm = VBY[V.sel];
     if (vm) {
       /* a module without a place on the screen */
-      p.innerHTML = '<h3></h3><p class="tip">Whole screen: not one element</p>';
+      p.innerHTML = '<button class="back top">← All elements</button><h3></h3><p class="tip">Whole screen: not one element</p>';
+      p.querySelector('.back.top').onclick = function () { select(null); };
       p.querySelector('h3').textContent = vm.name;
       moduleCards(p, vm.keys, v.fields, BASIC[vm.id] || null, vm.id);
       applyDepends();
@@ -6993,7 +7100,8 @@
       return;
     }
     var r = box(e, v);
-    p.innerHTML = '<h3></h3><p class="tip"></p>';
+    p.innerHTML = '<button class="back top">← All elements</button><h3></h3><p class="tip"></p>';
+    p.querySelector('.back.top').onclick = function () { select(null); };
     p.querySelector('h3').textContent = e.name;
     p.querySelector('.tip').innerHTML = (r.measured ? '<span class="measuredTxt">real PS5 position</span>' : '<span class="estimatedTxt">guessed position (≈)</span>') +
       ' · x ' + Math.round(r.b[0]) + ', y ' + Math.round(r.b[1]) + ', ' + Math.round(r.b[2]) + '×' + Math.round(r.b[3]);
@@ -7022,7 +7130,13 @@
     back.onclick = function () { select(null); };
     p.appendChild(back);
   }
-  function select(id) { V.sel = id; V.multi = []; draw(); panel(); }
+  /* back to the list from an element that was picked in the list: one step back (so Back and
+     "All elements" leave the same steps) */
+  function select(id) {
+    var top = !id && V.sel && !NAV.busy ? navH.state() : null;
+    if (top && top.sel && top.fromList) { navH.back(); return; }
+    V.sel = id; V.multi = []; draw(); panel(); navPush();
+  }
   /* Ctrl + click: several elements selected, moved together (drag or
      arrows). The one picked is the smallest box under the pointer, so a big
      one (the row, more than 1/8 of the screen) gives way to a smaller one
@@ -7698,8 +7812,8 @@
     });
     h.style.display = '';
     h.innerHTML = tabPic(isTool ? 'tools' : tab.id) + '<div class="th-txt"><h2></h2><p class="th-desc"></p>' +
-      (n && !isTool ? '<p class="th-n">' + n + ' fields' + (ch ? ' · <b>' + ch + ' changed</b>' : '') +
-       (ADV ? ' · Advanced on' : ' · turn on <b>Advanced</b> for more') + '</p>' : '') +
+      (n && !isTool ? '<p class="th-n"><span>' + n + ' fields</span>' + (ch ? ' · <b>' + ch + ' changed</b>' : '') +
+       ' · <span>' + (ADV ? 'Advanced on' : 'turn on <b>Advanced</b> for more') + '</span></p>' : '') +
       (isTool ? '<div class="th-sub"></div>' : '') + '</div>';
     h.querySelector('h2').textContent = t.label;
     h.querySelector('.th-desc').textContent = t.desc || '';
@@ -7796,7 +7910,178 @@
     else if (tab.id === 'folders') showFolders(tab.groups);
     else if (tab.id === 'tiles') showTiles(tab.groups);
     else showSections(tab.groups);
+    navPush();
   }
+
+  /* ---- Back: the browser's Back button, in the PS5 browser the O button ----
+     Each view (tab, Info page, Home / Settings / Trophies of the Screen tab, its sub page, the element
+     picked there) is one step: Back goes back view by view to the start view (Screen tab, Home, no
+     element). A page opened on another view (it remembers the last one) gets the start view under it.
+     Open windows, menus and panels close first.
+     In a browser on a computer or a phone the steps are entries of its history (its Back button,
+     popstate). The PS5 browser does not go through them: its O button arrives as the Escape key and,
+     unless the page stops that key at once, closes the browser. So there every O is stopped, the steps
+     are kept in NAV.stack and a short O goes one step back (navBack); on the start view it shows "Close
+     the browser?", which the next short O closes again. Only O held down closes the browser: the page
+     cannot (window.close() and history.back() do nothing there), so it asks the payload, which brings
+     the Home to the front as the PS button does (POST /browser/close; as PS5 Cooling & System Center).
+     `history` in this file is the undo list: the browser's is window.history. */
+  var NAV = { ready: false, busy: false, tv: /PlayStation/i.test(navigator.userAgent || ''), stack: [] };
+  function navStart() { return { zt: 1, tab: 'visual', page: 'home', sys: '', sel: '' }; }
+  function navState() {
+    var vis = current === 'visual' && typeof V === 'object' && V;
+    return { zt: 1, tab: current, page: vis ? V.page : '', sys: vis && V.page === 'settings' ? V.sysSub : '', sel: vis ? V.sel || '' : '' };
+  }
+  function navKey(x) { return [x.tab, x.page, x.sys, x.sel].join('|'); }
+  /* where the steps are kept: NAV.stack in the PS5 browser, the browser history elsewhere */
+  var navH = NAV.tv ? {
+    state: function () { return NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : null; },
+    replace: function (x) { NAV.stack[Math.max(0, NAV.stack.length - 1)] = x; },
+    push: function (x) { NAV.stack.push(x); },
+    back: function () { if (NAV.stack.length > 1) { NAV.stack.pop(); navApply(navH.state()); } }
+  } : {
+    state: function () { var st = window.history.state; return st && st.zt && st.tab ? st : null; },
+    replace: function (x) { window.history.replaceState(x, ''); },
+    push: function (x) { window.history.pushState(x, ''); },
+    back: function () { window.history.back(); }
+  };
+  function navPush() {
+    if (NAV.busy || !current) return;
+    var now = navState();
+    try {
+      if (!NAV.ready) {
+        NAV.ready = true;
+        var st = navH.state(), start = navStart();
+        /* the page reloaded: its entries are still there */
+        if (st) { if (navKey(st) !== navKey(now)) navH.replace(now); return; }
+        navH.replace(start);
+        if (navKey(now) !== navKey(start)) navH.push(now);
+        return;
+      }
+      var was = navH.state();
+      if (was && navKey(was) === navKey(now)) return;
+      /* one element after another: the same step (Back goes to the list, not through every element) */
+      var samePage = was && was.tab === now.tab && was.page === now.page && was.sys === now.sys;
+      if (samePage && was.sel && now.sel) { now.fromList = was.fromList; navH.replace(now); return; }
+      if (samePage && !was.sel && now.sel) now.fromList = true;
+      navH.push(now);
+    } catch (e) { /* a browser that limits the history: Back leaves the page as before */ }
+  }
+  /* closes what is open (windows, menus, panels); true when something was */
+  function navCloseAll() {
+    var open = false;
+    document.querySelectorAll('.iw-back').forEach(function (bg) {
+      var x = bg.id !== 'exitAsk' && !bg.hidden && bg.querySelector('.iw-close');
+      if (x) { x.click(); open = true; }
+    });
+    ['themesPanel', 'moreMenu', 'updPanel'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el && el.classList.contains('open')) { el.classList.remove('open'); open = true; if (id === 'updPanel') updShow(); }
+    });
+    document.querySelectorAll('details[open]').forEach(function (d) { d.open = false; open = true; });
+    return open;
+  }
+  /* shows a step: its tab, page, sub page and element */
+  function navApply(x) {
+    if (!x || !x.tab) return;
+    NAV.busy = true;
+    try {
+      current = x.tab;
+      query = '';
+      var se = document.getElementById('search');
+      if (se) se.value = '';
+      if (x.tab === 'visual' && typeof V === 'object' && V) {
+        if (x.page) { V.page = x.page; store('theme-vpage', V.page); }
+        if (x.sys) { V.sysSub = x.sys; store('theme-vsys', V.sysSub); }
+        V.sel = x.sel || null;
+        V.multi = [];
+      }
+      renderTabs();
+      window.scrollTo(0, 0);
+    } finally { NAV.busy = false; }
+  }
+  window.addEventListener('popstate', function (ev) {
+    if (NAV.tv) return;
+    navCloseAll();
+    navApply(ev.state && ev.state.zt ? ev.state : null);
+  });
+  /* the O button in the PS5 browser: what is open closes, else one step back, on the start view the question */
+  function navBack() {
+    if (navCloseAll()) return;
+    if (query) { navApply(navH.state() || navStart()); return; }   /* a search: back to the view under it */
+    if (NAV.stack.length > 1) { navH.back(); return; }
+    var start = navStart();
+    if (navKey(navState()) !== navKey(start)) { NAV.stack = [start]; navApply(start); return; }
+    exitShow(true);
+  }
+
+  /* ---- "Close the browser?" (PS5 browser, O on the start view) ----
+     Measured on the PS5 (firmware 12.00, 12/2026): O comes as keydown Escape (keyCode 27) and its keyup
+     about 0.1 s later; held, another keydown comes every ~80 ms (without the repeat flag) and the keyup
+     only when it is let go. A press counts as long after O_LONG ms if O is still down: no keyup yet and,
+     in a browser not yet seen to send its keyup, keydowns still repeating. */
+  var EXIT = { open: false, closing: false };
+  var O_LONG = 1000;
+  function exitMode(m) {
+    var box = document.getElementById('exitAsk');
+    if (box) box.querySelectorAll('[data-ea]').forEach(function (el) { el.hidden = el.getAttribute('data-ea') !== m; });
+  }
+  function exitShow(on) {
+    var box = document.getElementById('exitAsk');
+    if (!box) return;
+    EXIT.open = on;
+    if (!on) { EXIT.closing = false; exitMode('ask'); }
+    box.hidden = !on;
+    var ok = document.getElementById('exitAskStay');
+    if (on && ok) ok.focus();
+  }
+  function exitFailed() { EXIT.closing = false; exitShow(true); exitMode('failed'); }
+  /* O held: the payload closes the browser; `info` (a few words on the press) goes to its log */
+  function exitClose(info) {
+    if (EXIT.closing) return;
+    exitShow(true);
+    exitMode('closing');
+    EXIT.closing = true;
+    request('POST', '/browser/close', info).then(function () {
+      /* gone in about a second; still in front after 5 s: say so */
+      setTimeout(function () { if (!EXIT.closing) return; if (document.hidden) exitShow(false); else exitFailed(); }, 5000);
+    }).catch(exitFailed);
+  }
+  (function () {
+    var box = document.getElementById('exitAsk'), ok = document.getElementById('exitAskStay');
+    if (ok) ok.onclick = function () { exitShow(false); };
+    if (box) box.onclick = function (e) { if (e.target === box) exitShow(false); };
+    /* hold: the press going on { t0, last, repeats, up, timer }; upSeen: this browser sends the keyup of O */
+    var hold = null, upSeen = stored('theme-o-up') === '1';
+    function isO(ev) { return ev.key === 'Escape' || ev.key === 'Esc' || ev.keyCode === 27 || ev.key === 'GoBack' || ev.key === 'BrowserBack'; }
+    document.addEventListener('keydown', function (ev) {
+      if (!NAV.tv || !isO(ev)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      var now = Date.now();
+      /* held: the browser repeats the keydown (with or without ev.repeat) until O is let go; before
+         this browser was seen to send its keyup, only keydowns 250 ms apart count as held */
+      if (hold && !hold.up && (ev.repeat || now - hold.last < (upSeen ? 700 : 250))) { hold.repeats++; hold.last = now; return; }
+      if (hold && hold.timer) clearTimeout(hold.timer);
+      var h = { t0: now, last: now, repeats: 0, up: false, timer: 0 };
+      hold = h;
+      /* a short press: the question closes (unless the browser is closing), else one step back */
+      if (EXIT.open) { if (!EXIT.closing) exitShow(false); }
+      else navBack();
+      h.timer = setTimeout(function () {
+        h.timer = 0;
+        var down = !h.up && (upSeen || (h.repeats > 0 && Date.now() - h.last < 400));
+        if (down) exitClose('held ' + (Date.now() - h.t0) + ' ms, ' + h.repeats + ' repeats, keyup ' + (upSeen ? 'seen' : 'not seen yet'));
+      }, O_LONG);
+    }, true);
+    document.addEventListener('keyup', function (ev) {
+      if (!NAV.tv || !isO(ev)) return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      if (!upSeen) { upSeen = true; store('theme-o-up', '1'); }
+      if (hold && !hold.up) { hold.up = true; if (hold.timer) { clearTimeout(hold.timer); hold.timer = 0; } }
+    }, true);
+  })();
 
   /* ---- actions ---- */
   /* the PS5 changes the theme too (folders from the Options menu,
@@ -7986,7 +8271,7 @@
       if (t == null || !/^\d+$/.test(t.trim())) return;
       var el = document.getElementById('reloadCount');
       el.textContent = 'reloads ' + t.trim();
-      el.hidden = false;
+      if (el.hidden) { el.hidden = false; fitHeader(); }
     }).catch(function () {});
   }
   refreshReloads();
@@ -8007,7 +8292,7 @@
 
   document.getElementById('btnApply').onclick = apply;
   document.getElementById('btnFactory').onclick = resetFactory;
-  /* phone: Install / Download / Reset all in the ⋯ menu (they press the same buttons) */
+  /* a narrow window: Install / Download / Reset all in the ⋯ menu (they press the same buttons) */
   (function () {
     var more = document.getElementById('moreMenu');
     document.getElementById('btnMore').onclick = function (e) { e.stopPropagation(); more.classList.toggle('open'); };
@@ -8085,7 +8370,10 @@
       if (realLink(l[2])) {
         var a = document.createElement('a');
         a.href = l[2]; a.target = '_blank'; a.rel = 'noopener';
-        a.textContent = l[2];
+        l[2].split('/').forEach(function (part, i, all) {
+          a.appendChild(document.createTextNode(part + (i < all.length - 1 ? '/' : '')));
+          if (i < all.length - 1) a.appendChild(document.createElement('wbr'));
+        });
         d.children[2].appendChild(a);
         var qd = document.createElement('div');
         qd.className = 'qrbox';
@@ -8221,8 +8509,47 @@
   function showThemeTitle() {
     if (!themeTitleEl) return;
     themeTitleEl.textContent = (themesInfo && themesInfo.active) || '…';
+    fitHeader();
   }
+  function headerOver() { var h = document.querySelector('header'); return !!h && h.scrollWidth > h.clientWidth + 1; }
+  /* the theme's name whole in the top bar: when the bar is too narrow for it (the status pill already as
+     narrow as it gets), its letters get smaller, down to `least` px. false = it does not fit even then */
+  function fitThemeTitle(least) {
+    var box = document.getElementById('themeTitleBox'), e = themeTitleEl;
+    if (!box || !e) return true;
+    e.style.fontSize = ''; e.style.letterSpacing = ''; box.classList.remove('ell');
+    if (!e.clientWidth || !headerOver()) return true;
+    for (var size = 25; size >= (least || 13); size--) {
+      e.style.fontSize = size + 'px';
+      e.style.letterSpacing = (size >= 18 ? 2 : 1) + 'px';
+      if (!headerOver()) return true;
+    }
+    return false;
+  }
+  /* the top bar never wider than the window: first the status pill gives way (CSS), then the theme's name
+     gets smaller letters (down to 16 px), then Install, Download and Reset all go to the ⋯ menu (html.tight)
+     and the name may get smaller still (13 px); only a name too long even then ends in a "…" (.ell: in one
+     colour, so that the "…" shows; the Theme button and the tooltip show it whole) */
+  function fitHeader() {
+    var html = document.documentElement;
+    if (!document.querySelector('header')) return;
+    html.classList.remove('tight');
+    if (fitThemeTitle(16) && !headerOver()) return;
+    html.classList.add('tight');
+    if (!fitThemeTitle(13)) document.getElementById('themeTitleBox').classList.add('ell');
+  }
+  window.addEventListener('resize', fitHeader);
+  window.addEventListener('load', fitHeader);
   themeTitleEl.addEventListener('click', function (ev) { ev.stopPropagation(); document.getElementById('btnThemes').click(); });
+  /* the top bar changes after it was fitted (a longer or shorter status message, the update pill, the reload
+     count): fitted again when the status pill or the room beside the name changes size (in the next frame,
+     so that no size changes while the observer reports) */
+  if (window.ResizeObserver) {
+    var barRO = new ResizeObserver(function () { requestAnimationFrame(fitHeader); });
+    barRO.observe(statusEl);
+    var titleGap = document.querySelector('#themeTitleBox + .grow');
+    if (titleGap) barRO.observe(titleGap);
+  }
   function enc(t) { return encodeURIComponent(t); }
   function themeSafe(t) {
     return String(t || '').trim().replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^[.-]+/, '').replace(/-+$/, '').slice(0, 40);
@@ -9105,7 +9432,8 @@
     }
     if (current !== 'visual' || typing || ev.ctrlKey || ev.metaKey || ev.altKey) return;
     var e = BY[V.sel], step = ev.shiftKey ? 10 : 1;
-    if (ev.key === 'Escape') { select(null); return; }
+    /* Esc: the element list (in the PS5 browser the O button is Back, see navBack) */
+    if (ev.key === 'Escape') { if (V.sel) select(null); return; }
     if (!e) return;
     var keys = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
     if (keys[ev.key]) { ev.preventDefault(); nudge(e, '', keys[ev.key][0], keys[ev.key][1]); }

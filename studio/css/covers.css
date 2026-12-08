@@ -69,7 +69,7 @@
 .cv-gal.f-lg .pick { background: var(--cv-checker); }
 .cv-gal.f-lg .pick img { object-fit: contain; padding: 8%; }
 .cv-pic .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 16px 8px 5px; font-size: 11px; font-weight: 650; text-align: left; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); pointer-events: none; }
-.cv-pic .ck { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent-strong); color: #fff; box-shadow: var(--sh-1); }
+.cv-pic .ck { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--btn-a); color: var(--on-accent); box-shadow: var(--sh-1); }
 .cv-pic .del { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 8px; background: rgba(0, 0, 0, .66); color: #fff; opacity: 0; backdrop-filter: blur(6px); transition: opacity var(--t-1), background var(--t-1); }
 .cv-pic:hover .del, .cv-pic:focus-within .del { opacity: 1; }
 .cv-pic .del:hover { background: var(--err); }
@@ -121,7 +121,7 @@
 .sg-grid.f-lg .sg-item { background: var(--cv-checker); }
 .sg-grid.f-lg .sg-item img { object-fit: contain; padding: 8%; }
 .sg-item .cap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 8px 4px; font-size: 11px; font-weight: 650; text-align: left; color: #fff; background: linear-gradient(transparent, rgba(0, 0, 0, .72)); }
-.sg-item .use { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--accent-strong) 80%, transparent); color: #fff; font-weight: 650; opacity: 0; transition: opacity var(--t-1); }
+.sg-item .use { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--btn-a) 88%, transparent); color: var(--on-accent); font-weight: 650; opacity: 0; transition: opacity var(--t-1); }
 .sg-item:hover .use, .sg-item:focus-visible .use { opacity: 1; }
 .sg-none { padding: var(--s-8) 0; text-align: center; }
 .sg-pager { justify-content: center; }

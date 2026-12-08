@@ -65,3 +65,23 @@ test('every tool the menu sends fits the module (THEME-TOOL takes 16 characters)
     if (it.actionUrl && it.actionUrl.startsWith('ztthemes:tool?'))
       assert.ok(it.actionUrl.length - 'ztthemes:tool?'.length <= 16, it.actionUrl);
 });
+
+test('"label: value" items: French puts a no-break space before the colon', () => {
+  const sw = (lang) => toolItems(load(lang), { on: true, running: true }).find((it) => it.id === 'zt-t-hh').label;
+  assert.equal(sw('fr'), 'Lancer Home Hider avec PS5 Theme Studio : Activé');
+  assert.equal(sw('de'), 'Home Hider mit PS5 Theme Studio starten: Ein');
+  assert.equal(sw('en'), 'Start Home Hider with PS5 Theme Studio: On');
+});
+
+test('sizes in the menu as each language writes them (decimal comma, "Mo" in French)', () => {
+  const cache = (lang, size) => {
+    const sec = load(lang).themeMenuSections({ list: { themes: [], active: '' }, update: {},
+      tools: { ip: '192.0.2.7', cache: size, cacheFiles: 3 } }).find((s) => s[0] === 'zt-tools');
+    return Array.from(sec[2]).find((it) => it.id === 'zt-t-cache').label;
+  };
+  assert.equal(cache('en', '0.0 MB'), 'Clear the picture cache (0.0 MB)');
+  assert.equal(cache('de', '12.5 MB'), 'Bildercache leeren (12,5 MB)');
+  assert.equal(cache('fr', '0.0 MB'), 'Vider le cache des images (0,0 Mo)');
+  assert.equal(cache('pt-BR', '3 MB'), load('pt-BR').tx('tCache') + ' (3 MB)');
+  assert.equal(load('de').txSize('a size the module did not make'), 'a size the module did not make');
+});

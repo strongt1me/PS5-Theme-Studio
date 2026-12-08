@@ -359,6 +359,14 @@ class Protection(ApiCase):
             self.assertEqual(self.call('POST', '/api/v1/themes', b'{}', {'Origin': 'null'})[0], 403)
         self.assertNotIn('X', self.names())
 
+    def test_any_error_with_an_unread_body_still_gets_its_answer(self):
+        # wrong method or path: the body nobody wanted is read away before the answer too
+        for _ in range(25):
+            st, hdr, _ = self.call('PUT', '/themes', b'x' * 100000)
+            self.assertEqual((st, hdr['allow']), (405, 'GET, POST'))
+            self.assertEqual(self.call('PUT', '/api/v1/info', b'x' * 100000)[0], 405)
+            self.assertEqual(self.call('POST', '/api/v1/nope', b'x' * 100000)[0], 404)
+
     def test_error_format(self):
         self.err('GET', '/api/v1/nope', None, 404, 'not-found')
         self.err('GET', '/api/v1/themes/Nope', None, 404, 'not-found')

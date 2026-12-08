@@ -13,6 +13,8 @@ One word for each thing in every language, and the guides in all five languages 
 - **French:** the PS5 menu and notifications now follow French typography (a no-break space before ":", "!" and "?", "…" and typographic apostrophes).
 - **Fixed:** sending a single file said "1 files"; it now says "1 file" (in Spanish "1 archivo", in French "1 fichier").
 - **Guides in every language of the Studio:** quick start, user manual and FAQ as PDF (and HTML) in English, German, Spanish, French and Italian, with screenshots of the Studio. Every release carries them; 1.0.5 got them afterwards.
+- **Editor on the PS5:** the theme's name in the top bar is shown whole (it was cut to "STUDIO-" in the PS5 browser): short of room, the status line gets narrower and the name's letters smaller. The buttons under the theme list wrap at the narrowest zoom, and the status line shows its whole message as a tooltip.
+- **Studio:** buttons and text keep a readable contrast with every accent colour, in light and dark; the About logo has its proper size; a library search without a match says so and offers to clear the search; choices and buttons wrap instead of being cut (Spanish, Italian); in a narrow window the closed side panel no longer covers the left bar.
 
 Consoles running 1.0.0 to 1.0.5 find this update under Options > PS5 Theme Studio > Updates.
 

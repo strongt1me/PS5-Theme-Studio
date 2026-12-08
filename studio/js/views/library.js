@@ -99,6 +99,10 @@ export function renderLibrary(root) {
     const q = query.trim().toLowerCase();
     const list = app.themes.filter(x => !q || (x.title || x.name).toLowerCase().includes(q) || x.name.toLowerCase().includes(q)).sort((a, b) => b.modified - a.modified);
     grid.replaceChildren(...list.map(themeCard));
+    /* a search without a match says so, rather than leaving an empty gap above the promo cards */
+    if (q && !list.length) grid.append(h('div', { class: 'empty', style: { gridColumn: '1 / -1', padding: 'var(--s-8) var(--s-6)' } },
+      h('p', null, t('panel.noResults', { q: query.trim() })),
+      btn(t('library.search.clear'), { size: 'sm', icon: 'x', onClick: () => { query = ''; search.value = ''; draw(); search.focus(); } })));
     if (!q) grid.append(h('button', { class: 'tcard new', type: 'button', onClick: () => openNewTheme() }, icon('plus'), t('library.new.card'), h('small', { class: 'dim', style: { fontWeight: 400 } }, t('library.drop'))));
   }
   search.addEventListener('input', () => { query = search.value; draw(); });

@@ -64,6 +64,11 @@
         if (patterns[i][0].test(key)) { v = key.replace(patterns[i][0], patterns[i][1]); break; }
       }
     }
+    /* a field's explanation followed by " ·" (its default comes next): the explanation's translation */
+    if (v === undefined && / ·$/.test(key)) {
+      var bare = lookup(key.slice(0, -2));
+      if (bare !== undefined) v = bare + ' ·';
+    }
     return v === '' ? undefined : v;
   }
 

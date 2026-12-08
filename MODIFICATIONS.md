@@ -8,7 +8,7 @@ ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-
 Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
 pages, the payload start notification, the log headers and the documentation.
 
-Modified by strongt1me, December 2026 (last change: 2026-12-05). The exact changes to the ZhiThemes sources are
+Modified by strongt1me, December 2026 (last change: 2026-12-08). The exact changes to the ZhiThemes sources are
 the patches in `build/apply_creator_patches.py`, applied to the unchanged ZhiThemes 0.1.1-alpha source. Every
 published ELF is built from that source plus this repository; both are available, so the complete corresponding
 source of the binary is.
@@ -53,6 +53,13 @@ source of the binary is.
   did). Each format also gets a "Download template" button: an empty picture in the format's size with the safe
   area marked, drawn in the browser.
 - Languages: English, Deutsch, Español, Français, Italiano.
+- Every accent colour stays readable, dark and light: `studio/js/accent.js` sets the accent's lightness and the text
+  colour of its buttons per hue (tests: `tests/studio/accent.test.mjs`). UI check: `tools/studio_audit.mjs`.
+- Display fixes found by that check and by looking at every view (dark and light, 1600, 1100 and 640 pixels wide):
+  the logo in Settings > About has its size again (it filled the dialog), a library search without a match says so
+  (with a button that clears it), buttons and choices ("Normal | Bold | Italic | Bold italic") in a narrow side
+  panel wrap instead of being cut off, and in a narrow window the closed settings panel no longer covers part of
+  the side rail (closed, it is out of the Tab order too).
 - `studio/data/fields.json` is generated from the engine by `tools/extract_fields.py` (568 fields with ranges,
   defaults and conditions), so the Advanced view covers every field.
 
@@ -68,6 +75,17 @@ source of the binary is.
   the external Google Fonts request was removed.
 - "Report a problem" points to PS5 Theme Studio's issues (`strongt1me/PS5-Theme-Studio`), not ZhiThemes', and
   the report file is called `PS5-Theme-Studio-report-<time>.txt`. The links to the original project stay.
+- Back, view by view: each view (tab, Info page, Home / Settings / Trophies of the Screen tab, the element picked
+  there) is one step, so the browser's Back button goes back to the start view. In the PS5 browser the O button
+  (it arrives as the Escape key) does the same: open windows and menus close first, and on the start view it shows
+  "Close the browser?". Only O held down (about one second) closes the browser, through the payload's
+  `POST /browser/close` (below), as in PS5 Cooling & System Center. Tests: `tools/navtest.mjs`.
+- Readability: the grey secondary texts (a tab's second line, field counts, hints) are lighter, with a contrast of at
+  least 4.5:1, the language menu opens inside the window when the PS5 browser is zoomed in, the buttons under the
+  theme list wrap at the narrowest zoom, and the status line shows its whole message as a tooltip. The theme's
+  name in the top bar is always shown whole: short of room, the status line gets narrower first, then the name's
+  letters get smaller, then Install, Download and Reset move to the ⋯ menu; only a name too long even then ends
+  in "…". Checked by `tools/ui_audit.mjs` in every language and zoom size.
 
 **Theme engine** (`app/theme.js`)
 - New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Tried on a real PS5 (firmware 12.00) with 5 apps; filling the row beyond the stock count has not been tried there.
@@ -118,6 +136,11 @@ Everything else in the engine is unchanged.
 - The Options menu opens the PS5 web browser (Tools > Editor, About): the ShellUI module looks up
   `sceSystemServiceLaunchWebBrowser` with its other system calls and calls it in a thread of its own. If the
   browser does not open, a notification gives the address to open on a PC or phone.
+- `POST /browser/close` in the module's web server (patch 12): the editor asks for it when O is held down in the PS5
+  browser. The page cannot close the browser itself, so the module brings the Home to the front as the PS button
+  does (`pshomeui:navigateToHome`, `sceShellUIUtilLaunchByUri` in a thread of its own), and the browser closes on
+  the way. Only the console's own browser may ask (the peer is the console's address or 127.0.0.1), and only the
+  editor's page (a request whose Origin is another site is refused).
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start
