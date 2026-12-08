@@ -41,7 +41,7 @@ class NotifyTexts(unittest.TestCase):
     def test_updates(self):
         self.assertEqual(nt.prefixed("version 1.0.0 is the latest.", DE), "PS5 Theme Studio: Version 1.0.0 ist aktuell.")
         self.assertEqual(nt.prefixed("downloading version 1.0.1...", FR),
-                         "PS5 Theme Studio : Téléchargement de la version 1.0.1...")
+                         "PS5 Theme Studio\u00a0: Téléchargement de la version 1.0.1…")
         self.assertEqual(nt.prefixed("version 1.0.1 is installed. Restart the PS5 to use it (ZhiThemes was already "
                                      "loaded 3 times since the PS5 started).", DE),
                          "PS5 Theme Studio: Version 1.0.1 ist installiert. Starte die PS5 neu, um sie zu nutzen "
@@ -64,7 +64,7 @@ class NotifyTexts(unittest.TestCase):
                                      " (a USB stick with ZhiThemes/no_theme keeps ZhiThemes off)", DE),
                          "PS5 Theme Studio: Theme Neon vom USB-Stick installiert und aktiv"
                          " (ein USB-Stick mit ZhiThemes/no_theme lässt die Themes aus)")
-        self.assertEqual(nt.prefixed("theme Neon in use", FR), "PS5 Theme Studio : Thème Neon utilisé")
+        self.assertEqual(nt.prefixed("theme Neon in use", FR), "PS5 Theme Studio\u00a0: Thème Neon utilisé")
         self.assertEqual(nt.prefixed("Neon.ztheme not installed: broken ZIP file (now Neon.ztheme.failed)", ES),
                          "PS5 Theme Studio: Neon.ztheme no instalado: archivo ZIP dañado (ahora Neon.ztheme.failed)")
         self.assertEqual(nt.prefixed("neon.zip not installed: cannot write /data/ZhiThemes/Themes/neon/theme.js", DE),
@@ -90,7 +90,7 @@ class NotifyTexts(unittest.TestCase):
     def test_header(self):
         h = nt.header()
         self.assertIn("namespace zt_i18n", h)
-        self.assertIn('"PS5 Theme Studio : "', h)
+        self.assertIn('"PS5 Theme Studio\u00a0: "', h)  # French: no-break space before the colon
         self.assertNotIn("@ROWS@", h)
 
 

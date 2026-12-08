@@ -1,9 +1,9 @@
 {
- "version": "1.0.5",
- "build": 1005,
- "size": 13683360,
- "sha256": "93c8af6ff4868329d567d3e2077d526e761b522eda6e11e053007f47f7739e19",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.5/PS5-Theme-Studio-1.0.5.elf",
- "notes": "One ELF for everything: the payload now brings Home Hider 2.1 by Euphoric-Dev along and starts it, so the Studio's Home screen view works without loading Home Hider yourself. Switch it off under Options > PS5 Theme Studio > Tools.",
- "sig": "6eH6VpnGKG66c0SSCTHVY3CwAMZKMUTX8+NqhEEPZIKzcr7aj3FYrdfev7LnQL3CfZUg+NVSph0tE4IjbvT9Bg=="
+ "version": "1.0.6",
+ "build": 1006,
+ "size": 13699744,
+ "sha256": "b286572d8bbef32f010bd0e45b87a00efcecfb82c1e44cc017be6c6287f9ac66",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.6/PS5-Theme-Studio-1.0.6.elf",
+ "notes": "One word for each thing in every language: the PS5 menu, the notifications, the editor and the Studio now use the same names (French with French typography). Sending one file says \"1 file\". New guides (quick start, manual, FAQ) in English, German, Spanish, French and Italian come with every release.",
+ "sig": "30BZHZFOgsHl85Uu2sMzGrTQNVcw+HuYnZtjv8Zw/HYqhwCEtVPuij2IyCCdWbYiSaLm+D0vvcx22AF2K7I/CQ=="
 }

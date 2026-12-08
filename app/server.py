@@ -1674,7 +1674,7 @@ class Store:
 # Studio: helpers of the REST API (file types, ranges, settings <-> theme values, the PS5 link)
 # ---------------------------------------------------------------------------
 
-STUDIO_VERSION = '1.0.5'
+STUDIO_VERSION = '1.0.6'
 API_PREFIX = '/api/v1'
 PS5_TIMEOUT = 4.0           # seconds to connect to / hear from a PS5 for the small requests
 MAX_API_JSON = 4 << 20

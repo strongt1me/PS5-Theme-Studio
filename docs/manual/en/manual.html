@@ -56,7 +56,7 @@ stops. Starting <code>Start-Studio.bat</code> a second time opens the Studio tha
 starts along with it; there is nothing else to load. Two hints may come first:</p>
 <table class="wide1">
 <tr><th>Message on the PS5</th><th>What to do</th></tr>
-<tr><td>Stop moving on the Home for a moment.</td><td>Let go of the controller briefly. Loading starts once it is left alone.</td></tr>
+<tr><td>Stop moving on the Home screen for a moment.</td><td>Let go of the controller briefly. Loading starts once it is left alone.</td></tr>
 <tr><td>… will load when you leave the payload manager.</td><td>Close the payload manager (browser). Then the theme loads.</td></tr>
 </table>
 
@@ -146,12 +146,12 @@ theme big and slow.</p>
 <h3>Tiles and game page</h3>
 <figure class="shot center" data-shot="editor-hub" data-width="80"><figcaption>Tiles, here with the preview of the game page</figcaption></figure>
 <p>Shape, size, number and focus frame of the tiles. The Games row shows up to 20 games, so you hardly need to open the
-library; from 13 on, the PS5 fills the row with all installed games. <span class="ui">Apps in the Media row</span> (up to 30)
+Game Library; from 13 on, the PS5 fills the row with all installed games. <span class="ui">Apps in the Media row</span> (up to 30)
 is <b>experimental</b>: if the Home screen looks wrong with it, set the value back to 0.</p>
 
 <h3>Top bar, text and effects</h3>
 <ul>
-<li><b>Top bar:</b> tabs, the quick-access tabs (Recently played, Favourites, Never played), icons and clock.</li>
+<li><b>Top bar:</b> tabs, the extra tabs (Recently played, Favourites, Never played), icons and clock.</li>
 <li><b>Text:</b> font, game titles and text shadow. Your own fonts go into the theme.</li>
 <li><b>Effects:</b> glow, animations and the system background.</li>
 </ul>
@@ -181,7 +181,7 @@ like. You open the original ZhiThemes editor under <span class="menu">Settings &
 <li>A wallpaper, overlay or Settings background is on, but its file is missing.</li>
 <li>A big video, a big picture or a big theme overall.</li>
 <li>Tab text, game title or clock are hard to read on your background (contrast).</li>
-<li>Very many particles (40 to 60 are usually enough), or tiles bigger than the selected tile.</li>
+<li>Very many particles (40 to 60 are usually enough), or tiles bigger than the focused tile.</li>
 <li>Values that were not plain numbers, switches or texts and were replaced by the PS5 defaults.</li>
 </ul>
 <p>Some hints can be fixed with one click. You can send at any time anyway.</p>
@@ -223,10 +223,10 @@ When it is off, the theme is only installed.</li>
 <span class="ui">Export .ztheme</span> in the editor or from a card's menu in the library. To import, drag
 <code>.ztheme</code> or <code>.zip</code> files into the window. If the name is taken, the new theme gets a number (<code>Name-2</code>).</p>
 
-<h3>By USB stick</h3>
-<p>Without a network, copy the <code>.ztheme</code> to a USB stick, into the folder <code>ZhiThemes/Themes/</code>
+<h3>By USB drive</h3>
+<p>Without a network, copy the <code>.ztheme</code> to a USB drive, into the folder <code>ZhiThemes/Themes/</code>
 (<code>ZhiThemes/</code>, <code>Themes/</code> or the top folder work too). Then on the PS5:
-<span class="menu">Options &gt; PS5 Theme Studio &gt; Themes &gt; Install from USB</span>. When the file on the stick changes,
+<span class="menu">Options &gt; PS5 Theme Studio &gt; Themes &gt; Install from USB</span>. When the file on the drive changes,
 <span class="ui">Update from USB</span> appears there.</p>
 
 <h3>Gallery</h3>
@@ -305,8 +305,8 @@ the PS5.</div>
 <li><span class="ui">Use</span> makes a video the background.</li>
 <li><span class="ui">Add MP4</span>: H.264 or HEVC, up to 4K and 8 GB. Or drag files onto the page.</li>
 </ol>
-<p>Videos in a folder <code>liveshell</code> on a USB stick show up too. The live wallpaper comes from LiveShell (ZiZc3),
-which is built into Home Hider. It is separate from a theme's video wallpaper.</p>
+<p>Videos in a folder <code>liveshell</code> on a USB drive show up too. The live wallpaper comes from LiveShell (ZiZc3),
+which is built into Home Hider. It is separate from a theme's wallpaper video.</p>
 </div>
 </div>
 
@@ -338,9 +338,9 @@ it is not started twice.</div>
 <tr><th>Item</th><th>What it does</th></tr>
 <tr><td>Installed (number)</td><td>Your themes on the PS5. Pick one to use it; the active one says <span class="ui">(in use)</span>.</td></tr>
 <tr><td>PS5 default (PS5 Theme Studio off)</td><td>Back to the stock look. Only this menu item stays, so you can pick a theme again.</td></tr>
-<tr><td>Install from USB / Update from USB</td><td>Install themes from a USB stick, or install a newer file over one.</td></tr>
+<tr><td>Install from USB / Update from USB</td><td>Install themes from a USB drive, or install a newer file over one.</td></tr>
 <tr><td>Install from the Install folder</td><td>Files you copied (by FTP, for example) to <code>/data/ZhiThemes/Install/</code>.</td></tr>
-<tr><td>Back up all themes to USB</td><td>Copies all themes to the USB stick.</td></tr>
+<tr><td>Back up all themes to USB</td><td>Copies all themes to the USB drive.</td></tr>
 </table>
 
 <h3>Quick settings</h3>
@@ -356,7 +356,7 @@ it is not started twice.</div>
 <tr><td>Check for updates</td><td>Asks for a new version; next to it is when it last looked.</td></tr>
 <tr><td>Check automatically</td><td>Looks once a day by itself and tells you about a new version.</td></tr>
 <tr><td>New version &gt; Download and install</td><td>Downloads and installs the update (see the chapter Updates).</td></tr>
-<tr><td>Report the problem</td><td>Appears after a crash: copies the logs to the USB stick or puts them into the editor (Logs tab).</td></tr>
+<tr><td>Report the problem</td><td>Appears after a crash: copies the logs to the USB drive or puts them into the editor (Logs tab).</td></tr>
 </table>
 
 <h3>Tools</h3>
@@ -366,8 +366,8 @@ it is not started twice.</div>
 <tr><td>Home Hider: http://…:8090</td><td>Opens Home Hider's menu (or starts it if it is not running).</td></tr>
 <tr><td>Start Home Hider with PS5 Theme Studio</td><td>On or Off, see the chapter Home screen.</td></tr>
 <tr><td>Reload the theme</td><td>Reloads the active theme, for example after a change in the editor.</td></tr>
-<tr><td>Clear the picture cache</td><td>Deletes cached pictures. The Home screen makes again what it needs.</td></tr>
-<tr><td>Copy logs to USB</td><td>For bug reports; the message names the folder on the stick.</td></tr>
+<tr><td>Clear the picture cache</td><td>Deletes cached pictures. The Home screen then makes what it needs again.</td></tr>
+<tr><td>Copy logs to USB</td><td>For bug reports; the message names the folder on the drive.</td></tr>
 </table>
 
 <h3>About</h3>
@@ -425,8 +425,8 @@ Studio and payload from the same release fit together best.</p>
 <h3>Safe mode</h3>
 <p>If the Home screen crashes twice in a row, PS5 Theme Studio turns the theme off (safe mode). Then send the ELF again and
 pick another theme or <span class="ui">PS5 default</span>.</p>
-<p>Emergency brake: create an empty file <code>ZhiThemes/no_theme</code> on a USB stick. As long as the stick is plugged in,
-the themes stay off. Pull the stick and pick a theme that works.</p>
+<p>Emergency brake: create an empty file <code>ZhiThemes/no_theme</code> on a USB drive. As long as the drive is plugged in,
+the themes stay off. Unplug the drive and pick a theme that works.</p>
 
 <h3>The ports</h3>
 <table>
@@ -439,7 +439,7 @@ the themes stay off. Pull the stick and pick a theme that works.</p>
 
 <h3>Logs and bug reports</h3>
 <ul>
-<li><span class="menu">Tools &gt; Copy logs to USB</span> copies the PS5's logs to the stick.</li>
+<li><span class="menu">Tools &gt; Copy logs to USB</span> copies the PS5's logs to the USB drive.</li>
 <li>After a crash, <span class="menu">Updates</span> offers <span class="ui">Report the problem</span>.</li>
 <li>Report bugs at <code>github.com/strongt1me/PS5-Theme-Studio/issues</code> with firmware, version and the logs.</li>
 </ul>

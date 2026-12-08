@@ -135,15 +135,15 @@ START_NEW = r"""  char extra[200] = "";
     {"¡Bienvenido a PS5 Theme Studio! \xF0\x9F\x8E\xA8", "Basado en ZhiThemes by %s %s (versión modificada).",
      "Abre %s:%d para gestionar tus temas.", "la IP de la consola",
      "Instalando el nuevo tema de la carpeta Install", "Instalando %d temas de la carpeta Install",
-     "PS5 Theme Studio está desactivado (predeterminado de PS5): Opciones en un icono > PS5 Theme Studio para elegir un tema",
+     "PS5 Theme Studio está desactivado (predeterminado de PS5): Opciones en un mosaico > PS5 Theme Studio para elegir un tema",
      "Cargando %s",
      "\xE2\x9A\xA0 Cargado %d veces sin reiniciar: reinicia la PS5 antes de seguir probando.", "¡Actualizado! "},
-    {"Bienvenue dans PS5 Theme Studio ! \xF0\x9F\x8E\xA8", "Basé sur ZhiThemes by %s %s (version modifiée).",
-     "Ouvrez %s:%d pour gérer vos thèmes.", "l'IP de la console",
+    {"Bienvenue dans PS5 Theme Studio\xC2\xA0! \xF0\x9F\x8E\xA8", "Basé sur ZhiThemes by %s %s (version modifiée).",
+     "Ouvrez %s:%d pour gérer vos thèmes.", "l’IP de la console",
      "Installation du nouveau thème depuis le dossier Install", "Installation de %d thèmes depuis le dossier Install",
-     "PS5 Theme Studio est désactivé (PS5 par défaut) : Options sur une vignette > PS5 Theme Studio pour choisir un thème",
+     "PS5 Theme Studio est désactivé (PS5 par défaut)\xC2\xA0: Options sur une vignette > PS5 Theme Studio pour choisir un thème",
      "Chargement de %s",
-     "\xE2\x9A\xA0 Chargé %d fois sans redémarrage : redémarrez la PS5 avant d'autres tests.", "Mis à jour ! "},
+     "\xE2\x9A\xA0 Chargé %d fois sans redémarrage\xC2\xA0: redémarrez la PS5 avant d’autres tests.", "Mis à jour\xC2\xA0! "},
   };
   int sys_lang = 1; /* SCE_SYSTEM_SERVICE_PARAM_ID_LANG: 1 = English */
   if (sceSystemServiceParamGetInt(1, &sys_lang) < 0)

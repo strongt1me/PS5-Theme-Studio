@@ -5,6 +5,19 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## 1.0.6 – 2026-12-08
+
+One word for each thing in every language, and the guides in all five languages of the Studio.
+
+- **The same words everywhere.** In every language, the Studio, the editor, the PS5 menu and the PS5's notifications now call each thing by one name: the PS5's own word where it has one. English now says "USB drive" throughout, German "Logs", "Spielebibliothek" and "Zuletzt gespielt", Spanish "mosaico" for a tile, French "clé USB" and "Multimédia", Italian "log". The guides follow these words in every language.
+- **French:** the PS5 menu and notifications now follow French typography (a no-break space before ":", "!" and "?", "…" and typographic apostrophes).
+- **Fixed:** sending a single file said "1 files"; it now says "1 file" (in Spanish "1 archivo", in French "1 fichier").
+- **Guides in every language of the Studio:** quick start, user manual and FAQ as PDF (and HTML) in English, German, Spanish, French and Italian, with screenshots of the Studio. Every release carries them; 1.0.5 got them afterwards.
+
+Consoles running 1.0.0 to 1.0.5 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.6](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.6)
+
 ## 1.0.5 – 2026-12-07
 
 One ELF for everything: the PS5 payload now brings Home Hider along.
