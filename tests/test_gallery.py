@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
 from test_api_v1 import ApiCase, JPG  # noqa: E402
-from test_server import PNG, SAMPLES  # noqa: E402
+from test_server import PNG, SAMPLES, needs_samples  # noqa: E402
 
 TOOL = os.path.join(ROOT, 'gallery-template', 'tools', 'add_theme.py')
 
@@ -120,6 +120,8 @@ class GalleryApi(ApiCase):
         return httpd
 
     def sample(self):
+        if not SAMPLES:
+            self.skipTest('themes_examples/ (sample themes, not in the repository) is missing')
         with open(SAMPLES[0], 'rb') as f:
             pack = f.read()
         return pack, json.loads(zipfile.ZipFile(io.BytesIO(pack)).read('theme.json'))['name']
@@ -263,6 +265,7 @@ class AddThemeTool(unittest.TestCase):
         return subprocess.run([sys.executable, '-I', '-X', 'utf8', TOOL, *args], capture_output=True, text=True,
                               encoding='utf-8')
 
+    @needs_samples
     def test_add_and_update(self):
         pic = os.path.join(self.tmp, 'p.png')
         with open(pic, 'wb') as f:
@@ -287,6 +290,7 @@ class AddThemeTool(unittest.TestCase):
             idx = json.load(f)
         self.assertEqual([(e['id'], e['name']) for e in idx['themes']], [('neon', 'Neon 2')])
 
+    @needs_samples
     def test_refuses(self):
         repo = os.path.join(self.tmp, 'repo')
         bad_pic = os.path.join(self.tmp, 'p.png')

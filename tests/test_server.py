@@ -29,6 +29,9 @@ sys.path.insert(0, APP)
 import server  # noqa: E402
 
 SAMPLES = sorted(glob.glob(os.path.join(ROOT, 'themes_examples', 'Themes', '*.ztheme')))
+# the sample themes carry third-party media and are not in the repository (.gitignore, CREDITS.md):
+# the tests that read them are skipped in a plain clone, for example on GitHub's test runs
+needs_samples = unittest.skipUnless(SAMPLES, 'themes_examples/ (sample themes, not in the repository) is missing')
 PNG = b'\x89PNG\r\n\x1a\n' + b'\x00' * 40
 FONT = b'\x00\x01\x00\x00' + b'\x00' * 40
 MP4 = b'\x00\x00\x00\x18ftypmp42' + b'\x00' * 40
@@ -103,6 +106,7 @@ class ServerCase(unittest.TestCase):
 
 
 class SampleThemes(ServerCase):
+    @needs_samples
     def test_install_and_export_every_sample(self):
         self.assertEqual(len(SAMPLES), 9)
         for path in SAMPLES:
@@ -145,6 +149,7 @@ class SampleThemes(ServerCase):
                 for n in orig.namelist():
                     self.assertEqual(z.read(n), orig.read(n), n)
 
+    @needs_samples
     def test_name_collision_and_replace(self):
         with open(SAMPLES[0], 'rb') as f:
             pack = f.read()

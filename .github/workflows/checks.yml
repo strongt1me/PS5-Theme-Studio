@@ -1,0 +1,60 @@
+# Runs the checks that need no console, no ELF build and no browser on every push and pull request.
+# The sample themes (themes_examples/) are not in the repository; the tests that need them are skipped here.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: Checks (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows: the Studio ZIP ships Python for Windows; Linux: what other contributors often use
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"   # the Python of the release ZIP (tools/make_release_zip.py)
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Python tests
+        run: python -I -X utf8 -m unittest discover -s tests
+
+      - name: Studio tests (Node)
+        run: node --test "tests/studio/*.test.mjs"
+
+      - name: Studio texts in every language
+        run: python -I -X utf8 tools/check_studio_i18n.py
+
+      - name: Language packs of the classic editor
+        run: python -I -X utf8 tools/build_editor.py --check
+
+      - name: User guides complete in every language
+        run: python -I -X utf8 tools/build_docs.py --check
+
+      - name: app/editor.html is built from its sources
+        if: runner.os == 'Linux'
+        run: |
+          python -I -X utf8 tools/build_editor.py
+          git diff --exit-code --stat app/editor.html

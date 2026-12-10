@@ -1,0 +1,25 @@
+name: Idea / Idee
+description: Suggest something new for the Studio or the PS5 payload. / Etwas Neues für das Studio oder die PS5-Payload vorschlagen.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like? / Was wünschst du dir?
+      description: Describe what you want to do, not only how. / Beschreibe, was du machen möchtest, nicht nur wie.
+    validations:
+      required: true
+
+  - type: textarea
+    id: why
+    attributes:
+      label: Why does it help? / Wobei hilft es?
+    validations:
+      required: false
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Pictures, examples, links / Bilder, Beispiele, Links
+    validations:
+      required: false

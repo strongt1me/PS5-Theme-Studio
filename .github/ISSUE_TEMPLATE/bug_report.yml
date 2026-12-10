@@ -1,0 +1,83 @@
+name: Bug report / Fehler melden
+description: Something does not work in the Studio or on the PS5. / Etwas funktioniert im Studio oder auf der PS5 nicht.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or German are both fine. / Danke für die Meldung! Englisch oder Deutsch, beides geht.
+
+        **Logs help most / Logs helfen am meisten:** on the PS5, *Options > PS5 Theme Studio > Tools > Copy logs to USB*, then attach the files below. After a crash following an update: *Updates > Report the problem*.
+        Auf der PS5 *Optionen > PS5 Theme Studio > Werkzeuge > Logs auf USB kopieren*, dann die Dateien unten anhängen. Nach einem Absturz nach einem Update: *Updates > Problem melden*.
+
+        Please remove anything private (IP addresses, account names) before you post. / Bitte vor dem Absenden Privates entfernen (IP-Adressen, Kontonamen).
+
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where does it happen? / Wo passiert es?
+      options:
+        - PS5 (payload, Home screen, menu) / PS5 (Payload, Startbildschirm, Menü)
+        - Studio on the PC / Studio auf dem PC
+        - Classic editor in the PS5 browser / Klassischer Editor im PS5-Browser
+        - Home screen view, Home Hider, live wallpaper / Startbildschirm-Seite, Home Hider, Live-Hintergrund
+        - Update / Update
+        - Somewhere else / Woanders
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: PS5 Theme Studio version / Version
+      description: "Studio: gear at the top right > *About*. PS5: *Options > PS5 Theme Studio > Updates*. / Studio: Zahnrad oben rechts > *Über*. PS5: *Optionen > PS5 Theme Studio > Updates*."
+      placeholder: "1.0.6"
+    validations:
+      required: true
+
+  - type: input
+    id: firmware
+    attributes:
+      label: PS5 firmware / Firmware
+      placeholder: "12.00"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: loader
+    attributes:
+      label: How do you load the payload? / Wie lädst du die Payload?
+      options:
+        - ELF loader from the PC (port 9021) / ELF-Loader vom PC (Port 9021)
+        - Payload manager in the PS5 browser / Payload Manager im PS5-Browser
+        - Autoload / Autoload
+        - Other / Anders
+    validations:
+      required: false
+
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened? / Was ist passiert?
+      description: What did you expect, and what happened instead? / Was hast du erwartet, und was ist stattdessen passiert?
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / Schritte zum Nachstellen
+      placeholder: |
+        1.
+        2.
+        3.
+    validations:
+      required: false
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs, screenshots, theme / Logs, Screenshots, Theme
+      description: Drag the files in here. A `.ztheme` that shows the problem helps too. / Dateien hier hineinziehen. Ein `.ztheme`, bei dem der Fehler auftritt, hilft auch.
+    validations:
+      required: false

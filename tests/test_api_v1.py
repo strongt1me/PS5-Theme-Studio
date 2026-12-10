@@ -28,7 +28,7 @@ APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 sys.path.insert(0, HERE)
 import server  # noqa: E402
-from test_server import FONT, MP4, PNG, SAMPLES, make_pack, theme_json  # noqa: E402
+from test_server import FONT, MP4, PNG, SAMPLES, make_pack, needs_samples, theme_json  # noqa: E402
 
 JPG = b'\xff\xd8\xff\xe0' + b'\x00' * 40
 WEBP = b'RIFF\x00\x00\x00\x00WEBPVP8 ' + b'\x00' * 20
@@ -465,6 +465,7 @@ class ThemeCrud(ApiCase):
         self.err('PUT', '/api/v1/themes/Round', {'settings': {}, 'author': 5}, 400, 'bad-field')
         self.err('PUT', '/api/v1/themes/Nope', {'settings': {}}, 404, 'not-found')
 
+    @needs_samples
     def test_the_theme_in_use_of_the_classic_editor_is_never_touched(self):
         self.assertEqual(self.active(), 'Default')
         def active_file():
@@ -564,6 +565,7 @@ class ThemeCrud(ApiCase):
 
 
 class PackAndImport(ApiCase):
+    @needs_samples
     def test_every_sample_imports_without_activation_and_exports_identically(self):
         self.assertEqual(len(SAMPLES), 9)
         for path in SAMPLES:
@@ -595,6 +597,7 @@ class PackAndImport(ApiCase):
                 check = self.ok('GET', '/api/v1/themes/%s/pack?check=1' % theme)
                 self.assertEqual((check['files'], check['missing']), (len(orig.namelist()) - 1, 0))
 
+    @needs_samples
     def test_collisions_and_replace(self):
         with open(SAMPLES[0], 'rb') as f:
             pack = f.read()
@@ -631,6 +634,7 @@ class PackAndImport(ApiCase):
         self.assertEqual(st, 201)
         self.assertEqual(self.ok('GET', '/api/v1/themes/Mixed')['settings'], {'tileSize': 1})
 
+    @needs_samples
     def test_font_round_trip_through_pack_and_import(self):
         with zipfile.ZipFile(next(p for p in SAMPLES if p.endswith('RoundAround.ztheme'))) as z:
             font = z.read('fonts/Matcha_Style.otf')
@@ -859,6 +863,7 @@ class PrefsBackupInfo(ApiCase):
         self.assertEqual(self.call('PUT', '/api/v1/prefs', ok)[0], 200)
         self.assertEqual(self.call('DELETE', '/api/v1/prefs')[0], 405)
 
+    @needs_samples
     def test_backup_and_restore_into_a_fresh_data_folder(self):
         with zipfile.ZipFile(next(p for p in SAMPLES if p.endswith('RoundAround.ztheme'))) as z:
             font = z.read('fonts/Matcha_Style.otf')
