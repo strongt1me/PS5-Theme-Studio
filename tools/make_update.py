@@ -30,6 +30,16 @@ import tempfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+
+def shown(path):
+    """path as printed: relative to the repository, or as it is when it is on another drive (Windows)"""
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+
+
 sys.path.insert(0, os.path.join(ROOT, "build"))
 import studio_release as rel  # noqa: E402
 
@@ -155,7 +165,7 @@ def check_older(out_path):
         return
     if old_build > rel.BUILD or (old_build == rel.BUILD and old_version != rel.VERSION):
         sys.exit("ERROR: %s has build %d (version %s) already: raise BUILD in build/studio_release.py"
-                 % (os.path.relpath(out_path, ROOT), old_build, old_version))
+                 % (shown(out_path), old_build, old_version))
 
 
 def make(elf_path, notes, key_path, out_path, pldmgr_path=PLDMGR):
@@ -182,7 +192,7 @@ def make(elf_path, notes, key_path, out_path, pldmgr_path=PLDMGR):
     with open(out_path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(m, f, indent=1, ensure_ascii=False)
         f.write("\n")
-    print("written: %s" % os.path.relpath(out_path, ROOT))
+    print("written: %s" % shown(out_path))
     write_pldmgr(m, pldmgr_path)
     print("1. GitHub release with the tag v%s, the ELF uploaded as %s (%d bytes, sha256 %s)"
           % (rel.VERSION, asset, m["size"], m["sha256"]))
@@ -213,7 +223,7 @@ def write_pldmgr(m, path, day=None):
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(pldmgr_entry(m, day), f, indent=2, ensure_ascii=False)
         f.write("\n")
-    print("written: %s" % os.path.relpath(path, ROOT))
+    print("written: %s" % shown(path))
 
 
 def check_pldmgr(m, path):
@@ -222,10 +232,10 @@ def check_pldmgr(m, path):
         with open(path, encoding="utf-8") as f:
             p = json.load(f)["payloads"][0]
     except (OSError, ValueError, KeyError, IndexError, TypeError) as e:
-        print("%s: cannot read it (%s)" % (os.path.relpath(path, ROOT), e))
+        print("%s: cannot read it (%s)" % (shown(path), e))
         return False
     ok = (p.get("url"), p.get("checksum"), p.get("version")) == (m["url"], m["sha256"], "v" + m["version"])
-    print("%s: %s" % (os.path.relpath(path, ROOT), "matches" if ok else
+    print("%s: %s" % (shown(path), "matches" if ok else
                       "does NOT match update/latest.json (python tools/make_update.py --pldmgr)"))
     return ok
 
@@ -234,7 +244,7 @@ def check(path):
     with open(path, encoding="utf-8") as f:
         m = json.load(f)
     ok = verify(signed_text(m), m.get("sig", ""), rel.public_key(os.path.join(ROOT, "build")))
-    print("%s: version %s, build %s: signature %s" % (os.path.relpath(path, ROOT), m.get("version"), m.get("build"),
+    print("%s: version %s, build %s: signature %s" % (shown(path), m.get("version"), m.get("build"),
                                                        "OK" if ok else "WRONG"))
     return ok
 

@@ -30,6 +30,16 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+
+def shown(path):
+    """path as printed: relative to the repository, or as it is when it is on another drive (Windows)"""
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+
+
 sys.path.insert(0, os.path.join(ROOT, "build"))
 import studio_release as rel  # noqa: E402
 
@@ -191,12 +201,12 @@ def main():
     build(git_archive(a.ref, prefix), package, prefix, a.out, ref=a.ref)
     with open(a.out, "rb") as f:
         data = f.read()
-    print("written: %s (%d bytes, sha256 %s)" % (os.path.relpath(a.out, ROOT), len(data), sha256(data)))
+    print("written: %s (%d bytes, sha256 %s)" % (shown(a.out), len(data), sha256(data)))
     print("with Python %s for Windows in %s%s/" % (PY_VERSION, prefix, PY_DIR))
     if guides:
         print("upload these user guides with the release too:")
         for g in guides:
-            print("  " + os.path.relpath(g, ROOT))
+            print("  " + shown(g))
 
 
 if __name__ == "__main__":

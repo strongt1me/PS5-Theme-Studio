@@ -43,6 +43,16 @@ import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
+
+
+def shown(path):
+    """path as printed: relative to the repository, or as it is when it is on another drive (Windows)"""
+    try:
+        return os.path.relpath(path, ROOT)
+    except ValueError:
+        return path
+
+
 sys.path.insert(0, os.path.join(ROOT, "build"))
 import studio_release as rel  # noqa: E402
 
@@ -313,7 +323,7 @@ def logo_svg():
 def picture(lang, shot):
     path = os.path.join(IMG, lang, shot + ".webp")
     if not os.path.isfile(path):
-        raise Problem("missing screenshot %s (node tools/docs_shots.mjs takes them)" % os.path.relpath(path, ROOT))
+        raise Problem("missing screenshot %s (node tools/docs_shots.mjs takes them)" % shown(path))
     with open(path, "rb") as f:
         return "data:image/webp;base64," + base64.b64encode(f.read()).decode("ascii")
 
@@ -521,7 +531,7 @@ def check(meta=None, marks=None, every_language=True):
                 continue
             path = os.path.join(DOCS, lang, doc["id"] + ".html")
             if not os.path.isfile(path):
-                problems.append("missing %s" % os.path.relpath(path, ROOT))
+                problems.append("missing %s" % shown(path))
                 continue
             text = read(path)
             for key in re.findall(r"\{\{(\w+)\}\}", text):
@@ -700,7 +710,7 @@ def main(argv=None):
             f.write("\n")
     elif os.path.exists(stamp_path):
         os.remove(stamp_path)  # the PDFs there were not rebuilt now
-    print("written: %s (%s)%s" % (os.path.relpath(out, ROOT), os.path.basename(zip_path), "  [DRAFT]" if draft else ""))
+    print("written: %s (%s)%s" % (shown(out), os.path.basename(zip_path), "  [DRAFT]" if draft else ""))
     if browser and stamp["uncommitted"]:
         print("note: docs/manual or this tool has uncommitted changes: commit them and build again before a release")
     return 0
