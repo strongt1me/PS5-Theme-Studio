@@ -38,6 +38,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unicodedata
 import zipfile
 
@@ -583,6 +584,15 @@ def print_pdf(browser, html_path, pdf_path, profile):
            "--run-all-compositor-stages-before-draw", "--virtual-time-budget=10000",
            "--print-to-pdf=" + pdf_path, pathlib.Path(html_path).resolve().as_uri()]
     r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=180)
+    # Edge 159 and later: msedge.exe hands over to the browser and returns at once, the PDF comes
+    # later. Wait until the browser is gone (its lockfile in the profile) and the PDF has stopped growing.
+    lock, end, last = os.path.join(profile, "lockfile"), time.time() + 180, -1
+    while time.time() < end:
+        size = os.path.getsize(pdf_path) if os.path.isfile(pdf_path) else -1
+        if size >= 10000 and size == last and not os.path.exists(lock):
+            break
+        last = size
+        time.sleep(0.5)
     if not os.path.isfile(pdf_path) or os.path.getsize(pdf_path) < 10000:
         raise Problem("the browser made no PDF of %s (%s): %s" % (os.path.basename(html_path), r.returncode,
                                                                   r.stderr.decode("utf-8", "replace")[-400:]))
