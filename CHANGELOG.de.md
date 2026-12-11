@@ -5,11 +5,18 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.7 – 11.12.2026
+
+Eine Sicherheitskorrektur für die Payload und klarere Worte zur Panel-Tönung.
 
 - **Sicherheit:** Webseiten können über die Payload nichts mehr auf der PS5 ändern. Bisher konnte eine Seite, die in einem Browser in deinem Netzwerk offen war, unbemerkt Themes auf der Konsole löschen oder überschreiben. Jetzt dürfen das nur noch die eigene Seite des Editors und das Studio (beide funktionieren wie bisher).
 - **Panel-Tönung:** Der Hinweis sagt jetzt, was sie auf der PS5 tut (auf einer Konsole ausprobiert): Menüs, Dialoge und Karten werden getönt, auch im Kontrollzentrum; ganzseitige Hintergründe wie die Einstellungen bleiben, wie sie sind. Die *Panel-Deckkraft* geht im Studio bis 2, wie auf der PS5 (sie endete bei 1).
 - **Studio:** Die Kreuz-Taste in der Tastenauswahl zeigt dasselbe Zeichen wie der Editor (×).
+- **Anleitungen:** Der Abschnitt *Sicherheit und Datenschutz* im Benutzerhandbuch beschreibt die neue Prüfung, in jeder Sprache.
+
+Konsolen mit 1.0.0 bis 1.0.6 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.7](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.7)
 
 ## 1.0.6 – 08.12.2026
 

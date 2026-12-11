@@ -31,7 +31,7 @@ body:
     attributes:
       label: PS5 Theme Studio version / Version
       description: "Studio: gear at the top right > *About*. PS5: *Options > PS5 Theme Studio > Updates*. / Studio: Zahnrad oben rechts > *Über*. PS5: *Optionen > PS5 Theme Studio > Updates*."
-      placeholder: "1.0.6"
+      placeholder: "1.0.7"
     validations:
       required: true
 

@@ -150,7 +150,11 @@ async function goto(b, hash, wait = 2500) {
 async function shot(b, lang, name, { hash, setup = '', marks = '{}', clip = null, scale = 1, wait = 2500 }) {
   await b.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: scale, mobile: false });
   if (hash !== undefined) await goto(b, hash, wait);
+  /* a slower PC may not have drawn the page after the wait: the setup starts once what it clicks is there */
+  const ready = hash?.startsWith('#/edit/') ? `one('.hdr-send') && one('nav.rail button')`
+    : hash === '#/' ? `one('main button.btn.primary') && one('header button.icon')` : '';
   const res = await b.js(`${PAGE_HELPERS}
+    ${ready ? `await until(() => ${ready}, 'the page ${hash}', 30000);` : ''}
     ${setup}
     await sleep(600);
     mask();

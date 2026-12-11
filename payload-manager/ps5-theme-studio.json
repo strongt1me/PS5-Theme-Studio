@@ -4,13 +4,13 @@
     {
       "id": "ps5-theme-studio",
       "name": "PS5 Theme Studio",
-      "filename": "PS5-Theme-Studio-1.0.6.elf",
-      "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.6/PS5-Theme-Studio-1.0.6.elf",
+      "filename": "PS5-Theme-Studio-1.0.7.elf",
+      "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.7/PS5-Theme-Studio-1.0.7.elf",
       "description": "Custom themes for the PS5 home screen (modified version of ZhiThemes by Zhi). Design them on your PC with PS5 Theme Studio (live preview, one click to the PS5) or edit them in any browser at http://PS5-IP:4444. Options > PS5 Theme Studio on the PS5. Comes with Home Hider 2.1 by Euphoric-Dev and starts it too (off under Options > PS5 Theme Studio > Tools). Do not run together with etaHEN, OnionHEN or AniketosHEN.",
-      "version": "v1.0.6",
-      "last_update": "2026-12-08",
+      "version": "v1.0.7",
+      "last_update": "2026-12-11",
       "category": "Utilities & Tools",
-      "checksum": "e7ce298cc61d8fd933f0c132aa4d51e367ac77f6abb84472f0778b6dcb86509c",
+      "checksum": "a9c6de73e45e15ff58c7583076d7091970e0efb61ac1a4af0ab194a7772dce7d",
       "author": "strongt1me",
       "details_url": "https://raw.githubusercontent.com/strongt1me/PS5-Theme-Studio/main/README.md",
       "source": "https://github.com/strongt1me/PS5-Theme-Studio/releases"

@@ -5,11 +5,18 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## Unreleased
+## 1.0.7 – 2026-12-11
+
+A security fix for the payload and clearer words for the panel tint.
 
 - **Security:** web sites can no longer change anything on the PS5 through the payload. Until now, a page open in a browser on your network could delete or overwrite themes on the console without you noticing. Now only the editor's own page and the Studio may (they work as before).
 - **Panel tint:** its hint now says what it does on the PS5 (tried on a console): menus, dialogs and cards are tinted, in the Control Centre too; full-screen page backgrounds such as Settings stay as they are. *Panel opacity* goes up to 2 in the Studio, as on the PS5 (it stopped at 1).
 - **Studio:** the Cross button in the button choices shows the same sign as the editor (×).
+- **Guides:** the user manual's *Security and privacy* section describes the new check, in every language.
+
+Consoles running 1.0.0 to 1.0.6 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.7](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.7)
 
 ## 1.0.6 – 2026-12-08
 
