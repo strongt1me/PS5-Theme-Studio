@@ -5,6 +5,12 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Sicherheit:** Webseiten können über die Payload nichts mehr auf der PS5 ändern. Bisher konnte eine Seite, die in einem Browser in deinem Netzwerk offen war, unbemerkt Themes auf der Konsole löschen oder überschreiben. Jetzt dürfen das nur noch die eigene Seite des Editors und das Studio (beide funktionieren wie bisher).
+- **Panel-Tönung:** Der Hinweis sagt jetzt, was sie auf der PS5 tut (auf einer Konsole ausprobiert): Menüs, Dialoge und Karten werden getönt, auch im Kontrollzentrum; ganzseitige Hintergründe wie die Einstellungen bleiben, wie sie sind. Die *Panel-Deckkraft* geht im Studio bis 2, wie auf der PS5 (sie endete bei 1).
+- **Studio:** Die Kreuz-Taste in der Tastenauswahl zeigt dasselbe Zeichen wie der Editor (×).
+
 ## 1.0.6 – 08.12.2026
 
 Ein Wort für jede Sache in jeder Sprache, und die Anleitungen in allen fünf Sprachen des Studios.

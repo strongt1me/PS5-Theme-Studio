@@ -5,6 +5,12 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## Unreleased
+
+- **Security:** web sites can no longer change anything on the PS5 through the payload. Until now, a page open in a browser on your network could delete or overwrite themes on the console without you noticing. Now only the editor's own page and the Studio may (they work as before).
+- **Panel tint:** its hint now says what it does on the PS5 (tried on a console): menus, dialogs and cards are tinted, in the Control Centre too; full-screen page backgrounds such as Settings stay as they are. *Panel opacity* goes up to 2 in the Studio, as on the PS5 (it stopped at 1).
+- **Studio:** the Cross button in the button choices shows the same sign as the editor (×).
+
 ## 1.0.6 – 2026-12-08
 
 One word for each thing in every language, and the guides in all five languages of the Studio.

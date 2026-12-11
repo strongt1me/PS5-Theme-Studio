@@ -12,7 +12,7 @@
   "fileKind": "folder inside a .ztheme (wallpapers / icons / fonts); avatars are never packed",
   "personal": "never in a .ztheme (each user keeps their own); stripped when a theme is exported",
   "visibility": "how the editor shows the field; omitted = a card of its own. own-editor: Folders/Pictures/avatar maker/theme list; folded: part of another colour picker; legacy: old fields kept for old themes; other-control: no card (another control sets it or it stays as it is); conditional: retired, shown only while not at stock",
-  "rangeSource": "table = the editor's RANGES; rule = its range() rules; rule-widened = a generic X/Y rule widened to the screen box; hint = taken from the theme.js hint (extractor-added); guess = the editor's fallback; rangeWidenedFromSamples = widened because real themes use values outside",
+  "rangeSource": "table = the editor's RANGES; native = NATIVE_RANGES (the native module allows more than the editor's rule); rule = its range() rules; rule-widened = a generic X/Y rule widened to the screen box; hint = taken from the theme.js hint (extractor-added); guess = the editor's fallback; rangeWidenedFromSamples = widened because real themes use values outside",
   "packWhen": "a file field goes into a .ztheme only while this expression is true (editor packUsed / zt_install.cpp)",
   "hintJs": "the developer comment of theme.js, only when the editor has another (or no) hint"
  },
@@ -9273,7 +9273,7 @@
     },
     {
      "value": "x",
-     "label": "✕ Cross"
+     "label": "× Cross"
     },
     {
      "value": "circle",
@@ -9369,7 +9369,7 @@
     },
     {
      "value": "x",
-     "label": "✕ Cross"
+     "label": "× Cross"
     },
     {
      "value": "circle",
@@ -9465,7 +9465,7 @@
     },
     {
      "value": "x",
-     "label": "✕ Cross"
+     "label": "× Cross"
     },
     {
      "value": "circle",
@@ -11744,8 +11744,8 @@
    "default": false,
    "section": "native panels",
    "label": "Tint panels",
-   "hint": "Tint the native panels: Settings and Trophies pages, Users, Family, menus, Control Centre",
-   "hintJs": "tint the native panels: Settings and Trophies pages, Users, Family, menus, Control Centre",
+   "hint": "Tint the native panels: menus, dialogs and cards, also in the Control Centre. Full-screen page backgrounds such as Settings stay as they are",
+   "hintJs": "tint the native panels: menus, dialogs and cards, also in the Control Centre; full-screen page backgrounds such as Settings stay as they are",
    "advanced": false,
    "experimental": false,
    "personal": false,
@@ -11804,9 +11804,10 @@
    "hint": "1 = stock, 0.5 = more see-through, up to 2",
    "hintJs": "panel opacity: 1 = stock, 0.5 = more see-through, up to 2",
    "min": 0,
-   "max": 1,
+   "max": 2,
    "step": 0.05,
-   "rangeSource": "rule",
+   "unit": "×",
+   "rangeSource": "native",
    "advanced": false,
    "experimental": false,
    "personal": false,

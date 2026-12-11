@@ -121,7 +121,7 @@ tests/       python -I -m unittest discover -s tests
 docs/manual/ the user guides (quick start, manual, FAQ) in de/, en/, es/, fr/, it/, screenshots in img/
 ```
 
-- Translations, bug reports and pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md). GitHub runs the tests and checks that need no console (`.github/workflows/checks.yml`) on every push and pull request.
+- Translations, bug reports and pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md). GitHub runs the tests and checks that need no console (`.github/workflows/checks.yml`) on every push and pull request, and the UI checks below once a week (`ui-audit.yml`; also by hand under Actions).
 - The server listens on `127.0.0.1` only and checks Host and Origin headers. The REST API is under `/api/v1`.
 - `python -I -X utf8 tools/extract_fields.py` regenerates `studio/data/fields.json` from the engine.
 - Texts: `studio/i18n/<code>.json`; check with `python -I -X utf8 tools/check_studio_i18n.py`.

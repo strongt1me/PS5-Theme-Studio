@@ -80,6 +80,13 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    Center. Only the console's own browser may ask (the peer is this console's
                    address or 127.0.0.1), and only the editor's page: a request whose Origin
                    is another site is refused. The page's few words on the press go to the log.
+13. theme_web.cpp  Web pages cannot change anything through the editor's server (CSRF): a browser
+                   sends an Origin header with every POST, so a request that is not a GET is taken
+                   only without one (the Studio and other tools on the PC send none) or from this
+                   server's own page (Origin http://<Host>), and only when Host is an address or
+                   localhost, not a name a web site could point at the console (DNS rebinding).
+                   The original took such requests from any page open in any browser on the
+                   network (delete or overwrite themes, change theme.js).
 """
 import os
 import sys
@@ -977,6 +984,64 @@ def main():
           b'  }\n'
           b'  if (method == "POST" && path == "/log/clear") {\n',
           done=b'path == "/browser/close"')
+
+    # 13. web pages cannot change anything through the server (CSRF, DNS rebinding)
+    patch(web,
+          b'void video_stop(); /* below */\n\nvoid handle(int fd) {\n',
+          b'void video_stop(); /* below */\n\n'
+          b'/* PS5 Theme Studio: a header of the request ("" when it is missing) */\n'
+          b'std::string req_header(const std::string &head, const char *name) {\n'
+          b'  const size_t len = strlen(name);\n'
+          b'  for (size_t at = 0; (at = head.find("\\r\\n", at)) != std::string::npos;) {\n'
+          b'    at += 2;\n'
+          b'    if (head.size() - at <= len || head[at + len] != \':\' || strncasecmp(head.c_str() + at, name, len) != 0)\n'
+          b'      continue;\n'
+          b'    size_t v = at + len + 1, e = head.find("\\r\\n", v);\n'
+          b'    if (e == std::string::npos)\n'
+          b'      e = head.size();\n'
+          b'    while (v < e && (head[v] == \' \' || head[v] == \'\\t\'))\n'
+          b'      v++;\n'
+          b'    while (e > v && (head[e - 1] == \' \' || head[e - 1] == \'\\t\'))\n'
+          b'      e--;\n'
+          b'    return head.substr(v, e - v);\n'
+          b'  }\n'
+          b'  return std::string();\n'
+          b'}\n\n'
+          b'/* PS5 Theme Studio: Host is an IPv4 address or localhost (with or without a port), not a\n'
+          b'   name: a web site can point a name of its own at the console (DNS rebinding) */\n'
+          b'bool host_is_address(const std::string &host) {\n'
+          b'  std::string h = host.substr(0, host.find(\':\'));\n'
+          b'  if (strcasecmp(h.c_str(), "localhost") == 0)\n'
+          b'    return true;\n'
+          b'  int dots = 0;\n'
+          b'  for (char ch : h) {\n'
+          b'    if (ch == \'.\')\n'
+          b'      dots++;\n'
+          b'    else if (ch < \'0\' || ch > \'9\')\n'
+          b'      return false;\n'
+          b'  }\n'
+          b'  return dots == 3;\n'
+          b'}\n\n'
+          b'void handle(int fd) {\n',
+          done=b'bool host_is_address(')
+    patch(web,
+          b'  path = path.substr(0, qmark);\n\n  const size_t want = content_length(head);\n',
+          b'  path = path.substr(0, qmark);\n\n'
+          b'  /* PS5 Theme Studio: a web page open in a browser (on the PC or the PS5) must not change\n'
+          b'     anything here. Browsers send an Origin header with every POST: a request that is not a\n'
+          b'     GET is taken without one (the Studio and other tools send none) or from this server\'s\n'
+          b'     own page, the editor (Origin http://<Host>), and only when Host is an address. */\n'
+          b'  if (method != "GET" && method != "HEAD") {\n'
+          b'    const std::string origin = req_header(head, "Origin"), host = req_header(head, "Host");\n'
+          b'    if (!origin.empty() &&\n'
+          b'        (!host_is_address(host) || strcasecmp(origin.c_str(), ("http://" + host).c_str()) != 0)) {\n'
+          b'      zt_logl(\'W\', "web: %s %.60s refused: origin %.80s, host %.80s", method.c_str(), path.c_str(),\n'
+          b'              origin.c_str(), host.c_str());\n'
+          b'      return reply(fd, 403, "Forbidden", "text/plain", "only the editor\'s own page may change things");\n'
+          b'    }\n'
+          b'  }\n\n'
+          b'  const size_t want = content_length(head);\n',
+          done=b'only the editor\'s own page may change things')
 
 
 if __name__ == "__main__":

@@ -141,6 +141,12 @@ Everything else in the engine is unchanged.
   does (`pshomeui:navigateToHome`, `sceShellUIUtilLaunchByUri` in a thread of its own), and the browser closes on
   the way. Only the console's own browser may ask (the peer is the console's address or 127.0.0.1), and only the
   editor's page (a request whose Origin is another site is refused).
+- The module's web server no longer lets other web sites change anything (patch 13). The original took every request
+  from any page open in any browser on the network: a site visited on the PC could delete or overwrite themes or
+  `theme.js` on the console without being able to read the answer (CSRF; tried on a PS5). Browsers send an Origin
+  header with every POST, so a request that is not a GET is taken only without one (the Studio and other tools on
+  the PC send none) or from the editor's own page (Origin `http://<Host>`), and only when Host is an IPv4 address or
+  localhost, not a name a site could point at the console (DNS rebinding). Refused requests are logged.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start

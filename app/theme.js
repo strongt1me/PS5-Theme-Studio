@@ -545,7 +545,7 @@
     sysSwitchThumbOffColor: '', /* switch knob when off (system colour); empty = stock ('') */
     sysSwitchIconColor: '',     /* tick inside a switch that is on (system colour); empty = stock ('') */
     /* --- native panels --- */
-    panelTintOn: false,         /* tint the native panels: Settings and Trophies pages, Users, Family, menus, Control Centre (false) */
+    panelTintOn: false,         /* tint the native panels: menus, dialogs and cards, also in the Control Centre; full-screen page backgrounds such as Settings stay as they are (false) */
     panelTintColor: '#2fd0e6',  /* tint colour ('#2fd0e6') */
     panelTintStrength: 0.5,     /* how much of the colour, 0-1 (0.5) */
     panelTintOpacity: 1,        /* panel opacity: 1 = stock, 0.5 = more see-through, up to 2 (1) */

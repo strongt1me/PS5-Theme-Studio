@@ -1,0 +1,49 @@
+# Opens every view of the Studio and of the classic editor in every language (Edge headless, with stand-ins for
+# the console, Home Hider and the gallery) and reports cut-off or covered texts, texts left in English, too little
+# contrast and JavaScript errors. Too slow for every push: once a week and by hand (Actions > UI audit > Run workflow).
+# When something is found, the reports and pictures of the views are attached to the run.
+name: UI audit
+
+on:
+  schedule:
+    - cron: "17 5 * * 1"   # Mondays, 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: windows-latest   # Edge, as in the PS5 browser checks on the PC
+    timeout-minutes: 240   # about 70 minutes on a fast PC, GitHub's runners are slower
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+
+      - name: Studio (every view, language, look and window size)
+        run: node tools/studio_audit.mjs --out audit/studio.json --shots audit/studio
+
+      - name: Classic editor (every view and language, at the PS5 browser's zoom sizes)
+        if: success() || failure()
+        run: node tools/ui_audit.mjs --out audit/editor.json --shots audit/editor
+
+      - name: Back and the O button in the classic editor
+        if: success() || failure()
+        run: node tools/navtest.mjs --shots audit/nav
+
+      - name: Keep the reports and pictures
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-audit
+          path: audit/
+          retention-days: 14

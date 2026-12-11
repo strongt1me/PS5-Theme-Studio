@@ -52,6 +52,11 @@ HINT_RANGES = {
     'panelTintStrength': [0, 1, 0.05, '%'],                    # "how much of the colour, 0-1"
     'foldersPosition': [0, 20, 1, '', 'First'],                # "position of folders without their own, 0 = first"
 }
+# ranges the native module sets wider than the editor's generic rules (these win over the rules):
+# zt_native_theme.cpp clamps panelTintOpacity to 0-2, the editor's opacity rule would stop at 1
+NATIVE_RANGES = {
+    'panelTintOpacity': [0, 2, 0.05, '×'],                     # "1 = stock, 0.5 = more see-through, up to 2"
+}
 # fields that have their own editor instead of a card (editor PANEL_SKIP) and where
 OWN_EDITOR = {'folders': 'folders tab', 'foldersIcon': 'folders tab', 'favorites': 'options menu "Add to favourites"',
               'customTileChoice': 'pictures tab', 'customBgChoice': 'pictures tab', 'themeName': 'theme list (Rename)',
@@ -389,6 +394,9 @@ class Editor:
         if key in self.ranges:
             r = self.ranges[key]
             return r[0], r[1], r[2], r[3] if len(r) > 3 else '', r[4] if len(r) > 4 else '', 'table'
+        if key in NATIVE_RANGES:
+            r = NATIVE_RANGES[key]
+            return r[0], r[1], r[2], r[3], r[4] if len(r) > 4 else '', 'native'
         for cond, r in self.range_rules:
             for kind, x in cond:
                 if (kind == 'eq' and key == x) or (kind == 're' and x.search(key)):
@@ -865,7 +873,7 @@ def build():
         ('fileKind', 'folder inside a .ztheme (wallpapers / icons / fonts); avatars are never packed'),
         ('personal', 'never in a .ztheme (each user keeps their own); stripped when a theme is exported'),
         ('visibility', 'how the editor shows the field; omitted = a card of its own. own-editor: Folders/Pictures/avatar maker/theme list; folded: part of another colour picker; legacy: old fields kept for old themes; other-control: no card (another control sets it or it stays as it is); conditional: retired, shown only while not at stock'),
-        ('rangeSource', "table = the editor's RANGES; rule = its range() rules; rule-widened = a generic X/Y rule widened to the screen box; hint = taken from the theme.js hint (extractor-added); guess = the editor's fallback; rangeWidenedFromSamples = widened because real themes use values outside"),
+        ('rangeSource', "table = the editor's RANGES; native = NATIVE_RANGES (the native module allows more than the editor's rule); rule = its range() rules; rule-widened = a generic X/Y rule widened to the screen box; hint = taken from the theme.js hint (extractor-added); guess = the editor's fallback; rangeWidenedFromSamples = widened because real themes use values outside"),
         ('packWhen', 'a file field goes into a .ztheme only while this expression is true (editor packUsed / zt_install.cpp)'),
         ('hintJs', 'the developer comment of theme.js, only when the editor has another (or no) hint'),
     ])
