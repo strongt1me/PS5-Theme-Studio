@@ -5,6 +5,10 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## Unreleased
+
+- **Studio:** on a slower PC, the Studio's page could miss some of its files while loading (the local server turned connections away when many came at once). It now lets them wait.
+
 ## 1.0.7 – 2026-12-11
 
 A security fix for the payload and clearer words for the panel tint.

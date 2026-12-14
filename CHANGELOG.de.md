@@ -5,6 +5,10 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Studio:** Auf einem langsameren PC konnten der Seite des Studios beim Laden einzelne Dateien fehlen (der lokale Server wies Verbindungen ab, wenn viele gleichzeitig kamen). Jetzt lässt er sie warten.
+
 ## 1.0.7 – 11.12.2026
 
 Eine Sicherheitskorrektur für die Payload und klarere Worte zur Panel-Tönung.

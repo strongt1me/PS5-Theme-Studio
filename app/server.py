@@ -4880,6 +4880,9 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
 
 class Server(http.server.ThreadingHTTPServer):
     daemon_threads = True
+    # the browser loads the Studio's many modules at once, each on a connection of its own (HTTP/1.0);
+    # Python's default of 5 waiting connections made a slower PC refuse some of them (ERR_CONNECTION_REFUSED)
+    request_queue_size = 64
 
     def server_bind(self):
         # on Windows SO_REUSEADDR lets another process take the same port: ask for it exclusively instead

@@ -648,6 +648,19 @@ class Binding(ServerCase):
             with self.assertRaises(OSError):
                 socket.create_connection((ip, self.port), timeout=3).close()
 
+    def test_many_connections_at_once_wait_instead_of_being_refused(self):
+        # the browser opens a connection per module; a busy server must queue them, not refuse them
+        busy = server.make_server(os.path.join(self.tmp, 'data3'), 0)  # not serving yet: nothing is accepted
+        socks = []
+        try:
+            for _ in range(40):
+                socks.append(socket.create_connection(('127.0.0.1', busy.server_address[1]), timeout=5))
+        finally:
+            for s in socks:
+                s.close()
+            busy.server_close()
+        self.assertEqual(len(socks), 40)
+
     def test_second_server_cannot_take_the_port(self):
         with self.assertRaises(OSError):
             other = server.make_server(os.path.join(self.tmp, 'data2'), self.port)
