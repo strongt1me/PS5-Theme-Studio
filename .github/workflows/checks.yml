@@ -26,15 +26,15 @@ jobs:
         # Windows: the Studio ZIP ships Python for Windows; Linux: what other contributors often use
         os: [ubuntu-latest, windows-latest]
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.14"   # the Python of the release ZIP (tools/make_release_zip.py)
 
-      - uses: actions/setup-node@v5
+      - uses: actions/setup-node@v7
         with:
           node-version: "24"
 
