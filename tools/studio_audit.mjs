@@ -35,6 +35,10 @@ const PORTS = { studio: 4481, ps5: 4482, gallery: 4483, hh: 18291, live: 19251, 
 const LOCALE = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
 const THEMES = ['Nova', 'Vega', 'Orion']; /* names that are no text of the Studio (the English check) */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+/* the audit opens the Studio several thousand times in a row, each time with every file on a connection of its own
+   (HTTP/1.0): a computer can run out of network buffers then and drop a file. Such a view is opened once more;
+   when it fails the second time too, the error counts. */
+const OUT_OF_BUFFERS = /net::ERR_NO_BUFFER_SPACE/;
 
 const children = [];
 function run(cmd, argv, what) {
@@ -256,11 +260,25 @@ async function auditLanguage(lang, tmp, found) {
         let open = false; /* the view before opened: the next one can go on from it */
         for (const [i, [name, hash, script]] of VIEWS.entries()) {
           if (!wanted.has(i)) continue;
-          if (hash) await goto(hash);
-          else if (!open) continue;
+          if (!hash && !open) continue;
           const at = `${name} ${look} @${w}`;
-          try { open = await b.js(script); } catch (e) { open = false; (found.layout['view did not open: ' + e.message.slice(0, 160)] ||= []).push(at); }
-          await sleep(500);
+          let failure = null;
+          for (let again = false; ; again = true) {
+            if (hash) await goto(hash);
+            else if (again) { /* open the views this one goes on from once more */
+              let j = i;
+              while (!VIEWS[j][1]) j--;
+              await goto(VIEWS[j][1]);
+              for (let k = j; k < i; k++) { await b.js(VIEWS[k][2]).catch(() => {}); await sleep(1000); }
+            }
+            failure = null;
+            try { open = await b.js(script); } catch (e) { open = false; failure = e; }
+            await sleep(500);
+            if (again || !jsErrors.some(t => OUT_OF_BUFFERS.test(t))) break;
+            jsErrors.splice(0);
+            console.log(`  (${lang}) ${at}: the computer had no network buffer left for a file, opening the view once more`);
+          }
+          if (failure) (found.layout['view did not open: ' + failure.message.slice(0, 160)] ||= []).push(at);
           errorsOf(at);
           if (!open) continue;
           for (const x of await b.js('return layout()')) {
