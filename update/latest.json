@@ -1,9 +1,9 @@
 {
- "version": "1.0.7",
- "build": 1007,
+ "version": "1.0.8",
+ "build": 1008,
  "size": 13814432,
- "sha256": "a9c6de73e45e15ff58c7583076d7091970e0efb61ac1a4af0ab194a7772dce7d",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.7/PS5-Theme-Studio-1.0.7.elf",
- "notes": "Security fix: web sites open in a browser on your network can no longer change anything on the PS5 through the payload (only the editor's own page and the Studio may). The panel tint's hint now says what it tints: menus, dialogs and cards, also in the Control Centre; full-screen page backgrounds such as Settings stay as they are. The guides describe the new check.",
- "sig": "XV/6CvOBSKXghoQerCOZOUINdz/LHuIvnSXZOjHpbFx0a/llKB6A0TRln5ZJQoIr4W9SBZ4lI0kzviK/aY5tAg=="
+ "sha256": "6ddcd5ca154b65b55ac1b20bb8244f8e941adf1885bc72ad513499145fa0e03f",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.8/PS5-Theme-Studio-1.0.8.elf",
+ "notes": "Studio on the PC: on a slower PC its page no longer misses files while loading (the local server lets connections wait instead of turning them away). The payload on the PS5 works as in 1.0.7.",
+ "sig": "VRnVANXd+OFnKLu+W8IG+JjMG9m7yxHvVsLfz93BBN4EcvrKZv28lNTI0ZRmJIbS9SDJyWWgl5oGF7JeL6vvDw=="
 }

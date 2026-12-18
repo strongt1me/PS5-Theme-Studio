@@ -5,9 +5,15 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.8 – 18.12.2026
+
+Eine Korrektur für das Studio auf langsameren PCs.
 
 - **Studio:** Auf einem langsameren PC konnten der Seite des Studios beim Laden einzelne Dateien fehlen (der lokale Server wies Verbindungen ab, wenn viele gleichzeitig kamen). Jetzt lässt er sie warten.
+
+Die Payload auf der PS5 arbeitet wie in 1.0.7; Konsolen mit 1.0.0 bis 1.0.7 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.8](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.8)
 
 ## 1.0.7 – 11.12.2026
 
