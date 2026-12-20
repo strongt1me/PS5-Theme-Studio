@@ -192,9 +192,9 @@ async function shootLanguage(lang, tmp) {
   writeFileSync(join(studioData, 'ps5.json'), JSON.stringify({ host: '127.0.0.1', port: PORTS.ps5 }));
   writeFileSync(join(studioData, 'prefs.json'), JSON.stringify({ lang, appearance: 'dark', reduceMotion: true }));
 
-  run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.ps5), '--data', ps5Data], 'PS5 stand-in');
+  run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.ps5), '--data', ps5Data, '--no-update-check'], 'PS5 stand-in');
   run(PYTHON, ['-I', join(ROOT, 'tests', 'homehider_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live)], 'Home Hider stand-in');
-  run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.studio), '--data', studioData,
+  run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.studio), '--data', studioData, '--no-update-check',
     '--allow-loopback-ps5', '--home-hider-port', String(PORTS.hh)], 'Studio');
   await waitHttp(`http://127.0.0.1:${PORTS.ps5}/sysinfo`, 'PS5 stand-in');
   await waitHttp(`http://127.0.0.1:${PORTS.hh}/api/status`, 'Home Hider stand-in');

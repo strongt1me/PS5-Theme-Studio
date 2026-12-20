@@ -126,7 +126,8 @@ for f in "${HOMEBREW_LIBS[@]}"; do
   [[ -f "${PS5_PAYLOAD_SDK}/target/user/homebrew/lib/${f}" ]] || sdk_trouble "the SDK ${PS5_PAYLOAD_SDK} lacks target/user/homebrew/lib/${f}"
 done
 [[ -f "${PS5_PAYLOAD_SDK}/target/lib/libc++.a" && -d "${PS5_PAYLOAD_SDK}/target/include/c++/v1" ]] || sdk_trouble "the SDK ${PS5_PAYLOAD_SDK} lacks the C++ runtime"
-# the build folder must belong to this user: a build once run with sudo leaves files that cannot be replaced
+# the build folder must belong to this user: folders made by root (a build run with sudo, or a backup unpacked
+# as root, which creates the missing parent folders as root) cannot be written to
 if [[ -d "${WORK}" ]]; then
   FOREIGN="$(find "${WORK}" ! -type l \( ! -user "$(id -u)" -o ! -writable \) -print -quit 2>/dev/null || true)"
   if [[ -n "${FOREIGN}" ]]; then

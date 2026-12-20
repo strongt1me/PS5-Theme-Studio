@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(ROOT, 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
 from test_api_v1 import ApiCase, JPG  # noqa: E402
-from test_server import PNG, SAMPLES, needs_samples  # noqa: E402
+from test_server import PNG, POLL, SAMPLES, needs_samples  # noqa: E402
 
 TOOL = os.path.join(ROOT, 'gallery-template', 'tools', 'add_theme.py')
 
@@ -45,7 +45,7 @@ class Repo:
                 outer.hits.append(self.path)
                 return super().do_GET()
         self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H)
-        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         self.thread.start()
         self.base = 'http://127.0.0.1:%d/' % self.httpd.server_address[1]
 
@@ -113,7 +113,7 @@ class GalleryApi(ApiCase):
     def start(self, data=None):
         httpd = server.make_server(data or self.data, 0, app_dir=self.app, studio_dir=self.studio,
                                    allow_loopback_ps5=self.loopback, gallery_base=self.repo.base)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread = threading.Thread(target=httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         thread.start()
         self.servers.append((httpd, thread))
         self.httpd, self.port = httpd, httpd.server_address[1]
@@ -250,7 +250,7 @@ class GalleryApi(ApiCase):
         self.repo.httpd.server_close()
         self.err('GET', '/api/v1/gallery?refresh=1', status=502, code='gallery-unreachable')
         self.repo.httpd = http.server.HTTPServer(('127.0.0.1', 0), http.server.BaseHTTPRequestHandler)
-        self.repo.thread = threading.Thread(target=self.repo.httpd.serve_forever, daemon=True)
+        self.repo.thread = threading.Thread(target=self.repo.httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         self.repo.thread.start()
 
 

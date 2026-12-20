@@ -13,12 +13,51 @@ import { makeThumb } from './thumbs.js';
 
 const dotFor = s => ({ online: 'ok', checking: 'busy', offline: 'err' }[s] || '');
 
+// ---------------------------------------------------------------- a newer version
+// The server reads the update manifest at most once a day (app/server.py _api_update) and only its version number;
+// the Studio says so once per version and keeps a line on the About page. Settings > General switches it off.
+export async function lookForUpdate({ refresh = false, quiet = false } = {}) {
+  if (!refresh && app.prefs.updateCheck === false) return null;
+  try { app.update = await api.update(refresh); } catch { return null; }
+  const u = app.update;
+  if (!quiet && u.newer && app.prefs.updateSeen !== u.latest) {
+    setPrefs({ updateSeen: u.latest });
+    toast(t('update.toast', { version: u.latest }), { timeout: 15000, action: { label: t('update.open'), onClick: () => window.open(u.page, '_blank', 'noopener') } });
+  }
+  return u;
+}
+
+function updateLine() {
+  const el = h('div', { class: 'row update-line', style: { gap: '10px', flexWrap: 'wrap' } });
+  let busy = false;
+  const paint = () => {
+    const u = app.update;
+    const off = app.prefs.updateCheck === false || (u && !u.enabled);
+    const parts = off ? [h('span', { class: 'dim' }, t('update.off'))]
+      : !u ? [h('span', { class: 'dim' }, t('update.unknown'))]
+      : u.newer ? [icon('sparkles', 18), h('b', null, t('update.newer', { version: u.latest })),
+        h('a', { class: 'btn sm', href: u.page, target: '_blank', rel: 'noopener' }, icon('link'), t('update.open'))]
+      : u.latest ? [icon('check', 18), h('span', { class: 'muted' }, t('update.current'))]
+      : [icon('warn', 18), h('span', { class: 'muted' }, t('update.failed'))];
+    if (!off && u && u.checked) parts.push(h('span', { class: 'dim', style: { fontSize: 'var(--fs-sm)' } }, t('update.checked', { when: timeAgo(u.checked, lang()) })));
+    if (!u || u.enabled) parts.push(btn(t('update.check'), { size: 'sm', kind: 'ghost', icon: 'refresh', disabled: busy, onClick: async () => {
+      busy = true; paint();
+      await lookForUpdate({ refresh: true, quiet: true });
+      busy = false; paint();
+    } }));
+    el.replaceChildren(...parts);
+  };
+  paint();
+  return el;
+}
+
 // ---------------------------------------------------------------- about
 export function aboutContent() {
   const b = app.brand;
   return h('div', { class: 'col', style: { gap: '18px' } },
     h('div', { class: 'row about-head', style: { gap: '16px' } }, logoMark('mark'),
       h('div', null, h('h3', { style: { fontSize: 'var(--fs-xl)' } }, b.product), h('div', { class: 'muted' }, t('about.by', { author: b.author }), ` · v${b.version}`))),
+    updateLine(),
     h('p', { class: 'muted' }, t('about.text')),
     h('div', null, h('div', { class: 'section-title', style: { margin: '0 0 10px' } }, h('h2', { style: { fontSize: 'var(--fs-lg)' } }, t('about.credits'))),
       h('div', { class: 'credit-list' }, (b.credits || []).map(c => h('div', null,
@@ -306,6 +345,8 @@ export function openSettings(tab = 'general') {
       h('div', null, h('label', { class: 'field-label' }, t('settings.accent')), h('div', { class: 'swatches' }, hues.map(([hue, col]) => h('button', { class: cx('swatch', (app.prefs.accentHue ?? 218) === hue && 'on'), type: 'button', style: { background: col, width: '30px', height: '30px' }, 'aria-label': col, onClick: () => { setPrefs({ accentHue: hue }); render(); } })))),
       h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('settings.motion')), h('div', { class: 'ctl-note' }, t('settings.motion.note'))),
         h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', checked: !!app.prefs.reduceMotion, onChange: e => setPrefs({ reduceMotion: e.target.checked }) }), h('span', { class: 'track' }), h('span', { class: 'thumb' }))),
+      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('settings.updates')), h('div', { class: 'ctl-note' }, t('settings.updates.note'))),
+        h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-label': t('settings.updates'), checked: app.prefs.updateCheck !== false, onChange: e => setPrefs({ updateCheck: e.target.checked }) }), h('span', { class: 'track' }), h('span', { class: 'thumb' }))),
       h('div', null, h('label', { class: 'field-label' }, t('settings.author')), author, h('div', { class: 'field-help' }, t('settings.author.help'))));
   }
 

@@ -5,6 +5,11 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## Unreleased
+
+- **Studio:** says when a new version is out. Once a day it reads the version number of the latest release on GitHub (the file the consoles read for their updates), shows a short note once per version and a line on the About page with a link to what is new. Nothing about you or your themes is sent; *Settings > General > Look for new versions* switches it off.
+- **Downloads you can check:** each release from now on has `SHA256SUMS.txt.sig`, the signature of its checksums made with the key the consoles check updates with. `python tools/verify_release.py <folder>` checks downloaded files against it.
+
 ## 1.0.8 – 2026-12-18
 
 A fix for the Studio on slower PCs.

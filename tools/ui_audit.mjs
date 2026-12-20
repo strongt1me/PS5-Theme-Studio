@@ -44,7 +44,7 @@ async function waitHttp(url) {
 // ---------------------------------------------------------------- the editor and the browser
 const data = mkdtempSync(join(tmpdir(), 'ui-audit-data-'));
 const profile = mkdtempSync(join(tmpdir(), 'ui-audit-edge-'));
-run('python', ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORT), '--data', data]);
+run('python', ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORT), '--data', data, '--no-update-check']);
 const URL0 = `http://127.0.0.1:${PORT}/classic`;
 await waitHttp(URL0);
 if (!EDGE) throw new Error('Edge not found: pass --edge <msedge.exe or chrome.exe>');

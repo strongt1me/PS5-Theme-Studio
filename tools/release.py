@@ -12,7 +12,8 @@
                                                  is this release's and fits update/latest.json, guides reviewed
   python tools/release.py stage                  (after the commit) tag v<version>, guides from the tag, the ZIP,
                                                  every file of the release in release/upload/<version>/ with
-                                                 SHA256SUMS.txt and the release page (release-notes.md)
+                                                 SHA256SUMS.txt, its signature (.sig, update key) and the
+                                                 release page (release-notes.md)
   python tools/release.py publish [--yes]        push the tag, the GitHub release with every file, then main;
                                                  checks what the consoles will read. Asks first (--yes: does not)
 
@@ -60,6 +61,7 @@ MANIFEST = os.path.join("update", "latest.json")
 MANUAL_META = os.path.join("docs", "manual", "manual.json")
 UPLOAD = os.path.join("release", "upload")
 SUMS = "SHA256SUMS.txt"
+SIG = SUMS + ".sig"  # Ed25519 signature of SHA256SUMS.txt with the update key (tools/verify_release.py checks it)
 NOTES = "release-notes.md"
 # git push through the GitHub CLI's login (works wherever `gh auth login` was done)
 GIT_PUSH = ["git", "-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential", "push"]
@@ -275,7 +277,7 @@ def release_notes(version=None, root=ROOT):
 | `{asset}` | The PS5 payload (modified ZhiThemes, with Home Hider {hh.VERSION} inside). Load it with your payload loader or payload manager. It updates itself from this repository (*Options > PS5 Theme Studio > Updates*). |
 | `{hh.SOURCE_NAME}` | The source of Home Hider {hh.VERSION} (with LiveShell), unchanged from [its release]({hh_release}). It is here because the ELF passes Home Hider on (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | The guides in five languages (see below). |
-| `{SUMS}` | Checksums of all files of this release. |
+| `{SUMS}`, `{SIG}` | Checksums of all files of this release, signed with the key the consoles check updates with. To check a download: `python tools/verify_release.py <folder>` (from this repository). |
 
 ### Guides
 
@@ -317,7 +319,7 @@ PS5 Theme Studio is released under the GPL-3.0. The complete source of this payl
 | `{asset}` | Die PS5-Payload (geänderte ZhiThemes, mit Home Hider {hh.VERSION}). Mit deinem Payload-Loader oder Payload Manager laden. Sie aktualisiert sich selbst aus diesem Repository (*Optionen > PS5 Theme Studio > Updates*). |
 | `{hh.SOURCE_NAME}` | Der Quelltext von Home Hider {hh.VERSION} (mit LiveShell), unverändert aus [dessen Release]({hh_release}). Er liegt hier, weil die ELF Home Hider weitergibt (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | Die Anleitungen in fünf Sprachen (siehe unten). |
-| `{SUMS}` | Prüfsummen aller Dateien dieses Releases. |
+| `{SUMS}`, `{SIG}` | Prüfsummen aller Dateien dieses Releases, signiert mit dem Schlüssel, mit dem die Konsolen Updates prüfen. Download prüfen: `python tools/verify_release.py <Ordner>` (aus diesem Repository). |
 
 #### Anleitungen
 
@@ -575,9 +577,42 @@ def cmd_stage(a):
     if sha256_file(os.path.join(out, rel.ASSET % v)) != manifest()["sha256"]:
         fail("the ELF is not the one update/latest.json names")
     write(os.path.join(out, SUMS), sums_text(files))
+    sign_sums(out, a.key)
     write(os.path.join(out, NOTES), release_notes(v))
-    print("%d files + %s, release page: %s" % (len(files), SUMS, os.path.join(UPLOAD, v, NOTES)))
+    print("%d files + %s + %s, release page: %s" % (len(files), SUMS, SIG, os.path.join(UPLOAD, v, NOTES)))
     print("next: read the release page, then tools/release.py publish")
+
+
+def sign_sums(out, key_path):
+    """SHA256SUMS.txt.sig: the raw 64-byte Ed25519 signature of SHA256SUMS.txt, made with the update key"""
+    import base64
+    import make_update  # noqa: E402
+    key_path = key_path or make_update.DEFAULT_KEY
+    if not os.path.isfile(key_path):
+        fail("no update key at %s" % key_path)
+    if make_update.public_of(key_path) != rel.public_key(path("build")):
+        fail("%s is not the key of build/%s" % (key_path, rel.PUBLIC_KEY_FILE))
+    with open(os.path.join(out, SUMS), "rb") as f:
+        data = f.read()
+    sig = base64.b64decode(make_update.sign(data, key_path))
+    with open(os.path.join(out, SIG), "wb") as f:
+        f.write(sig)
+    if not sums_signed(out):
+        fail("the new signature of %s does not check out" % SUMS)
+
+
+def sums_signed(out):
+    """whether SHA256SUMS.txt.sig is a signature of SHA256SUMS.txt by the key of build/update_public_key.txt"""
+    import base64
+    import make_update  # noqa: E402
+    try:
+        with open(os.path.join(out, SUMS), "rb") as f:
+            data = f.read()
+        with open(os.path.join(out, SIG), "rb") as f:
+            sig = f.read()
+    except OSError:
+        return False
+    return len(sig) == 64 and make_update.verify(data, base64.b64encode(sig), rel.public_key(path("build")))
 
 
 def verify_staged(out):
@@ -585,13 +620,15 @@ def verify_staged(out):
     for line in read(os.path.join(out, SUMS)).splitlines():
         h, name = line.split("  ", 1)
         sums[name] = h
-    names = sorted(n for n in os.listdir(out) if n not in (SUMS, NOTES))
+    if not sums_signed(out):
+        fail("release/upload: %s is not signed, or the signature does not fit (tools/release.py stage)" % SUMS)
+    names = sorted(n for n in os.listdir(out) if n not in (SUMS, SIG, NOTES))
     if sorted(sums) != names:
         fail("release/upload: the files and %s differ" % SUMS)
     for n in names:
         if sha256_file(os.path.join(out, n)) != sums[n]:
             fail("release/upload: %s changed after stage" % n)
-    return [os.path.join(out, n) for n in names] + [os.path.join(out, SUMS)]
+    return [os.path.join(out, n) for n in names] + [os.path.join(out, SUMS), os.path.join(out, SIG)]
 
 
 def cmd_publish(a):
@@ -663,7 +700,8 @@ def main(argv=None):
     bu.add_argument("--no-shots", action="store_true", help="keep the guide screenshots")
     c = sub.add_parser("check")
     c.add_argument("--quick", action="store_true", help="the release checks only, no tests")
-    sub.add_parser("stage")
+    st = sub.add_parser("stage")
+    st.add_argument("--key", help="the private update key (default: the one tools/make_update.py uses)")
     p = sub.add_parser("publish")
     p.add_argument("--yes", action="store_true", help="do not ask")
     a = ap.parse_args(argv)

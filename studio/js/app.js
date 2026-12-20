@@ -14,7 +14,7 @@ import { renderWelcome } from './views/welcome.js';
 import { renderCovers } from './views/covers.js';
 import { renderHome } from './views/home.js';
 import { renderGallery } from './views/gallery.js';
-import { openSettings, openAbout, openNewTheme, importFiles, openSend } from './views/dialogs.js';
+import { openSettings, openAbout, openNewTheme, importFiles, openSend, lookForUpdate } from './views/dialogs.js';
 import { PRESETS } from './presets.js';
 import { CATEGORIES } from './schema.js';
 
@@ -225,6 +225,7 @@ async function start() {
   window.addEventListener('hashchange', () => renderRoute());
   startPs5Watch();
   renderRoute();
+  setTimeout(() => lookForUpdate(), 4000); /* after the first view, and never in its way */
 }
 
 start();

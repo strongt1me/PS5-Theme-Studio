@@ -5,6 +5,11 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Studio:** meldet, wenn eine neue Version erschienen ist. Einmal am Tag liest es die Versionsnummer der neuesten Ausgabe auf GitHub (die Datei, aus der auch die Konsolen ihre Updates holen), zeigt pro Version einmal einen kurzen Hinweis und im Bereich *Über* eine Zeile mit Link zu den Neuerungen. Über dich oder deine Themes wird nichts gesendet; *Einstellungen > Allgemein > Nach neuen Versionen suchen* schaltet es ab.
+- **Prüfbare Downloads:** Jedes Release hat ab jetzt `SHA256SUMS.txt.sig`, die Signatur der Prüfsummen mit dem Schlüssel, mit dem die Konsolen Updates prüfen. `python tools/verify_release.py <Ordner>` prüft heruntergeladene Dateien damit.
+
 ## 1.0.8 – 18.12.2026
 
 Eine Korrektur für das Studio auf langsameren PCs.

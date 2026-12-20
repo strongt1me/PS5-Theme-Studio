@@ -28,6 +28,8 @@ Thumbs.db
 
 # private keys (the update key stays outside the repository)
 *.pem
+# the public half of the update key (tools/verify_release.py, openssl); never the private one
+!build/update_public_key.pem
 
 # the Python of the release ZIP (tools/make_release_zip.py), if unpacked here for a test
 /python/

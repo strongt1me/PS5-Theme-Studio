@@ -45,6 +45,7 @@ function upload(path, file, onProgress, signal) {
 
 export const api = {
   info: () => get('/info'),
+  update: refresh => get(`/update${refresh ? '?refresh=1' : ''}`),
 
   themes: () => get('/themes'),
   theme: n => get(`/themes/${enc(n)}`),

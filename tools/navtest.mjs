@@ -39,7 +39,7 @@ const stopAll = () => {
 process.on('exit', stopAll);
 const run = (cmd, argv) => { const p = spawn(cmd, argv, { stdio: 'ignore' }); children.push(p); return p; };
 
-run('python', ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORT), '--data', temp[0]]);
+run('python', ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORT), '--data', temp[0], '--no-update-check']);
 for (let i = 0; ; i++) {
   try { if ((await fetch(`http://127.0.0.1:${PORT}/classic`)).ok) break; } catch { /* not up */ }
   if (i > 150) throw new Error('editor not up');

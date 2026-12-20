@@ -1,7 +1,8 @@
 # Opens every view of the Studio and of the classic editor in every language (Edge headless, with stand-ins for
 # the console, Home Hider and the gallery) and reports cut-off or covered texts, texts left in English, too little
 # contrast and JavaScript errors. Too slow for every push: once a week and by hand (Actions > UI audit > Run workflow).
-# When something is found, the reports and pictures of the views are attached to the run.
+# One job per tool and language, side by side (one after another it took about 75 minutes, now the longest
+# job takes about 10). When something is found, that job's reports and pictures are attached to the run.
 name: UI audit
 
 on:
@@ -14,8 +15,14 @@ permissions:
 
 jobs:
   audit:
+    name: ${{ matrix.part }}
     runs-on: windows-latest   # Edge, as in the PS5 browser checks on the PC
-    timeout-minutes: 240   # about 70 minutes on a fast PC, GitHub's runners are slower
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false        # one finding must not stop the other languages
+      matrix:
+        part: [studio-de, studio-en, studio-es, studio-fr, studio-it,
+               editor-de, editor-en, editor-es, editor-fr, editor-it, nav]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,21 +36,32 @@ jobs:
         with:
           node-version: "24"
 
-      - name: Studio (every view, language, look and window size)
-        run: node tools/studio_audit.mjs --out audit/studio.json --shots audit/studio
+      - name: Studio (every view, look and window size)
+        if: startsWith(matrix.part, 'studio-')
+        env:
+          LANG_CODE: ${{ matrix.part }}
+        shell: pwsh
+        run: |
+          $lang = $env:LANG_CODE.Substring(7)
+          node tools/studio_audit.mjs --langs $lang --out "audit/studio-$lang.json" --shots "audit/studio-$lang"
 
-      - name: Classic editor (every view and language, at the PS5 browser's zoom sizes)
-        if: success() || failure()
-        run: node tools/ui_audit.mjs --out audit/editor.json --shots audit/editor
+      - name: Classic editor (every view, at the PS5 browser's zoom sizes)
+        if: startsWith(matrix.part, 'editor-')
+        env:
+          LANG_CODE: ${{ matrix.part }}
+        shell: pwsh
+        run: |
+          $lang = $env:LANG_CODE.Substring(7)
+          node tools/ui_audit.mjs --langs $lang --out "audit/editor-$lang.json" --shots "audit/editor-$lang"
 
       - name: Back and the O button in the classic editor
-        if: success() || failure()
+        if: matrix.part == 'nav'
         run: node tools/navtest.mjs --shots audit/nav
 
       - name: Keep the reports and pictures
         if: failure()
         uses: actions/upload-artifact@v7
         with:
-          name: ui-audit
+          name: ui-audit-${{ matrix.part }}
           path: audit/
           retention-days: 14

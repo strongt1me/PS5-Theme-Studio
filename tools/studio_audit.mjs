@@ -100,7 +100,7 @@ class H(http.server.SimpleHTTPRequestHandler):
 g = http.server.ThreadingHTTPServer(('127.0.0.1', gal_port), H)
 threading.Thread(target=g.serve_forever, daemon=True).start()
 httpd = server.make_server(data, port, studio_dir=os.path.join(app_dir, '..', 'studio'), allow_loopback_ps5=True,
-                           hh_port=ps5_hh, gallery_base='http://127.0.0.1:%d/' % gal_port)
+                           hh_port=ps5_hh, gallery_base='http://127.0.0.1:%d/' % gal_port, update_url='')
 httpd.serve_forever()
 `;
 

@@ -28,6 +28,10 @@ APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 import server  # noqa: E402
 
+# how often a server thread looks whether it is to stop: shutdown() waits up to this long (0.5 s by default,
+# which made every test with three servers 1.5 s slower)
+POLL = 0.05
+
 SAMPLES = sorted(glob.glob(os.path.join(ROOT, 'themes_examples', 'Themes', '*.ztheme')))
 # the sample themes carry third-party media and are not in the repository (.gitignore, CREDITS.md):
 # the tests that read them are skipped in a plain clone, for example on GitHub's test runs
@@ -66,7 +70,7 @@ class ServerCase(unittest.TestCase):
     def start(self, app_dir=server.APP_DIR):
         self.httpd = server.make_server(self.data, 0, app_dir=app_dir, lang_dir=self.lang_dir)
         self.port = self.httpd.server_address[1]
-        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         self.thread.start()
 
     def stop(self):

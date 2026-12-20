@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
 from test_api_v1 import ApiCase, JPG, closed_port  # noqa: E402
-from test_server import PNG  # noqa: E402
+from test_server import PNG, POLL  # noqa: E402
 
 BIN = {'Content-Type': 'application/octet-stream'}
 TILE = 'PPSA01528_1x1_1.png'
@@ -74,7 +74,7 @@ class Stub:
                 pass
         self.httpd = Quiet(('127.0.0.1', 0), Handler)
         self.port = self.httpd.server_address[1]
-        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         self.thread.start()
 
     def posts(self, path):

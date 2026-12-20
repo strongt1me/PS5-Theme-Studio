@@ -1676,6 +1676,21 @@ class Store:
 
 STUDIO_VERSION = '1.0.8'
 API_PREFIX = '/api/v1'
+# a newer version: the update manifest the PS5 payload reads (build/studio_release.py MANIFEST_URL), at most once a
+# day; only its version number is used, and the Studio only shows a link to the release page
+STUDIO_REPO = 'strongt1me/PS5-Theme-Studio'
+STUDIO_UPDATE_URL = 'https://raw.githubusercontent.com/%s/main/update/latest.json' % STUDIO_REPO
+STUDIO_RELEASE_PAGE = 'https://github.com/%s/releases/tag/v%%s' % STUDIO_REPO
+UPDATE_EVERY_SEC = 20 * 3600     # one look a day (a little less, so a daily start always gets one)
+UPDATE_RETRY_SEC = 3600          # after a failed look
+UPDATE_MAX = 64 << 10
+UPDATE_VERSION = re.compile(r'\d{1,4}\.\d{1,4}\.\d{1,4}')
+
+
+def _version_key(v):
+    """'1.0.10' -> (1, 0, 10), so that 1.0.10 is newer than 1.0.9"""
+    return tuple(int(x) for x in v.split('.'))
+
 PS5_TIMEOUT = 4.0           # seconds to connect to / hear from a PS5 for the small requests
 MAX_API_JSON = 4 << 20
 MAX_PREFS = 64 << 10
@@ -2363,7 +2378,7 @@ class Backend:
     """What the request handlers share."""
 
     def __init__(self, data_dir, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
-                 scan_hosts=None, gallery_base=GALLERY_BASE):
+                 scan_hosts=None, gallery_base=GALLERY_BASE, update_url=STUDIO_UPDATE_URL):
         self.app_dir = app_dir
         self.page = os.path.join(app_dir, 'editor.html')
         self.i18n = os.path.join(app_dir, 'i18n.js')
@@ -2377,6 +2392,8 @@ class Backend:
         self.gallery_base = gallery_base      # another address only for tests
         self.gallery_lock = threading.Lock()
         self.gallery_cache = None             # (time, entries, left out)
+        self.update_url = update_url          # '' = never look for a newer version (tests, stand-ins, --no-update-check)
+        self.update_lock = threading.Lock()
         self.data_dir = os.path.abspath(data_dir)
         self.log = Log(os.path.join(self.data_dir, 'Logs'))
         template = read_text_file(os.path.join(app_dir, 'theme.js'), 64 << 20)
@@ -2883,6 +2900,9 @@ class ApiMixin:
         if head == 'restore' and n == 1:
             only('POST')
             return self._api_restore()
+        if head == 'update' and n == 1:
+            only('GET')
+            return self._api_send(self._api_update(q.get('refresh', [''])[0] == '1'))
         if head == 'ps5':
             return self._api_ps5(method, parts, only, q)
         if head == 'sgdb':
@@ -2896,6 +2916,57 @@ class ApiMixin:
         return {'app': 'studio', 'apiVersion': 1, 'version': STUDIO_VERSION, 'dataDir': be.data_dir,
                 'themes': len(be.store.theme_names()), 'canPushToPS5': True, 'fork': FORK_NAME,
                 'engine': {'name': ZT_NAME, 'author': ZT_AUTHOR, 'version': ZT_VERSION, 'home': ZT_HOME}}
+
+    # -- a newer version of the Studio (data/update.json keeps the last look, so a restart does not ask again)
+    def _api_update(self, refresh=False):
+        be = self.be
+        out = {'enabled': bool(be.update_url), 'current': STUDIO_VERSION, 'latest': '', 'newer': False, 'page': '',
+               'checked': 0, 'error': ''}
+        if not be.update_url:
+            return out
+        path = os.path.join(be.data_dir, 'update.json')
+        with be.update_lock:
+            try:
+                last = json.loads(read_text_file(path, 4096) or '{}')
+                last = last if isinstance(last, dict) else {}
+            except ValueError:
+                last = {}
+            checked = last.get('checked') if isinstance(last.get('checked'), int) else 0
+            latest = last.get('latest') if isinstance(last.get('latest'), str) else ''
+            wait = UPDATE_EVERY_SEC if latest else UPDATE_RETRY_SEC
+            now = int(time.time())
+            if refresh or not 0 <= now - checked < wait:
+                got, error = self._update_fetch()
+                if got:
+                    latest = got
+                checked = now
+                with be.conf_lock:
+                    write_atomic(path, json.dumps({'checked': checked, 'latest': latest}))
+                out['error'] = error
+        if latest and UPDATE_VERSION.fullmatch(latest):
+            out.update(latest=latest, page=STUDIO_RELEASE_PAGE % latest,
+                       newer=_version_key(latest) > _version_key(STUDIO_VERSION))
+        out['checked'] = checked
+        return out
+
+    def _update_fetch(self):
+        """-> (version, error): the version the update manifest names, or '' and why not"""
+        try:
+            with fetch(self.be.update_url, timeout=10) as r:
+                data = r.read(UPDATE_MAX + 1)
+        except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError) as e:
+            self.be.log.add('api: looking for a newer version failed: %s' % str(getattr(e, 'reason', e))[:120])
+            return '', 'unreachable'
+        if len(data) > UPDATE_MAX:
+            return '', 'too-big'
+        try:
+            obj = json.loads(data.decode('utf-8'), parse_constant=_bad_constant)
+        except (ValueError, RecursionError):
+            obj = None
+        v = obj.get('version') if isinstance(obj, dict) else None
+        if not isinstance(v, str) or not UPDATE_VERSION.fullmatch(v):
+            return '', 'bad-answer'
+        return v, ''
 
     # -- themes
     def _api_theme_create(self):
@@ -4896,9 +4967,9 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
-                scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE):
+                scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE, update_url=STUDIO_UPDATE_URL):
     """A server on 127.0.0.1 (port 0 = any free one); .backend has the store and the log."""
-    backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base)
+    backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base, update_url)
     backend.hh_port = hh_port
     httpd = Server(('127.0.0.1', port), Handler)
     httpd.backend = backend
@@ -4937,6 +5008,8 @@ def main(argv=None):
                     help='let the PS5 link talk to this PC itself (for tests); normally only hosts of the own network')
     ap.add_argument('--home-hider-port', type=int, default=HH_PORT,
                     help='port of Home Hider on the PS5 (default %d; another one only for stand-ins)' % HH_PORT)
+    ap.add_argument('--no-update-check', action='store_true',
+                    help='never look for a newer version of the Studio (tests, stand-ins, screenshots)')
     ap.add_argument('--open', nargs='?', const='', default=None, metavar='BROWSER',
                     help='open the Studio once the server listens: as an app window of this browser (Edge/Chrome), '
                          'or in the default browser; if the port is taken, another one is used')
@@ -4948,7 +5021,8 @@ def main(argv=None):
     for i, want in enumerate(ports):
         try:
             httpd = make_server(args.data, want, studio_dir=args.studio, allow_loopback_ps5=args.allow_loopback_ps5,
-                                hh_port=args.home_hider_port)
+                                hh_port=args.home_hider_port,
+                                update_url='' if args.no_update_check else STUDIO_UPDATE_URL)
             break
         except OSError as e:
             print('cannot listen on 127.0.0.1:%d: %s' % (want, e), file=sys.stderr, flush=True)

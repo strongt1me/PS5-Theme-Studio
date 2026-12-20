@@ -11,6 +11,9 @@ import threading
 import urllib.parse
 import zlib
 
+# how often a server thread looks whether it is to stop: shutdown() waits up to this long (0.5 s by default,
+# which made every test with three servers 1.5 s slower)
+POLL = 0.05
 VIDEO_DIR = '/data/LiveShell/video/'
 
 
@@ -136,7 +139,7 @@ class HomeHider:
             def handle_error(self, request, client_address):
                 pass
         httpd = Quiet((host, port), Handler)
-        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        threading.Thread(target=httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True).start()
         return httpd
 
     def close(self):

@@ -129,5 +129,81 @@ class Sums(unittest.TestCase):
                                "3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d  b.zip\n")
 
 
+@unittest.skipUnless(shutil.which("openssl"), "needs the openssl command")
+class SignedSums(unittest.TestCase):
+    """stage signs SHA256SUMS.txt with the update key; publish and tools/verify_release.py check it"""
+
+    def setUp(self):
+        import make_update as mu
+        import verify_release
+        self.mu, self.vr = mu, verify_release
+        self.tmp = tempfile.mkdtemp()
+        self.key = os.path.join(self.tmp, "test-key.pem")
+        mu.openssl("genpkey", "-algorithm", "ed25519", "-out", self.key)
+        self.pub = mu.public_of(self.key)
+        self.out = os.path.join(self.tmp, "upload")
+        os.makedirs(self.out)
+        for name, data in (("PS5-Theme-Studio-9.9.9.zip", b"zip"), ("PS5-Theme-Studio-9.9.9.elf", b"elf")):
+            with open(os.path.join(self.out, name), "wb") as f:
+                f.write(data)
+        release.write(os.path.join(self.out, release.SUMS), release.sums_text(
+            [os.path.join(self.out, n) for n in sorted(os.listdir(self.out))]))
+        self.real = rel.public_key
+        rel.public_key = lambda build_dir: self.pub
+
+    def tearDown(self):
+        rel.public_key = self.real
+        shutil.rmtree(self.tmp)
+
+    def test_sign_check_and_verify(self):
+        release.sign_sums(self.out, self.key)
+        self.assertEqual(os.path.getsize(os.path.join(self.out, release.SIG)), 64)
+        self.assertTrue(release.sums_signed(self.out))
+        files = release.verify_staged(self.out)
+        self.assertEqual([os.path.basename(f) for f in files][-2:], [release.SUMS, release.SIG])
+        problems, lines = self.vr.check(self.out, self.pub)
+        self.assertEqual(problems, [])
+        self.assertEqual(sum("OK" in x for x in lines), 3)
+        # a file that is not here is only mentioned
+        os.remove(os.path.join(self.out, "PS5-Theme-Studio-9.9.9.zip"))
+        problems, lines = self.vr.check(self.out, self.pub)
+        self.assertEqual(problems, [])
+        self.assertTrue(any(x.startswith("not here") for x in lines))
+        # a changed download
+        with open(os.path.join(self.out, "PS5-Theme-Studio-9.9.9.elf"), "ab") as f:
+            f.write(b"!")
+        problems, _ = self.vr.check(self.out, self.pub)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("checksum differs", problems[0])
+
+    def test_a_changed_list_or_another_key_fails(self):
+        release.sign_sums(self.out, self.key)
+        with open(os.path.join(self.out, release.SUMS), "a", encoding="utf-8", newline="") as f:
+            f.write("0" * 64 + "  evil.elf\n")
+        self.assertFalse(release.sums_signed(self.out))
+        problems, _ = self.vr.check(self.out, self.pub)
+        self.assertIn("signature", problems[0])
+        other = os.path.join(self.tmp, "other.pem")
+        self.mu.openssl("genpkey", "-algorithm", "ed25519", "-out", other)
+        with self.assertRaises(SystemExit):
+            release.sign_sums(self.out, other)  # not the key of build/update_public_key.txt
+
+    def test_no_signature(self):
+        self.assertFalse(release.sums_signed(self.out))
+        with self.assertRaises(SystemExit):
+            release.verify_staged(self.out)
+        problems, _ = self.vr.check(self.out, self.pub)
+        self.assertIn(release.SIG, problems[0])
+
+
+@unittest.skipUnless(shutil.which("openssl"), "needs the openssl command")
+class PublicKeyFiles(unittest.TestCase):
+    def test_pem_is_the_same_key(self):
+        import make_update as mu
+        with open(os.path.join(ROOT, "build", "update_public_key.pem"), "rb") as f:
+            der = mu.openssl("pkey", "-pubin", "-outform", "DER", data=f.read())
+        self.assertEqual(der, mu.ED25519_DER + rel.public_key(os.path.join(ROOT, "build")))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -28,7 +28,7 @@ APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 sys.path.insert(0, HERE)
 import server  # noqa: E402
-from test_server import FONT, MP4, PNG, SAMPLES, make_pack, needs_samples, theme_json  # noqa: E402
+from test_server import FONT, MP4, PNG, POLL, SAMPLES, make_pack, needs_samples, theme_json  # noqa: E402
 
 JPG = b'\xff\xd8\xff\xe0' + b'\x00' * 40
 WEBP = b'RIFF\x00\x00\x00\x00WEBPVP8 ' + b'\x00' * 20
@@ -122,7 +122,7 @@ class FakePs5:
                 pass
         self.httpd = Quiet(('127.0.0.1', 0), Handler)
         self.port = self.httpd.server_address[1]
-        self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
+        self.thread = threading.Thread(target=self.httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         self.thread.start()
 
     def close(self):
@@ -166,7 +166,7 @@ class ApiCase(unittest.TestCase):
     def start(self, data=None):
         httpd = server.make_server(data or self.data, 0, app_dir=self.app, studio_dir=self.studio,
                                    allow_loopback_ps5=self.loopback)
-        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread = threading.Thread(target=httpd.serve_forever, kwargs={'poll_interval': POLL}, daemon=True)
         thread.start()
         self.servers.append((httpd, thread))
         self.httpd, self.port = httpd, httpd.server_address[1]
