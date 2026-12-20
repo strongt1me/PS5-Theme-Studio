@@ -2,6 +2,7 @@
 # Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.50.
 #
 #   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--diag] [--jobs N]
+#                [--sdk DIR] [--work DIR] [--epoch N]
 #
 #   --diag      ZhiThemes' diagnostic build (CMake ZT_DIAG=ON): every start-up step of the module and the
 #               payload is written to the log at once, processes and ShellUI threads are logged around the
@@ -14,19 +15,27 @@
 #   --clean     start from an empty CMake build folder
 #   --baseline  build the UNMODIFIED upstream tree (no patches, upstream editor/theme.js)
 #               to compare against a known ELF; output defaults to release/baseline-ZhiThemes.elf
+#   --sdk DIR   the PS5 payload SDK (default: PS5_PAYLOAD_SDK, else /opt/ps5-payload-sdk)
+#   --work DIR  the build folder (default: ZT_WORK, else ~/ps5-theme-creator-build)
+#   --epoch N   the build time in the ELF, seconds since 1970 (default: SOURCE_DATE_EPOCH, else BUILD_EPOCH
+#               of build/studio_release.py): the same source and the same epoch give the same ELF, byte for byte
 #
 # Environment overrides: PS5_PAYLOAD_SDK, ZT_UPSTREAM, ZT_WORK, ZT_LLVM (18 = clang-18 hybrid, default;
-# system = whatever llvm-config is on PATH).  No network, no sudo.
+# system = whatever llvm-config is on PATH), SOURCE_DATE_EPOCH. A value set outside wins over build/local.env,
+# an option wins over both.  No network, no sudo.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJ="$(cd "${HERE}/.." && pwd)"
 # machine-specific settings (not committed): PS5_PAYLOAD_SDK=..., ZT_UPSTREAM=..., ZT_WORK=...
+# A value given from outside (environment) is kept: local.env only fills in what is not set.
+OUTSIDE=()
+for v in PS5_PAYLOAD_SDK ZT_UPSTREAM ZT_WORK ZT_LLVM SOURCE_DATE_EPOCH; do
+  [[ -n "${!v:-}" ]] && OUTSIDE+=("${v}=${!v}")
+done
 [[ -f "${HERE}/local.env" ]] && . "${HERE}/local.env"
+for kv in "${OUTSIDE[@]+"${OUTSIDE[@]}"}"; do printf -v "${kv%%=*}" '%s' "${kv#*=}"; done
 UPSTREAM="${ZT_UPSTREAM:-${PROJ}/upstream/ZhiThemes-0.1.1-alpha}"
-export PS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK:-/opt/ps5-payload-sdk}"
-WORK="${ZT_WORK:-${HOME}/ps5-theme-creator-build}"
-LLVM_MODE="${ZT_LLVM:-18}"
 JOBS=4
 CLEAN=0
 BASELINE=0
@@ -49,11 +58,29 @@ while [[ $# -gt 0 ]]; do
     --baseline) BASELINE=1; shift ;;
     --diag)     DIAG=1; shift ;;
     --jobs)     JOBS="$2"; shift 2 ;;
-    -h|--help)  sed -n '2,19p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    --sdk)      PS5_PAYLOAD_SDK="$2"; shift 2 ;;
+    --work)     ZT_WORK="$2"; shift 2 ;;
+    --epoch)    SOURCE_DATE_EPOCH="$2"; shift 2 ;;
+    -h|--help)  sed -n '2,25p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
 [[ "${BASELINE}" -eq 1 && "${DIAG}" -eq 1 ]] && die "--baseline and --diag cannot be combined"
+export PS5_PAYLOAD_SDK="${PS5_PAYLOAD_SDK:-/opt/ps5-payload-sdk}"
+WORK="${ZT_WORK:-${HOME}/ps5-theme-creator-build}"
+LLVM_MODE="${ZT_LLVM:-18}"
+
+# The build time in the ELF (__DATE__ / __TIME__, shown in the log and on /version): fixed, so that the same
+# source gives the same ELF. Without a value: the release's own, BUILD_EPOCH in build/studio_release.py, so that
+# building a release tag again gives the published ELF.
+if [[ -z "${SOURCE_DATE_EPOCH:-}" ]]; then
+  SOURCE_DATE_EPOCH="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import studio_release as r; print(r.BUILD_EPOCH)")" \
+    || die "no build time: BUILD_EPOCH missing in build/studio_release.py (or pass --epoch N)"
+fi
+[[ "${SOURCE_DATE_EPOCH}" =~ ^[0-9]+$ ]] || die "--epoch / SOURCE_DATE_EPOCH must be seconds since 1970: ${SOURCE_DATE_EPOCH}"
+export SOURCE_DATE_EPOCH
+BUILD_DATE="$(LC_ALL=C date -u -d "@${SOURCE_DATE_EPOCH}" '+%b %e %Y')"   # like __DATE__: "Dec 18 2026", "Dec  1 2026"
+BUILD_TIME="$(LC_ALL=C date -u -d "@${SOURCE_DATE_EPOCH}" '+%H:%M:%S')"  # like __TIME__, in UTC
 
 if [[ "${BASELINE}" -eq 1 ]]; then
   FLAVOR=baseline
@@ -74,11 +101,42 @@ fi
 
 # ---------------------------------------------------------------- preconditions
 [[ -d "${UPSTREAM}/src/source" && -d "${UPSTREAM}/theme" ]] || die "upstream source not found: ${UPSTREAM}"
-[[ -x "${PS5_PAYLOAD_SDK}/bin/prospero-cmake" ]] || die "prospero-cmake not found in PS5_PAYLOAD_SDK=${PS5_PAYLOAD_SDK}"
-for f in libz.a libcurl.a libpsl.a libssl.a libcrypto.a; do
-  [[ -f "${PS5_PAYLOAD_SDK}/target/user/homebrew/lib/${f}" ]] || die "SDK lacks homebrew/lib/${f} (no downloads here)"
+HOMEBREW_LIBS=(libz.a libcurl.a libpsl.a libssl.a libcrypto.a)
+sdk_complete() {
+  [[ -x "$1/bin/prospero-cmake" && -f "$1/target/lib/libc++.a" && -d "$1/target/include/c++/v1" ]] || return 1
+  local f; for f in "${HOMEBREW_LIBS[@]}"; do [[ -f "$1/target/user/homebrew/lib/${f}" ]] || return 1; done
+}
+sdk_trouble() {  # what is wrong with the SDK, and complete SDKs elsewhere on this machine
+  local d found=()
+  for d in /opt/ps5-payload-sdk* "${HOME}"/ps5-payload-sdk* "${HOME}"/*/ps5-payload-sdk "${HOME}"/*/*/ps5-payload-sdk; do
+    [[ -d "${d}" && "$(readlink -f "${d}")" != "$(readlink -f "${PS5_PAYLOAD_SDK}")" ]] && sdk_complete "${d}" && found+=("${d}")
+  done
+  printf '[error] %s\n' "$1" >&2
+  if [[ ${#found[@]} -gt 0 ]]; then
+    printf '        complete SDKs on this machine:\n' >&2
+    printf '          %s\n' "${found[@]}" >&2
+    printf '        use one: PS5_PAYLOAD_SDK=... in build/local.env, or --sdk DIR (build_elf.ps1 -Sdk DIR)\n' >&2
+  else
+    printf '        no complete SDK found under /opt or %s (no downloads here)\n' "${HOME}" >&2
+  fi
+  exit 1
+}
+[[ -x "${PS5_PAYLOAD_SDK}/bin/prospero-cmake" ]] || sdk_trouble "prospero-cmake not found in PS5_PAYLOAD_SDK=${PS5_PAYLOAD_SDK}"
+for f in "${HOMEBREW_LIBS[@]}"; do
+  [[ -f "${PS5_PAYLOAD_SDK}/target/user/homebrew/lib/${f}" ]] || sdk_trouble "the SDK ${PS5_PAYLOAD_SDK} lacks target/user/homebrew/lib/${f}"
 done
-[[ -f "${PS5_PAYLOAD_SDK}/target/lib/libc++.a" && -d "${PS5_PAYLOAD_SDK}/target/include/c++/v1" ]] || die "SDK lacks the C++ runtime"
+[[ -f "${PS5_PAYLOAD_SDK}/target/lib/libc++.a" && -d "${PS5_PAYLOAD_SDK}/target/include/c++/v1" ]] || sdk_trouble "the SDK ${PS5_PAYLOAD_SDK} lacks the C++ runtime"
+# the build folder must belong to this user: a build once run with sudo leaves files that cannot be replaced
+if [[ -d "${WORK}" ]]; then
+  FOREIGN="$(find "${WORK}" ! -type l \( ! -user "$(id -u)" -o ! -writable \) -print -quit 2>/dev/null || true)"
+  if [[ -n "${FOREIGN}" ]]; then
+    printf '[error] the build folder has files this user (%s) cannot replace, e.g.\n          %s\n' "$(id -un)" "${FOREIGN}" >&2
+    printf '        give it back (Windows, PowerShell):\n          wsl -d %s -u root -- chown -R %s:%s %s\n' \
+      "${WSL_DISTRO_NAME:-<distro>}" "$(id -un)" "$(id -gn)" "${WORK}" >&2
+    printf '        or build in another folder: --work DIR (build_elf.ps1 -Work DIR)\n' >&2
+    exit 1
+  fi
+fi
 for c in cmake ninja python3 rsync dos2unix strings sha256sum; do command -v "${c}" >/dev/null || die "missing tool: ${c}"; done
 python3 -c "import elftools" 2>/dev/null || die "python3 pyelftools missing (needed by check_dlsym.py)"
 
@@ -161,7 +219,12 @@ if [[ "${DIAG}" -eq 1 ]]; then BUILD="${SRC}/build-diag"; DIAG_FLAG=ON; else BUI
 PATH_ARGS=()
 if [[ "${FLAVOR}" == "creator" ]]; then
   PATHS_CMAKE="${WORK}/creator-paths.cmake"
-  printf 'add_compile_options("-ffile-prefix-map=%s=/build" "-ffile-prefix-map=%s=/sdk")\n' "${WORK}" "${PS5_PAYLOAD_SDK}" > "${PATHS_CMAKE}"
+  # and the build time of SOURCE_DATE_EPOCH instead of the clock (clang 18 does not read SOURCE_DATE_EPOCH itself)
+  NEW_PATHS="$(printf 'add_compile_options("-ffile-prefix-map=%s=/build" "-ffile-prefix-map=%s=/sdk")\n' "${WORK}" "${PS5_PAYLOAD_SDK}"
+               printf 'add_compile_options("-Wno-builtin-macro-redefined" "-D__DATE__=\\"%s\\"" "-D__TIME__=\\"%s\\"")\n' "${BUILD_DATE}" "${BUILD_TIME}")"
+  # rewritten only when it changes: CMake configures again when this file is newer than its last run
+  [[ -f "${PATHS_CMAKE}" && "$(cat "${PATHS_CMAKE}")" == "${NEW_PATHS}" ]] || printf '%s\n' "${NEW_PATHS}" > "${PATHS_CMAKE}"
+  echo "build time in the ELF: ${BUILD_DATE} ${BUILD_TIME} UTC (SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH})"
   PATH_ARGS=(-DCMAKE_SKIP_RPATH=ON "-DCMAKE_PROJECT_INCLUDE=${PATHS_CMAKE}")
 fi
 # CMake keeps the compiler and SDK of its first run: another SDK or LLVM setting needs a fresh folder

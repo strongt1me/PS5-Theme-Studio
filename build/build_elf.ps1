@@ -7,6 +7,10 @@
   .\build_elf.ps1 -Editor ..\app\editor.html -Out ..\release\ZhiThemes-Creator.elf -Clean
   .\build_elf.ps1 -Baseline        # unmodified upstream, for comparison with a known ELF
   .\build_elf.ps1 -Diag            # diagnostic build: release\ZhiThemes-Creator-diag.elf
+  .\build_elf.ps1 -Sdk /opt/ps5-payload-sdk-0.50 -Work /home/me/zt-build   # another SDK or build folder (WSL paths)
+  .\build_elf.ps1 -Epoch 1797580325   # the build time in the ELF (default: BUILD_EPOCH in studio_release.py)
+
+  The same source and the same -Epoch give the same ELF, byte for byte.
 #>
 param(
   [string]$Editor,
@@ -17,7 +21,12 @@ param(
   [switch]$Baseline,
   [switch]$Diag,
   [int]$Jobs = 4,
-  [string]$Distro = 'Ubuntu-26.04'
+  [string]$Distro = 'Ubuntu-26.04',
+  # WSL paths; they win over build\local.env
+  [string]$Sdk,
+  [string]$Work,
+  # seconds since 1970; default: BUILD_EPOCH in build\studio_release.py (the release's own)
+  [long]$Epoch = -1
 )
 $ErrorActionPreference = 'Stop'
 if ($Baseline -and $Diag) { throw '-Baseline and -Diag cannot be combined' }
@@ -54,6 +63,9 @@ else {
   if (-not (Test-Path -LiteralPath $HomeHider)) { throw "HomeHider.elf not found: $HomeHider (python build\homehider_bundle.py fetch)" }
   $shArgs += @('--homehider', (ConvertTo-WslPath $HomeHider $true))
 }
+if ($Sdk)  { $shArgs += @('--sdk', $Sdk) }
+if ($Work) { $shArgs += @('--work', $Work) }
+if ($Epoch -ge 0) { $shArgs += @('--epoch', "$Epoch") }
 if ($Clean) { $shArgs += '--clean' }
 if ($Diag)  { $shArgs += '--diag' }
 

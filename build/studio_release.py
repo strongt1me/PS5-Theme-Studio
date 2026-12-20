@@ -1,15 +1,19 @@
 """Version and update source of the PS5 payload of PS5 Theme Studio (one place for both).
 
 apply_creator_patches.py builds them into the payload and the ShellUI module; tools/make_update.py
-writes update/latest.json for them. A new release: raise VERSION and BUILD, build the ELF, run
-tools/make_update.py, publish the release, push update/latest.json (see README, "Releasing an update").
+writes update/latest.json for them. A new release: tools/release.py (bump, build, check, stage, publish;
+see README, "Releasing an update").
 """
 
-# shown on the PS5 ("version 1.0.8 is available"); also app/server.py STUDIO_VERSION
+# shown on the PS5 and in the Studio; tools/release.py bump writes it into every other place that names it
+# (tests/test_release.py fails when one differs)
 VERSION = "1.0.8"
 # what the console compares: an update is a higher BUILD. PS5 Theme Studio builds start at 1000,
 # above every ZhiThemes build, and the payload never installs an update below that.
 BUILD = 1008
+# the build time written into the ELF (__DATE__ / __TIME__), seconds since 1970, UTC: fixed per release, so the
+# same source always gives the same ELF, byte for byte (build/build_elf.sh). tools/release.py bump sets it.
+BUILD_EPOCH = 1797580325
 FIRST_BUILD = 1000
 # the ZhiThemes version the payload is based on (kept in the start notification and the logs)
 BASE_VERSION = "0.1.1-alpha"
