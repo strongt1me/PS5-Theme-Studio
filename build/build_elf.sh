@@ -138,7 +138,10 @@ if [[ -d "${WORK}" ]]; then
     exit 1
   fi
 fi
-for c in cmake ninja python3 rsync dos2unix strings sha256sum; do command -v "${c}" >/dev/null || die "missing tool: ${c}"; done
+for c in cmake ninja python3 rsync dos2unix strings sha256sum rev; do command -v "${c}" >/dev/null || die "missing tool: ${c}"; done
+# upstream's CMake asks for it although the zhithemes target embeds none of the converted icons
+command -v rsvg-convert >/dev/null || command -v magick >/dev/null || command -v convert >/dev/null \
+  || die "missing tool: rsvg-convert (package librsvg2-bin)"
 python3 -c "import elftools" 2>/dev/null || die "python3 pyelftools missing (needed by check_dlsym.py)"
 
 # ---------------------------------------------------------------- LLVM selection

@@ -137,7 +137,7 @@ docs/manual/ the user guides (quick start, manual, FAQ) in de/, en/, es/, fr/, i
     browser?", O held to close).
 - Home screen view: the server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to Home Hider (`--home-hider-port`, default 8090) and LiveShell. `tests/homehider_standin.py --hh-port 8090 --live-port 9050` stands in for both when you have no console.
 - Building the payload: `build/build_elf.ps1` runs `build/build_elf.sh` in WSL2 (distro `Ubuntu-26.04` by default, `-Distro` to change it). It needs:
-  - clang 18 plus an LLVM 19 to 22 install (for `llvm-nm` / `llvm-ar`), cmake, ninja, rsync, dos2unix, binutils and python3-pyelftools;
+  - clang 18 plus an LLVM 19 to 22 install (for `llvm-nm` / `llvm-ar`), cmake, ninja, rsync, dos2unix, binutils, `rev` (bsdextrautils), `rsvg-convert` (librsvg2-bin) and python3-pyelftools;
   - the [ps5-payload-sdk](https://github.com/ps5-payload-dev/sdk) with its curl/openssl/zlib libraries;
   - the unchanged ZhiThemes 0.1.1-alpha sources in `upstream/ZhiThemes-0.1.1-alpha/` (with `src/source/` and `theme/`).
 
