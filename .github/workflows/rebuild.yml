@@ -1,0 +1,145 @@
+# Builds the PS5 payload again from the tag of a release, with public parts only, and checks that it is the
+# published ELF, byte for byte. Runs when a release is published, and by hand (Actions > Rebuild check > Run
+# workflow, with a tag). Releases from 1.0.9 on can pass; 1.0.8 and older carry two build times and cannot.
+#
+# What goes in, each pinned:
+# - the PS5 payload SDK 0.50 (ps5-payload-dev/sdk), plus target/user (zlib, curl, libpsl, OpenSSL) from the
+#   ps5-payload-dev package of PacBrew 0.41.1 (ps5-payload-dev/pacbrew-repo), both checked against their SHA-256;
+#   together they are the SDK the releases are built with
+# - ZhiThemes 0.1.1-alpha by Zhi (itsRealZhi/ZhiThemes, the commit of the tag)
+# - Home Hider 2.1 (build/homehider_bundle.py fetch, checked against its SHA-256)
+# - clang 18 and llvm 19 of Ubuntu 26.04 (the versions are written into the summary)
+name: Rebuild check
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v1.0.9 (empty: the newest release); with a SHA-256 below also a branch or commit"
+        required: false
+      expect:
+        description: "Instead of the published ELF: the SHA-256 the build has to give (e.g. of a local build of main)"
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04   # the compiler of the releases (WSL Ubuntu 26.04)
+    timeout-minutes: 60
+    env:
+      SDK_URL: https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip
+      SDK_SHA256: 2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2
+      HOMEBREW_URL: https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz
+      HOMEBREW_SHA256: e811bc2e4676c5bb7f80a8fe928d2985dce599996a5ca6b54da3e72699287887
+      ZT_COMMIT: 422c3fa3403f03ea8c1d173a3801e9a6e71113e7   # ZhiThemes v0.1.1-alpha
+      # the versions the releases are built with; others are allowed, but named in the summary
+      WANT_CLANG: "1:18.1.8-20ubuntu8"
+      WANT_LLVM19: "1:19.1.7-20ubuntu4"
+    steps:
+      - name: Tools
+        run: |
+          apt-get update -qq
+          DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
+            clang-18 lld-18 llvm-18 llvm-19 cmake ninja-build python3 python3-pyelftools rsync dos2unix \
+            binutils unzip curl ca-certificates git >/dev/null
+
+      - name: Which release
+        id: which
+        env:
+          EVENT_TAG: ${{ github.event.release.tag_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          EXPECT: ${{ inputs.expect }}
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          tag="${EVENT_TAG:-$INPUT_TAG}"
+          if [ -z "$tag" ]; then
+            tag="$(curl -fsSL -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$REPO/releases/latest" \
+                   | python3 -c 'import json, sys; print(json.load(sys.stdin)["tag_name"])')"
+          fi
+          if [ -n "$EXPECT" ]; then
+            case "$EXPECT" in *[!0-9a-f]*) echo "not a SHA-256: $EXPECT"; exit 1 ;; esac
+            [ "${#EXPECT}" -eq 64 ] || { echo "not a SHA-256: $EXPECT"; exit 1; }
+          else
+            case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "not a release tag: $tag"; exit 1 ;; esac
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ steps.which.outputs.tag }}
+          path: studio
+          persist-credentials: false
+
+      - uses: actions/checkout@v7
+        with:
+          repository: itsRealZhi/ZhiThemes
+          ref: ${{ env.ZT_COMMIT }}
+          path: zhithemes
+          persist-credentials: false
+
+      - name: SDK (official 0.50 + target/user of PacBrew 0.41.1)
+        run: |
+          set -eu
+          mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/pacbrew"
+          curl -fsSL -o "$RUNNER_TEMP/dl/sdk.zip" "$SDK_URL"
+          curl -fsSL -o "$RUNNER_TEMP/dl/pacbrew.tar.gz" "$HOMEBREW_URL"
+          echo "$SDK_SHA256  $RUNNER_TEMP/dl/sdk.zip" | sha256sum -c -
+          echo "$HOMEBREW_SHA256  $RUNNER_TEMP/dl/pacbrew.tar.gz" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/dl/sdk.zip" -d "$RUNNER_TEMP/sdk"
+          tar -xzf "$RUNNER_TEMP/dl/pacbrew.tar.gz" -C "$RUNNER_TEMP/pacbrew" --no-same-owner opt/ps5-payload-sdk/target/user
+          cp -a "$RUNNER_TEMP/pacbrew/opt/ps5-payload-sdk/target/user/." "$RUNNER_TEMP/sdk/ps5-payload-sdk/target/user/"
+
+      - name: Home Hider 2.1 (checked)
+        run: python3 studio/build/homehider_bundle.py fetch
+
+      - name: Build the ELF from the tag
+        # paths from the shell: inside a container they differ from the runner.temp / github.workspace contexts
+        run: |
+          export PS5_PAYLOAD_SDK="$RUNNER_TEMP/sdk/ps5-payload-sdk" ZT_UPSTREAM="$GITHUB_WORKSPACE/zhithemes"
+          bash studio/build/build_elf.sh --work "$RUNNER_TEMP/work" --out "$GITHUB_WORKSPACE/rebuilt.elf" --clean
+
+      - name: Compare with the published ELF
+        env:
+          TAG: ${{ steps.which.outputs.tag }}
+          VERSION: ${{ steps.which.outputs.version }}
+          REPO: ${{ github.repository }}
+          EXPECT: ${{ inputs.expect }}
+        run: |
+          set -eu
+          if [ -n "$EXPECT" ]; then
+            asset="expected (given by hand)"; pub="$EXPECT"
+          else
+            asset="PS5-Theme-Studio-$VERSION.elf"
+            curl -fsSL -o "$RUNNER_TEMP/published.elf" "https://github.com/$REPO/releases/download/$TAG/$asset"
+            pub="$(sha256sum "$RUNNER_TEMP/published.elf" | cut -d' ' -f1)"
+          fi
+          got="$(sha256sum rebuilt.elf | cut -d' ' -f1)"
+          clang="$(dpkg-query -W -f='${Version}' clang-18)"; llvm19="$(dpkg-query -W -f='${Version}' llvm-19)"
+          {
+            echo "### Rebuild check of $TAG"
+            echo
+            echo "| | SHA-256 |"
+            echo "| --- | --- |"
+            echo "| published / expected: $asset | \`$pub\` |"
+            echo "| built again from the tag | \`$got\` |"
+            echo
+            echo "clang-18 $clang$( [ "$clang" = "$WANT_CLANG" ] || echo " (releases: $WANT_CLANG)" ), llvm-19 $llvm19$( [ "$llvm19" = "$WANT_LLVM19" ] || echo " (releases: $WANT_LLVM19)" )"
+            echo
+            if [ "$pub" = "$got" ]; then echo "**The same file, byte for byte.**"; else echo "**Different.** The rebuilt ELF is attached to this run."; fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          [ "$pub" = "$got" ]
+
+      - name: Keep the rebuilt ELF
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: rebuilt-elf
+          path: rebuilt.elf
+          retention-days: 14
