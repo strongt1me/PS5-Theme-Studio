@@ -165,6 +165,13 @@ ws.addEventListener('message', e => {
 });
 await send('Runtime.enable');
 await send('Log.enable');
+/* the editor asks for every file on a connection of its own (HTTP/1.0): a computer can run out of network buffers
+   then and drop one. The page is loaded once more, up to the same view; an error that comes then counts. */
+const outOfBuffers = where => {
+  if (!jsErrors.some(t => /net::ERR_NO_BUFFER_SPACE/.test(t))) return false;
+  console.log(`  ${where}: the computer had no network buffer left for a file, opening it once more (${jsErrors.splice(0).join(' | ')})`);
+  return true;
+};
 const report = {};
 let problems = 0;
 try {
@@ -178,14 +185,22 @@ try {
     await js(`localStorage.clear(); localStorage.setItem('ztLang', '${lang}'); localStorage.setItem('ztI18nCollect', '1');`);
     for (const [si, [w, h]] of SIZES.entries()) {
       await size(w, h);
-      await send('Page.navigate', { url: URL0 });
-      await sleep(2500);
+      const load = async () => { await send('Page.navigate', { url: URL0 }); await sleep(2500); };
+      await load();
+      if (outOfBuffers(`(${lang}) start @${w}`)) await load();
       errorsOf(`start @${w}`);
-      for (const [name, open] of VIEWS.filter(([n]) => ONLY.test(n))) {
-        const there = await js(open);
-        if (!there) { errorsOf(`${name} @${w}`); continue; }
-        await sleep(700);
+      const views = VIEWS.filter(([n]) => ONLY.test(n));
+      for (const [i, [name, open]] of views.entries()) {
+        let there = await js(open);
+        await sleep(there ? 700 : 0);
+        if (outOfBuffers(`(${lang}) ${name} @${w}`)) {
+          await load(); /* a view goes on from the ones before it: open those again too */
+          for (const [, before] of views.slice(0, i)) if (await js(before)) await sleep(700);
+          there = await js(open);
+          await sleep(there ? 700 : 0);
+        }
         errorsOf(`${name} @${w}`);
+        if (!there) continue;
         const issues = await js('return layout()');
         for (const x of issues) {
           const key = `${x.kind}: "${x.text}"${x.where ? ' (' + x.where + ')' : ''}`;
