@@ -165,7 +165,7 @@ ws.addEventListener('message', e => {
 });
 await send('Runtime.enable');
 await send('Log.enable');
-/* the editor asks for every file on a connection of its own (HTTP/1.0): a computer can run out of network buffers
+/* the audit opens the editor a few hundred times in a row: a computer can run out of network buffers
    then and drop one. The page is loaded once more, up to the same view; an error that comes then counts. */
 const outOfBuffers = where => {
   if (!jsErrors.some(t => /net::ERR_NO_BUFFER_SPACE/.test(t))) return false;

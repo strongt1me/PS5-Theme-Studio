@@ -10,6 +10,7 @@ import { checkTheme, worst } from '../health.js';
 import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { renderThumb } from '../gfx.js';
 import { makeThumb } from './thumbs.js';
+import { openReport } from './submit.js';
 
 const dotFor = s => ({ online: 'ok', checking: 'busy', offline: 'err' }[s] || '');
 
@@ -63,6 +64,7 @@ export function aboutContent() {
       h('div', { class: 'credit-list' }, (b.credits || []).map(c => h('div', null,
         h('div', { class: 'grow' }, h('b', null, `${c.name} `, h('span', { class: 'dim', style: { fontWeight: 400 } }, t('about.byname', { name: c.by }))), h('small', null, t(c.role))),
         h('a', { href: c.url, target: '_blank', rel: 'noopener', class: 'btn sm ghost' }, icon('link'), c.license))))),
+    h('div', { class: 'row', style: { flexWrap: 'wrap' } }, btn(t('report.title'), { icon: 'warn', size: 'sm', cls: 'report-open', onClick: () => openReport() }), h('span', { class: 'dim', style: { fontSize: 'var(--fs-sm)' } }, t('report.note'))),
     h('div', { class: 'hint-box' }, icon('shield'), h('div', null, t('about.licenseNote'))),
     h('p', { class: 'dim', style: { fontSize: 'var(--fs-sm)' } }, t('about.disclaimer')));
 }

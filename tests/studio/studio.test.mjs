@@ -89,6 +89,18 @@ test('presets only use real fields with valid values', () => {
   }
 });
 
+test('a theme name becomes a gallery id, and no text of a report goes into an address', async () => {
+  globalThis.addEventListener ??= () => {}; /* state.js listens for the page's address */
+  const { galleryId, issueUrl, submitUrl } = await imp('js/views/submit.js');
+  const id = /^[a-z0-9][a-z0-9-]{0,47}$/;
+  assert.equal(galleryId('Süße Größe_2!'), 'susse-grosse-2');
+  assert.equal(galleryId('  --Neon   Night-- '), 'neon-night');
+  assert.equal(galleryId('夜'), '');
+  for (const n of ['x'.repeat(80), 'a'.repeat(47) + ' b', 'Été À la plage']) assert.match(galleryId(n), id);
+  assert.deepEqual([...new URL(issueUrl('1.0.9')).searchParams.keys()], ['template', 'version']);
+  assert.equal(new URL(submitUrl('A & B')).searchParams.get('title'), 'Theme: A & B');
+});
+
 test('macros write real fields', () => {
   for (const k of Object.keys(accentPatch('#336699'))) assert.ok(F.byKey[k], k);
   for (const k of OFFLINE_KEYS) assert.ok(F.byKey[k], k);

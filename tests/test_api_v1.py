@@ -28,6 +28,7 @@ APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 sys.path.insert(0, HERE)
 import server  # noqa: E402
+from studiolib import backend as backend_part, ps5 as ps5_part  # noqa: E402
 from test_server import FONT, MP4, PNG, POLL, SAMPLES, make_pack, needs_samples, theme_json  # noqa: E402
 
 JPG = b'\xff\xd8\xff\xe0' + b'\x00' * 40
@@ -131,12 +132,15 @@ class FakePs5:
         self.thread.join(5)
 
 
+HELD = []
+
+
 def closed_port():
+    """A port nobody answers on. It stays taken (bound, not listening), so no test running at the same time gets it."""
     s = socket.socket()
     s.bind(('127.0.0.1', 0))
-    port = s.getsockname()[1]
-    s.close()
-    return port
+    HELD.append(s)
+    return s.getsockname()[1]
 
 
 class ApiCase(unittest.TestCase):
@@ -978,8 +982,8 @@ class Ps5Ssrf(ApiCase):
             if host == 'mixed.local':
                 out.append((socket.AF_INET, socket.SOCK_STREAM, 6, '', ('8.8.4.4', port)))
             return out
-        with mock.patch.object(server, 'resolve_name', fake_getaddrinfo), \
-                mock.patch.object(server, 'PS5_TIMEOUT', 0.3):
+        with mock.patch.object(ps5_part, 'resolve_name', fake_getaddrinfo), \
+                mock.patch.object(ps5_part, 'PS5_TIMEOUT', 0.3):
             self.err('POST', '/api/v1/ps5/test', {'host': 'evil.local'}, 400, 'bad-host')
             self.err('POST', '/api/v1/ps5/test', {'host': 'mixed.local'}, 400, 'bad-host')
             d = self.ok('POST', '/api/v1/ps5/test', {'host': 'ok.local', 'port': closed_port()})
@@ -987,22 +991,22 @@ class Ps5Ssrf(ApiCase):
             self.assertIn(d['reason'], ('unreachable', 'timeout'))
 
     def test_a_name_that_does_not_resolve_is_just_unreachable(self):
-        with mock.patch.object(server, 'resolve_name', side_effect=socket.gaierror('nope')):
+        with mock.patch.object(ps5_part, 'resolve_name', side_effect=socket.gaierror('nope')):
             d = self.ok('POST', '/api/v1/ps5/test', {'host': 'nothing.local'})
         self.assertEqual((d['ok'], d['reason']), (False, 'unreachable'))
 
     def test_discovery_scans_only_a_private_network(self):
-        with mock.patch.object(server, 'local_ipv4', return_value='192.168.7.23'):
+        with mock.patch.object(ps5_part, 'local_ipv4', return_value='192.168.7.23'):
             hosts = server.default_scan_hosts()
         self.assertEqual(len(hosts), 253)
         self.assertNotIn('192.168.7.23', hosts)
         self.assertEqual((hosts[0], hosts[-1]), ('192.168.7.1', '192.168.7.254'))
         self.assertEqual(len(set(hosts)), 253)
         for ip in ('8.8.8.8', '127.0.0.1', '', '100.64.1.1', '172.32.1.1'):
-            with mock.patch.object(server, 'local_ipv4', return_value=ip):
+            with mock.patch.object(ps5_part, 'local_ipv4', return_value=ip):
                 self.assertEqual(server.default_scan_hosts(), [], ip)
         for ip in ('10.0.0.5', '172.20.1.1', '169.254.3.3'):
-            with mock.patch.object(server, 'local_ipv4', return_value=ip):
+            with mock.patch.object(ps5_part, 'local_ipv4', return_value=ip):
                 self.assertEqual(len(server.default_scan_hosts()), 253, ip)
         # loopback is never probed without the flag, even when a scan range names it
         fake = self.fake_ps5()
@@ -1056,7 +1060,7 @@ class Ps5Link(ApiCase):
 
     def test_timeout(self):
         self.ps5.delay = 1.5
-        with mock.patch.object(server, 'PS5_TIMEOUT', 0.3):
+        with mock.patch.object(ps5_part, 'PS5_TIMEOUT', 0.3):
             t0 = time.time()
             d = self.ok('POST', '/api/v1/ps5/test')
         self.assertEqual((d['ok'], d['reason']), (False, 'timeout'))
@@ -1257,7 +1261,7 @@ class Ps5Link(ApiCase):
             probed.append(link.ips[0])
             return {'ok': False}
         self.httpd.backend.scan_hosts = ['127.0.0.1'] * 400
-        with mock.patch.object(server, 'ps5_sysinfo', counting):
+        with mock.patch.object(backend_part, 'ps5_sysinfo', counting):
             self.ok('POST', '/api/v1/ps5/discover', {'port': self.ps5.port})
         self.assertEqual(len(probed), 254)
         self.assertIs(server.ps5_sysinfo, real)

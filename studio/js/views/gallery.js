@@ -8,8 +8,7 @@ import { api } from '../api.js';
 import { loadThemes, go } from '../state.js';
 import { btn, toast } from '../ui/kit.js';
 import { openSend } from './dialogs.js';
-
-const SUBMIT = 'https://github.com/strongt1me/PS5-Theme-Studio-Gallery#readme';
+import { openSubmit } from './submit.js';
 
 const descOf = d => (!d ? '' : typeof d === 'string' ? d : d[lang()] || d.en || Object.values(d)[0] || '');
 
@@ -33,7 +32,7 @@ export function renderGallery(root) {
   const head = h('div', { class: 'lib-head' },
     h('div', { class: 'grow' }, h('h1', null, t('gallery.title')), h('p', null, t('gallery.subtitle'))), reload);
   const foot = h('div', { class: 'gal-foot' },
-    h('a', { class: 'btn ghost sm', href: SUBMIT, target: '_blank', rel: 'noopener noreferrer' }, icon('github'), t('gallery.submit')));
+    btn(t('gallery.submit'), { icon: 'upload', size: 'sm', kind: 'ghost', onClick: () => openSubmit() }));
 
   function state(ic, title, text, action) {
     mount(body, h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(ic)), h('h3', null, title), text ? h('p', null, text) : null, action || null));

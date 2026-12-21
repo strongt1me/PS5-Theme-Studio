@@ -41,12 +41,12 @@ Download: [latest release](https://github.com/strongt1me/PS5-Theme-Studio/releas
 - **Simple by default.** About 100 settings in seven plain areas (Style, Background, Tiles, Top bar, Text, Effects, Screens) plus *Declutter*. One accent colour and one roundness slider restyle everything at once.
 - **Tiles per area.** Show up to 20 games in the Games row (and, experimentally, up to 30 apps in the Media row) so you never need to open the Library.
 - **Quick-access tabs:** recently played, favourites and never played, next to Games and Media.
-- **Presets** to start from: Clean, Neon, Retro, Minimal, Library and Offline console.
+- **Presets** to start from: Clean, Neon, Retro, Minimal, Library, Offline console, OLED Black, High contrast and one for each season.
 - **Wallpapers** from images (with a cropper to 1920 × 1080) or MP4 video. Colours can be picked from your wallpaper.
 - **Covers per game.** Choose the square, vertical, Steam, background and logo picture of every game: add your own (with a cropper) or search SteamGridDB, see which one the Home Screen uses, and apply it to the console.
 - **Home screen tiles and live wallpaper** (Home Hider comes with the PS5 payload): hide, rename and sort tiles, move them between the Games and Media tabs, and play an MP4 behind the Home Screen with LiveShell.
 - **Music & sound:** your own Home music from MP3, M4A, AAC, WAV, OGG or MP4. The Studio makes it into the MP4 with AAC sound that the PS5 plays, and you can listen to it first.
-- **Gallery:** load themes from the community gallery. Every file is checked against the gallery list before it is loaded. The gallery starts empty; themes are added through pull requests to the [gallery repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery).
+- **Gallery:** load themes from the community gallery. Every file is checked against the gallery list before it is loaded. *Submit your own theme* packs one of yours, with a picture and the details, for the [gallery repository](https://github.com/strongt1me/PS5-Theme-Studio-Gallery).
 - **Send to PS5** over your network. The Studio finds your console, checks the theme and installs it.
 - **Everything is safe to try:** undo/redo with history, autosave, a theme check before sending, one-click reset per setting, backups.
 - **Advanced** keeps all 560+ fields of the theme engine searchable, so nothing is lost. The original ZhiThemes editor stays available at `/classic`.
@@ -115,7 +115,7 @@ studio/      the Studio (static ES modules, no build step)
   js/          app, views, ui kit, preview renderer, schema, presets, health check
   i18n/        UI texts per language
   data/        fields.json: metadata of every theme field (generated)
-app/         server.py (local server + REST API), theme.js (engine), classic editor
+app/         server.py (local server + REST API; its parts are in studiolib/), theme.js (engine), classic editor
 lang/        language packs of the classic editor
 tools/       release.py (a release, step by step), extract_fields.py, build_editor.py, language tools, tests helpers
 build/       build_elf.ps1 / .sh: builds the PS5 payload (WSL + ps5-payload-sdk)

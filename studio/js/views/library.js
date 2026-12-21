@@ -7,6 +7,7 @@ import { api } from '../api.js';
 import { app, loadThemes, go, on } from '../state.js';
 import { btn, menu, toast, confirmDialog, promptDialog } from '../ui/kit.js';
 import { themeThumb } from './thumbs.js';
+import { openSubmit } from './submit.js';
 import { openNewTheme, openSend, importFiles, pickFiles } from './dialogs.js';
 import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { renderThumb } from '../gfx.js';
@@ -53,6 +54,7 @@ function themeCard(th) {
       { label: t('common.open'), icon: 'edit', onClick: open },
       { label: t('send.title'), icon: 'send', onClick: () => openSend(th.name) },
       { label: t('menu.export'), icon: 'export', onClick: () => exportTheme(th.name) },
+      { label: t('submit.menu'), icon: 'upload', onClick: () => openSubmit(th.name) },
       { sep: true },
       { label: t('menu.rename'), icon: 'edit', onClick: () => renameTheme(th) },
       { label: t('menu.duplicate'), icon: 'copy', onClick: () => duplicateTheme(th) },

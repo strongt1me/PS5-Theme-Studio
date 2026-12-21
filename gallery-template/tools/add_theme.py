@@ -4,6 +4,11 @@
   python -I -X utf8 tools/add_theme.py . THEME.ztheme --id neon-night --name "Neon Night"
          --author NAME --license "CC BY 4.0" [--preview PICTURE] [--description TEXT] [--description-de TEXT ...]
 
+  python -I -X utf8 tools/add_theme.py . --package gallery-neon-night.zip
+
+The second form takes the ZIP that "Submit your own theme" in PS5 Theme Studio makes (theme, picture and
+theme-info.json); --id, --name, --author, --license and --description given as well replace what it says.
+
 Copies the theme to themes/<id>.ztheme and the picture to previews/<id>.<ext>, and writes its entry with size and
 SHA-256 into index.json, so PS5 Theme Studio loads only exactly this file. The rules are the ones the Studio
 uses for each entry (an entry that breaks them is left out of its list).
@@ -15,6 +20,7 @@ import json
 import os
 import shutil
 import sys
+import tempfile
 import re
 import zipfile
 
@@ -50,19 +56,75 @@ def fail(msg):
     return 2
 
 
+def unpack(path, folder):
+    """The ZIP of a submission -> (theme file, picture, entry). Only the three names it must have are read, each up
+    to its limit, and the theme must be exactly the one its entry describes. ValueError when it is not one."""
+    try:
+        with zipfile.ZipFile(path) as z:
+            with z.open('theme-info.json') as f:
+                raw = f.read((64 << 10) + 1)
+            info = json.loads(raw.decode('utf-8')) if len(raw) <= 64 << 10 else None
+            e = info.get('entry') if isinstance(info, dict) and info.get('format') == 1 else None
+            if not isinstance(e, dict) or not isinstance(e.get('id'), str) or not ID.fullmatch(e['id']):
+                raise ValueError('theme-info.json is not a submission')
+            if any(not isinstance(e.get(k), str) or not e[k] for k in LIMITS):
+                raise ValueError('theme-info.json lacks name, author or license')
+            out = []
+            for ext, limit in (('ztheme', MAX_FILE), ('jpg', MAX_PREVIEW)):
+                dest, left = os.path.join(folder, 'package.' + ext), limit
+                with z.open('%s.%s' % (e['id'], ext)) as src, open(dest, 'wb') as dst:
+                    while True:
+                        chunk = src.read(1 << 20)
+                        if not chunk:
+                            break
+                        left -= len(chunk)
+                        if left < 0:
+                            raise ValueError('the .%s in it is too big' % ext)
+                        dst.write(chunk)
+                out.append(dest)
+    except (OSError, KeyError, RuntimeError, UnicodeDecodeError, zipfile.BadZipFile) as x:
+        raise ValueError('not a submission ZIP: %s' % x)
+    if os.path.getsize(out[0]) != e.get('size') or sha256(out[0]) != e.get('sha256'):
+        raise ValueError('the theme in it is not the one theme-info.json describes')
+    return out[0], out[1], e
+
+
 def main(argv=None):
+    with tempfile.TemporaryDirectory(prefix='add-theme-') as tmp:
+        return run(argv, tmp)
+
+
+def run(argv, tmp):
     ap = argparse.ArgumentParser(description='add a theme to the PS5 Theme Studio gallery')
     ap.add_argument('gallery', help='checkout of the gallery repository (index.json, themes/, previews/)')
-    ap.add_argument('theme', help='the .ztheme file (exported from the Studio)')
-    ap.add_argument('--id', required=True, help='a-z, 0-9 and -, 48 at most; the same id replaces the entry')
-    ap.add_argument('--name', required=True)
-    ap.add_argument('--author', required=True)
-    ap.add_argument('--license', required=True, help='e.g. "CC BY 4.0"; the pictures and music must allow it too')
+    ap.add_argument('theme', nargs='?', help='the .ztheme file (exported from the Studio)')
+    ap.add_argument('--package', help='the ZIP of "Submit your own theme" in the Studio, instead of THEME and the rest')
+    ap.add_argument('--id', help='a-z, 0-9 and -, 48 at most; the same id replaces the entry')
+    ap.add_argument('--name')
+    ap.add_argument('--author')
+    ap.add_argument('--license', help='e.g. "CC BY 4.0"; the pictures and music must allow it too')
     ap.add_argument('--preview', help='a picture of the theme (.png .jpg .webp, 16:9, 4 MB at most)')
     ap.add_argument('--description', default='', help='English, 300 letters at most')
     for code in LANGS:
         ap.add_argument('--description-' + code, default='', help='the description in this language (optional)')
     a = ap.parse_args(argv)
+    if a.package:
+        if a.theme or a.preview:
+            return fail('--package brings its own theme and picture')
+        try:
+            a.theme, a.preview, given = unpack(a.package, tmp)
+        except ValueError as x:
+            return fail(str(x))
+        for k in ('id', 'name', 'author', 'license'):
+            setattr(a, k, getattr(a, k) or given[k])
+        said = given.get('description') or ''
+        for code, v in (said if isinstance(said, dict) else {'en': said}).items():
+            key = 'description' if code == 'en' else 'description_' + code
+            if isinstance(v, str) and (code == 'en' or code in LANGS) and not getattr(a, key):
+                setattr(a, key, v)
+    lacks = [k for k in ('theme', 'id', 'name', 'author', 'license') if not getattr(a, k)]
+    if lacks:
+        return fail('missing: ' + ', '.join(lacks))
 
     if not ID.fullmatch(a.id):
         return fail('--id: a-z, 0-9 and - only (48 at most), starting with a letter or digit')

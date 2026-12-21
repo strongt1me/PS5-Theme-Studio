@@ -23,7 +23,7 @@ export function renderWelcome(root) {
           onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); emit('lang', l.code); draw(); } }, h('div', null, l.native, h('small', null, l.code.toUpperCase()))))),
         h('div', { class: 'foot' }, h('span', { class: 'dim' }, t('welcome.langHint')), btn(t('common.next'), { kind: 'primary', size: 'lg', onClick: () => { step = 1; draw(); } })));
     } else {
-      const cards = PRESETS.map(p => {
+      const cards = PRESETS.slice(0, 6).map(p => {
         const cv = document.createElement('canvas'); cv.width = 400; cv.height = 225;
         renderThumb(cv, presetThumbSettings(p), { wallpaper: presetWallpaper(p, 400, 225) });
         cv.style.cssText = 'width:100%;height:100%;display:block';

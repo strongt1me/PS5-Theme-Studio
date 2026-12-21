@@ -70,6 +70,7 @@ button.st:hover { background: var(--bg-3); color: var(--text); }
 .gal-have { display: flex; align-items: center; gap: 6px; padding: 8px 14px 0; color: var(--ok); font-size: var(--fs-sm); }
 .gal-have[hidden] { display: none; }
 .gal-acts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 14px 14px; margin-top: auto; }
+.submit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 24px; }
 .gal-foot { display: flex; justify-content: center; margin-top: var(--s-8); }
 .tcard .preset-tag { position: absolute; top: 10px; left: 10px; }
 .tcard.skeleton { aspect-ratio: 16 / 12; cursor: default; }

@@ -7,6 +7,10 @@
 
 ## Unreleased
 
+- **Six new presets:** OLED Black (pure black), High contrast (thick frame, large tiles), Spring, Summer, Autumn and Winter.
+- **Submit your own theme from the Studio:** *Gallery > Submit your own theme* makes one ZIP with the theme, a picture and the details, and opens the right page on GitHub. You attach the file there; the Studio sends nothing itself.
+- **Report a problem:** *Settings > About > Report a problem* puts the version and the last log lines together, without addresses, your user name or your folders. You read it, copy it or save it; nothing is sent.
+- **Faster start:** the Studio's page uses its connections to the local server again instead of opening one for each file (about 1 instead of 51 per start).
 - **Studio:** says when a new version is out. Once a day it reads the version number of the latest release on GitHub (the file the consoles read for their updates), shows a short note once per version and a line on the About page with a link to what is new. Nothing about you or your themes is sent; *Settings > General > Look for new versions* switches it off.
 - **Downloads you can check:** each release from now on has `SHA256SUMS.txt.sig`, the signature of its checksums made with the key the consoles check updates with. `python tools/verify_release.py <folder>` checks downloaded files against it.
 

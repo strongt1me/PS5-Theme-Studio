@@ -7,7 +7,7 @@ import { effective } from '../fields.js';
 
 const W = 480, H = 270;
 
-async function wallpaperImage(name, settings) {
+export async function wallpaperImage(name, settings) {
   const f = effective(settings, 'wallpaper');
   if (!effective(settings, 'wallpaperOn') || !f || !/\.(png|jpe?g|webp)$/i.test(f)) return null;
   try { return await loadImage(api.assetUrl(name, 'wallpapers', f)); } catch { return null; }

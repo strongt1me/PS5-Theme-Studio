@@ -12,6 +12,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
+from studiolib import home as home_part  # noqa: E402
 from homehider_standin import HomeHider, VIDEO_DIR  # noqa: E402
 from test_api_v1 import ApiCase, closed_port  # noqa: E402
 from test_server import MP4, PNG  # noqa: E402
@@ -281,7 +282,7 @@ class Live(HomeCase):
         self.assertEqual((st, d['code']), (400, 'bad-video'))
         st, d = self.upload('none.mp4', b'')
         self.assertEqual((st, d['code']), (400, 'empty'))
-        with mock.patch.object(server, 'MAX_LIVE_VIDEO', 1000):
+        with mock.patch.object(home_part, 'MAX_LIVE_VIDEO', 1000):
             st, d = self.upload('big.mp4', VIDEO)
         self.assertEqual((st, d['code']), (413, 'too-large'))
         self.assertEqual(self.posts('/api/upload', 'live'), [])
@@ -289,7 +290,7 @@ class Live(HomeCase):
 
     def test_upload_without_home_hider_uses_the_usual_port(self):
         self.httpd.backend.hh_port = closed_port()
-        with mock.patch.object(server, 'LIVE_PORT', self.hh.live_port):
+        with mock.patch.object(home_part, 'LIVE_PORT', self.hh.live_port):
             st, d = self.upload('clip.mp4', VIDEO)
         self.assertEqual((st, d['ok']), (200, True))
         self.assertIn('clip.mp4', self.hh.uploads)

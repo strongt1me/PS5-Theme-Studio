@@ -15,6 +15,7 @@ import { renderCovers } from './views/covers.js';
 import { renderHome } from './views/home.js';
 import { renderGallery } from './views/gallery.js';
 import { openSettings, openAbout, openNewTheme, importFiles, openSend, lookForUpdate } from './views/dialogs.js';
+import { openReport, openSubmit } from './views/submit.js';
 import { PRESETS } from './presets.js';
 import { CATEGORIES } from './schema.js';
 
@@ -166,6 +167,8 @@ function commands() {
   c.push({ id: 'ps5', label: t('ps5.settings'), icon: 'wifi', run: () => openSettings('ps5') });
   for (const l of LANGS) c.push({ id: `lang:${l.code}`, label: `${t('settings.language')}: ${l.native}`, icon: 'globe', run: async () => { await setLang(l.code); setPrefs({ lang: l.code }); } });
   for (const m of ['dark', 'light', 'system']) c.push({ id: `app:${m}`, label: `${t('settings.appearance')}: ${t(`settings.${m}`)}`, icon: m === 'light' ? 'sun' : 'moon', run: () => setPrefs({ appearance: m }) });
+  if (app.themes.length) c.push({ id: 'submit', label: t('submit.title'), icon: 'upload', run: () => openSubmit(ed ? ed.session.name : '') });
+  c.push({ id: 'report', label: t('report.title'), icon: 'warn', run: () => openReport() });
   c.push({ id: 'about', label: t('about.title'), icon: 'info', run: () => openAbout() });
   c.push({ id: 'classic', label: t('settings.classic'), icon: 'sliders', run: () => window.open('/classic', '_blank', 'noopener') });
   return c;

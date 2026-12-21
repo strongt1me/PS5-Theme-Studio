@@ -7,7 +7,14 @@ export function canvasToBlob(canvas, type = 'image/jpeg', quality = 0.9) {
   return new Promise((res, rej) => canvas.toBlob(b => (b ? res(b) : rej(new Error('encode failed'))), type, quality));
 }
 
-/** spec = { base:'#hex', glows:[{x,y,r,c,a}], angle?:deg, shade?:0..1 } -> canvas w×h */
+/* the same numbers every time, so a spec always gives the same picture */
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) >>> 0; let x = Math.imul(a ^ (a >>> 15), 1 | a); x = (x + Math.imul(x ^ (x >>> 7), 61 | x)) ^ x; return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+}
+
+/** spec = { base:'#hex', glows:[{x,y,r,c,a}], stars?:{n,c,to}, disc?:{x,y,r,c}, waves?:[{y,h,n,c,a,seed}], shade?:0..1,
+ *  flat?:true (no grain: pure black stays black) } -> canvas w×h; places and sizes are shares of the picture */
 export function proceduralWallpaper(spec, w = 1920, h = 1080) {
   const cv = document.createElement('canvas');
   cv.width = w; cv.height = h;
@@ -23,6 +30,24 @@ export function proceduralWallpaper(spec, w = 1920, h = 1080) {
     g.fillStyle = grad;
     g.fillRect(0, 0, w, h);
   }
+  if (spec.stars) {
+    const r = rng(7), c = hexToRgb(spec.stars.c || '#ffffff'), k = w / 1920;
+    for (let i = 0; i < spec.stars.n; i++) {
+      g.fillStyle = `rgba(${c.r},${c.g},${c.b},${0.25 + r() * 0.65})`;
+      g.beginPath(); g.arc(r() * w, r() * h * (spec.stars.to || 0.6), (0.6 + r() * 1.5) * k, 0, 7); g.fill();
+    }
+  }
+  if (spec.disc) { g.fillStyle = spec.disc.c; g.beginPath(); g.arc(spec.disc.x * w, spec.disc.y * h, spec.disc.r * h, 0, 7); g.fill(); }
+  for (const o of spec.waves || []) { /* hills: a few sines on top of each other, filled down to the bottom */
+    const r = rng(o.seed || 1), c = hexToRgb(o.c), p = [r() * 7, r() * 7, r() * 7];
+    g.fillStyle = `rgba(${c.r},${c.g},${c.b},${o.a ?? 1})`;
+    g.beginPath(); g.moveTo(0, h);
+    for (let i = 0; i <= 240; i++) {
+      const x = i / 240, a = x * Math.PI * 2 * o.n;
+      g.lineTo(x * w, (o.y + o.h * (Math.sin(a + p[0]) * 0.6 + Math.sin(a * 2.3 + p[1]) * 0.27 + Math.sin(a * 4.1 + p[2]) * 0.13)) * h);
+    }
+    g.lineTo(w, h); g.closePath(); g.fill();
+  }
   if (spec.shade) {
     const sh = g.createLinearGradient(0, h * 0.4, 0, h);
     sh.addColorStop(0, 'rgba(0,0,0,0)');
@@ -30,6 +55,7 @@ export function proceduralWallpaper(spec, w = 1920, h = 1080) {
     g.fillStyle = sh;
     g.fillRect(0, 0, w, h);
   }
+  if (spec.flat) return cv;
   // fine grain keeps big gradients from banding
   const img = g.getImageData(0, 0, w, h), d = img.data;
   for (let i = 0; i < d.length; i += 4) {

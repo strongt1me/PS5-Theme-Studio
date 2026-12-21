@@ -51,14 +51,15 @@ PY_SHA256 = "90905e64a840557d8c1bc4f5b74db3d7ee85e3ffb217611cac1c7813acea4159"
 PY_CACHE = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "python-embed")
 PY_DIR = "python"  # in the ZIP, next to Start-Studio.bat
 # a handful of files the Studio needs to start, checked by name
-REQUIRED = ["Start-Studio.bat", "app/server.py", "app/editor.html", "app/theme.js", "studio/index.html",
-            "studio/brand.json", "studio/js/app.js", "studio/data/fields.json", "studio/i18n/en.json",
+REQUIRED = ["Start-Studio.bat", "app/server.py", "app/studiolib/backend.py", "app/editor.html", "app/theme.js",
+            "studio/index.html", "studio/brand.json", "studio/js/app.js", "studio/data/fields.json", "studio/i18n/en.json",
             "studio/i18n/de.json"]
 # every file actually on disk under these folders must be in the ZIP too: a file Git does not
 # track (an over-broad .gitignore rule, same class of bug as studio/data/fields.json up to 1.0.2,
 # when the Studio showed "Server not reachable") would otherwise go missing from the ZIP without
 # the fixed REQUIRED list above ever noticing
-REQUIRED_DIRS = ["app/particles", "studio/css", "studio/js", "studio/i18n", "studio/data", "studio/assets"]
+REQUIRED_DIRS = ["app/particles", "app/studiolib", "studio/css", "studio/js", "studio/i18n", "studio/data",
+                 "studio/assets"]
 PY_README = """Python %(v)s for Windows (64-bit), the "Windows embeddable package" from python.org.
 
 Start-Studio.bat runs PS5 Theme Studio with it, so Python does not have to be installed.

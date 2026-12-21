@@ -7,6 +7,10 @@
 
 ## Noch nicht veröffentlicht
 
+- **Sechs neue Vorlagen:** OLED-Schwarz (reines Schwarz), Hoher Kontrast (dicker Rahmen, große Kacheln), Frühling, Sommer, Herbst und Winter.
+- **Eigenes Theme aus dem Studio einreichen:** *Galerie > Eigenes Theme einreichen* macht eine ZIP mit Theme, Bild und Angaben und öffnet die richtige Seite auf GitHub. Dort hängst du die Datei an; das Studio selbst sendet nichts.
+- **Problem melden:** *Einstellungen > Über > Problem melden* stellt Version und letzte Logzeilen zusammen, ohne Adressen, deinen Benutzernamen oder deine Ordner. Du liest, kopierst oder speicherst den Bericht; gesendet wird nichts.
+- **Schnellerer Start:** Die Seite des Studios nutzt ihre Verbindungen zum lokalen Server mehrfach, statt für jede Datei eine neue zu öffnen (etwa 1 statt 51 pro Start).
 - **Studio:** meldet, wenn eine neue Version erschienen ist. Einmal am Tag liest es die Versionsnummer der neuesten Ausgabe auf GitHub (die Datei, aus der auch die Konsolen ihre Updates holen), zeigt pro Version einmal einen kurzen Hinweis und im Bereich *Über* eine Zeile mit Link zu den Neuerungen. Über dich oder deine Themes wird nichts gesendet; *Einstellungen > Allgemein > Nach neuen Versionen suchen* schaltet es ab.
 - **Prüfbare Downloads:** Jedes Release hat ab jetzt `SHA256SUMS.txt.sig`, die Signatur der Prüfsummen mit dem Schlüssel, mit dem die Konsolen Updates prüfen. `python tools/verify_release.py <Ordner>` prüft heruntergeladene Dateien damit.
 

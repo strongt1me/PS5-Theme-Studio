@@ -37,6 +37,36 @@ export const PRESETS = [
     wall: { base: '#0b1a2a', glows: [{ x: 0.8, y: 0.1, r: 0.7, c: '#1d6fd0', a: 0.4 }, { x: 0.05, y: 0.95, r: 0.7, c: '#18a89a', a: 0.25 }], shade: 0.45 },
     settings: () => ({ tileSize: 116, focusSize: 186, tileCorners: 24, focusCorners: 32, rowTileGap: 14, rowMaxGames: 20, focusThickness: 5, tabsPillOn: true, tabsPillOpacity: 0.16, ...hide(OFFLINE_KEYS), ...accentPatch('#7fd0ff') }),
   },
+  { /* pure black: on an OLED screen those pixels are off */
+    id: 'oled', accent: '#8ab4ff',
+    wall: { base: '#000000', flat: true },
+    settings: () => ({ tileSize: 114, focusSize: 186, tileCorners: 22, focusCorners: 30, rowTileGap: 16, focusThickness: 3, focusGlowAlpha: 0.25, ...accentPatch('#8ab4ff') }),
+  },
+  { /* easy to see: a thick yellow frame, white text, nothing in the background */
+    id: 'contrast', accent: '#ffe600',
+    wall: { base: '#05060a', flat: true },
+    settings: () => ({ tileSize: 128, focusSize: 214, tileCorners: 12, focusCorners: 16, rowTileGap: 22, focusThickness: 10, hideGlow: true, tabsColor: '#ffffff', clockColor: '#ffffff', tabsPillOn: true, tabsPillOpacity: 0.3, tabsPillCorners: 14, ...accentPatch('#ffe600') }),
+  },
+  {
+    id: 'spring', accent: '#ffb3d1',
+    wall: { base: '#1c1030', glows: [{ x: 0.75, y: 0.1, r: 0.75, c: '#ff8fc0', a: 0.5 }, { x: 0.1, y: 0.7, r: 0.6, c: '#8fd8b0', a: 0.22 }], waves: [{ y: 0.78, h: 0.06, n: 1.2, c: '#3a1f4d', a: 0.75, seed: 3 }, { y: 0.88, h: 0.05, n: 1.7, c: '#1f1236', seed: 8 }], shade: 0.3 },
+    settings: () => ({ tileSize: 116, focusSize: 190, tileCorners: 34, focusCorners: 46, rowTileGap: 16, focusThickness: 5, focusGlowAlpha: 0.6, particlesOn: true, particlesStyle: 'sakura', particlesCount: 26, tabsColor: '#ffe9f2', ...accentPatch('#ffb3d1') }),
+  },
+  {
+    id: 'summer', accent: '#ffcf5c',
+    wall: { base: '#0b2447', glows: [{ x: 0.72, y: 0.46, r: 0.62, c: '#ff8a3d', a: 0.75 }, { x: 0.72, y: 0.5, r: 0.28, c: '#ffd76b', a: 0.6 }], disc: { x: 0.72, y: 0.5, r: 0.075, c: '#ffe9a8' }, waves: [{ y: 0.62, h: 0.012, n: 5, c: '#0f4c75', a: 0.9, seed: 2 }, { y: 0.74, h: 0.018, n: 4, c: '#0b3558', a: 0.92, seed: 5 }, { y: 0.87, h: 0.024, n: 3, c: '#08233f', seed: 9 }], shade: 0.25 },
+    settings: () => ({ tileSize: 116, focusSize: 190, tileCorners: 26, focusCorners: 34, rowTileGap: 14, focusThickness: 5, focusGlowAlpha: 0.55, particlesOn: true, particlesStyle: 'golden_dust', particlesCount: 30, tabsColor: '#fff3d6', ...accentPatch('#ffcf5c') }),
+  },
+  {
+    id: 'autumn', accent: '#ff9d4d',
+    wall: { base: '#1d0f0a', glows: [{ x: 0.3, y: 0.15, r: 0.8, c: '#c4571b', a: 0.5 }, { x: 0.9, y: 0.4, r: 0.5, c: '#e0a030', a: 0.28 }], waves: [{ y: 0.68, h: 0.07, n: 1.5, c: '#5a2a14', a: 0.75, seed: 4 }, { y: 0.8, h: 0.06, n: 2, c: '#371a0e', a: 0.9, seed: 6 }, { y: 0.91, h: 0.04, n: 2.6, c: '#1a0c07', seed: 11 }], shade: 0.25 },
+    settings: () => ({ tileSize: 112, focusSize: 184, tileCorners: 18, focusCorners: 24, rowTileGap: 14, focusThickness: 5, focusGlowAlpha: 0.5, particlesOn: true, particlesStyle: 'autumn_leaves', particlesCount: 22, tabsColor: '#ffe6cf', ...accentPatch('#ff9d4d') }),
+  },
+  {
+    id: 'winter', accent: '#a8dcff',
+    wall: { base: '#071426', glows: [{ x: 0.25, y: 0.2, r: 0.7, c: '#2a6cb0', a: 0.45 }, { x: 0.8, y: 0.5, r: 0.5, c: '#62c6d8', a: 0.2 }], stars: { n: 170, to: 0.55 }, disc: { x: 0.82, y: 0.2, r: 0.055, c: '#eaf4ff' }, waves: [{ y: 0.66, h: 0.09, n: 1.6, c: '#1d3f63', a: 0.85, seed: 12 }, { y: 0.79, h: 0.06, n: 1.9, c: '#4f7898', a: 0.6, seed: 14 }, { y: 0.9, h: 0.04, n: 1.3, c: '#0c2138', seed: 15 }], shade: 0.3 },
+    settings: () => ({ tileSize: 116, focusSize: 188, tileCorners: 24, focusCorners: 32, rowTileGap: 14, focusThickness: 5, focusGlowAlpha: 0.55, particlesOn: true, particlesStyle: 'snowfall', particlesCount: 45, tabsColor: '#eaf6ff', ...accentPatch('#a8dcff') }),
+  },
 ];
 
 export const presetById = id => PRESETS.find(p => p.id === id);

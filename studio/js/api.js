@@ -45,6 +45,7 @@ function upload(path, file, onProgress, signal) {
 
 export const api = {
   info: () => get('/info'),
+  report: () => get('/report'),
   update: refresh => get(`/update${refresh ? '?refresh=1' : ''}`),
 
   themes: () => get('/themes'),
@@ -123,6 +124,13 @@ export const api = {
   gallery: refresh => get(`/gallery${refresh ? '?refresh=1' : ''}`),
   galleryPreviewUrl: id => `${BASE}/gallery/preview?id=${enc(id)}`,
   galleryInstall: id => req('POST', '/gallery/install', { json: { id } }),
+
+  async galleryPackage(payload) {
+    let r;
+    try { r = await fetch(`${BASE}/gallery/package`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }); }
+    catch (e) { throw new ApiError(t('error.offline'), 0, 'offline'); }
+    return r.ok ? r.blob() : parse(r);
+  },
 
   examples: () => get('/examples'),
   importExample: name => req('POST', `/examples/${enc(name)}/import`, { json: {} }),

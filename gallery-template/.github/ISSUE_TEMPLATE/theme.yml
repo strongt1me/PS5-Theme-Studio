@@ -1,0 +1,33 @@
+name: Submit a theme / Theme einreichen
+description: A theme for the gallery of PS5 Theme Studio · Ein Theme für die Galerie von PS5 Theme Studio
+title: "Theme: "
+labels: ["theme"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        In PS5 Theme Studio, **Gallery > Submit your own theme** makes one ZIP with everything (theme, picture, details).
+        Drag it into the field below.
+
+        Im PS5 Theme Studio macht **Galerie > Eigenes Theme einreichen** eine ZIP mit allem (Theme, Bild, Angaben).
+        Zieh sie in das Feld unten.
+  - type: textarea
+    id: file
+    attributes:
+      label: The ZIP from the Studio / Die ZIP aus dem Studio
+      description: "gallery-….zip, 25 MB at most / höchstens 25 MB"
+    validations:
+      required: true
+  - type: textarea
+    id: note
+    attributes:
+      label: Anything else? / Noch etwas dazu?
+  - type: checkboxes
+    id: rights
+    attributes:
+      label: Rights / Rechte
+      options:
+        - label: Everything in the theme is my own work, or I may share it under the licence I gave. / Alles im Theme ist von mir, oder ich darf es unter der angegebenen Lizenz weitergeben.
+          required: true
+        - label: No personal data is in it (account names, photos of people, addresses). / Es sind keine persönlichen Daten darin (Kontonamen, Fotos von Personen, Adressen).
+          required: true

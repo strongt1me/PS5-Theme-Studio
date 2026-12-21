@@ -1,6 +1,5 @@
 {
   "brand.by": "de",
-
   "common.back": "Atrás",
   "common.cancel": "Cancelar",
   "common.close": "Cerrar",
@@ -15,19 +14,16 @@
   "common.required": "Introduce un valor",
   "common.reset": "Restablecer al valor original de la PS5",
   "common.undo": "Deshacer",
-
   "nav.library": "Biblioteca",
   "cmd.library": "Ir a la biblioteca",
   "cmd.goto": "Ir a",
   "cmd.preset": "Aplicar plantilla",
-
   "error.title": "Algo ha salido mal",
   "error.offline": "No se puede acceder al servidor del Studio.",
   "error.cancelled": "Cancelado",
   "error.exportFail": "La exportación ha fallado",
   "drop.title": "Suelta para importar",
   "drop.sub": "Los archivos .ztheme se añaden a tu biblioteca",
-
   "library.title": "Tus temas",
   "library.subtitle": "Diseña la pantalla de inicio de tu PS5 y envíala a la consola con un clic.",
   "library.search": "Buscar temas",
@@ -39,7 +35,6 @@
   "library.edited": "Editado {when}",
   "library.presets": "Empieza con una plantilla",
   "library.presets.sub": "Cada plantilla es un aspecto completo. Después la ajustas a tu gusto.",
-
   "menu.export": "Exportar .ztheme",
   "menu.rename": "Renombrar",
   "menu.duplicate": "Duplicar",
@@ -51,7 +46,6 @@
   "import.none": "Suelta archivos .ztheme o .zip",
   "import.ok": "{name} importado",
   "import.fail": "No se pudo importar {name}: {msg}",
-
   "new.title": "Nuevo tema",
   "new.name": "Nombre del tema",
   "new.placeholder": "Mi tema",
@@ -60,21 +54,18 @@
   "new.create": "Crear tema",
   "new.invalid": "Usa letras, números, puntos, guiones o guiones bajos",
   "new.exists": "Ya existe un tema con este nombre",
-
   "welcome.title.a": "Te damos la bienvenida a",
   "welcome.lead": "Diseña la pantalla de inicio de tu PS5 con vista previa en directo. Elige tu idioma para empezar.",
   "welcome.lead2": "Elige un aspecto para empezar. Después puedes cambiarlo todo.",
   "welcome.langHint": "Puedes cambiar el idioma cuando quieras.",
   "welcome.blank": "Empezar en blanco",
   "welcome.skip": "Omitir por ahora",
-
   "editor.loadFail": "No se pudo abrir {name}",
   "editor.themeName": "Nombre del tema",
   "editor.categories": "Categorías",
   "editor.settings": "Ajustes",
   "editor.preview": "Vista previa en directo",
   "editor.noPreview": "No se pudo cargar la vista previa",
-
   "cat.style": "Estilo",
   "cat.style.desc": "Empieza con una plantilla y elige el color de acento.",
   "cat.background": "Fondo",
@@ -93,7 +84,6 @@
   "cat.declutter.desc": "Oculta lo que no usas.",
   "cat.advanced": "Avanzado",
   "cat.advanced.desc": "Todos y cada uno de los campos del motor de temas.",
-
   "grp.presets": "Plantillas",
   "grp.accent": "Color de acento",
   "grp.rounding": "Redondez",
@@ -129,7 +119,6 @@
   "grp.hiderow": "Fila",
   "grp.hidebar": "Barra superior",
   "grp.hidehub": "Página del juego",
-
   "ctl.accent": "Color de acento",
   "ctl.accent.note": "Define de una vez el marco de foco, el resaltado de pestañas, los botones y los interruptores. Después puedes ajustar cada uno por separado.",
   "ctl.rounding": "Redondez",
@@ -172,35 +161,29 @@
   "ctl.titleColor": "Color del título",
   "ctl.titleBg": "Recuadro detrás del título",
   "ctl.sysBg": "Imagen de fondo",
-
   "opt.cover": "Carátula 2:3",
   "opt.square": "Cuadrado 1:1",
   "badge.experimental": "Experimental",
   "badge.experimental.tip": "Nuevo y solo probado brevemente en una consola real. Comprueba el resultado en tu PS5.",
-
   "font.stock": "Fuente de la PS5",
   "font.upload": "Subir tu propia fuente",
   "font.yours": "tuya",
-
   "asset.choose": "Elegir archivo",
   "asset.replace": "Reemplazar",
   "asset.none": "Sin archivo",
   "asset.bigVideo": "Este vídeo pesa {size} MB. Los vídeos grandes hacen que el archivo del tema sea muy grande y pueden cargar despacio en la PS5.",
-
   "color.pick": "Color",
   "color.hue": "Tono",
   "color.eyedropper": "Tomar un color de la pantalla",
   "color.fromWallpaper": "De tu fondo de pantalla",
   "color.swatches": "Muestras",
   "color.stock": "Original de la PS5",
-
   "crop.title": "Recortar fondo de pantalla",
   "crop.help": "Arrastra para mover y usa la rueda para hacer zoom. La imagen ({w} × {h}) se guarda como 1920 × 1080.",
   "crop.zoom": "Zoom",
   "crop.fill": "Rellenar",
   "crop.fit": "Ajustar",
   "crop.use": "Usar este recorte",
-
   "preset.note": "Al aplicar una plantilla se reemplaza el aspecto actual. Puedes deshacerlo enseguida.",
   "preset.applied": "{name} aplicada",
   "preset.clean.name": "Limpio",
@@ -215,7 +198,18 @@
   "preset.library.desc": "Mosaicos de carátula y mosaico ancho con foco",
   "preset.offline.name": "Consola sin conexión",
   "preset.offline.desc": "Oculta lo que solo funciona en línea",
-
+  "preset.oled.name": "Negro OLED",
+  "preset.oled.desc": "Negro puro, marco fino",
+  "preset.contrast.name": "Alto contraste",
+  "preset.contrast.desc": "Marco grueso, mosaicos grandes",
+  "preset.spring.name": "Primavera",
+  "preset.spring.desc": "Rosa suave, flores",
+  "preset.summer.name": "Verano",
+  "preset.summer.desc": "Atardecer junto al mar",
+  "preset.autumn.name": "Otoño",
+  "preset.autumn.desc": "Colinas cálidas, hojas que caen",
+  "preset.winter.name": "Invierno",
+  "preset.winter.desc": "Luz de luna y nieve",
   "offline.title": "Consola sin conexión",
   "offline.note": "Oculta PlayStation Store, las noticias, las recomendaciones, los amigos y otras partes que necesitan PSN. El botón Jugar y los trofeos se mantienen.",
   "offline.apply": "Ocultar partes en línea",
@@ -223,7 +217,6 @@
   "offline.on": "Activado",
   "offline.off": "Desactivado",
   "offline.partial": "{n} ocultas",
-
   "panel.search": "Buscar ajustes",
   "panel.reset": "Restablecer sección",
   "panel.resetDone": "Sección restablecida",
@@ -233,7 +226,6 @@
   "adv.note": "Todos los {n} campos del motor de temas. La mayoría de los temas solo necesitan los ajustes sencillos.",
   "adv.changedOnly": "Solo modificados",
   "adv.experimental": "Mostrar experimentales",
-
   "scene.home": "Inicio",
   "scene.hub": "Página del juego",
   "scene.settings": "Ajustes",
@@ -246,7 +238,6 @@
   "guides.title": "Guías",
   "guides.safe": "Área segura",
   "guides.grid": "Cuadrícula",
-
   "target.background": "Fondo",
   "target.particles": "Partículas",
   "target.tabs": "Pestañas",
@@ -259,7 +250,6 @@
   "target.trophies": "Trofeos",
   "target.userinfo": "Perfil",
   "target.footer": "Indicaciones",
-
   "status.saved": "Guardado",
   "status.saving": "Guardando…",
   "status.unsaved": "Cambios sin guardar",
@@ -277,7 +267,6 @@
   "palette.setting": "Ajuste",
   "palette.nav": "Navegar",
   "palette.run": "Ejecutar",
-
   "health.title": "Revisión del tema",
   "health.ready": "Listo para enviar",
   "health.hints": "{n} avisos",
@@ -318,7 +307,6 @@
   "health.dropped.text": "No eran números, interruptores ni texto simple, así que se sustituyeron por los valores originales de la PS5.",
   "health.size.total.title": "Tema pesado ({size} MB)",
   "health.size.total.text": "Los fondos de pantalla o las fuentes grandes hacen que el tema sea pesado de copiar y de cargar.",
-
   "send.title": "Enviar a la PS5",
   "send.short": "Enviar",
   "send.send": "Enviar",
@@ -342,7 +330,6 @@
   "send.err.rejected": "La PS5 rechazó el tema.",
   "send.err.connection-lost": "Se perdió la conexión durante el envío. Inténtalo de nuevo.",
   "send.err.bad-response": "La PS5 envió una respuesta inesperada.",
-
   "ps5.title": "PS5",
   "ps5.pill.tip": "Conexión con la PS5",
   "ps5.connect": "Conectar PS5",
@@ -367,7 +354,6 @@
   "ps5.err.rejected": "La PS5 rechazó la solicitud.",
   "ps5.err.connection-lost": "Se perdió la conexión.",
   "ps5.err.bad-response": "Respuesta inesperada.",
-
   "settings.title": "Ajustes",
   "settings.general": "General",
   "settings.ps5": "PS5",
@@ -393,7 +379,6 @@
   "settings.classic": "Abrir el editor clásico",
   "settings.classic.note": "El editor original de ZhiThemes con todos los campos, carpetas y carátulas por juego.",
   "settings.welcomeAgain": "Mostrar de nuevo la pantalla de bienvenida",
-
   "about.title": "Acerca de",
   "about.by": "de {author}",
   "about.byname": "de {name}",
@@ -401,7 +386,6 @@
   "about.credits": "Créditos",
   "about.licenseNote": "El motor de temas, el payload y el formato .ztheme son obra de los desarrolladores indicados abajo y están bajo licencia GPL-3.0. Este Studio es una versión modificada de ZhiThemes y no el original.",
   "about.disclaimer": "No está afiliado a Sony Interactive Entertainment ni cuenta con su respaldo. PlayStation y PS5 son marcas de sus respectivos propietarios. Úsalo bajo tu propia responsabilidad.",
-
   "update.toast": "Ya está disponible PS5 Theme Studio {version}.",
   "update.open": "Novedades",
   "update.newer": "La versión {version} está disponible",
@@ -417,7 +401,6 @@
   "credit.sdk": "La cadena de herramientas con la que se compila el payload",
   "credit.homehider": "Vista de la pantalla de inicio: ocultar, renombrar, pestañas y orden mediante la interfaz de Home Hider en la PS5. El payload de la PS5 incluye el Home Hider oficial, sin cambios, y lo inicia",
   "credit.sgdb": "Búsqueda de imágenes para las carátulas (tu propia clave de API)",
-
   "cmd.covers": "Abrir carátulas",
   "covers.title": "Carátulas",
   "covers.subtitle": "Elige la imagen que muestra cada juego en la pantalla de inicio de tu PS5: mosaico, fondo y logotipo.",
@@ -521,7 +504,6 @@
   "covers.promo.title": "Carátulas y mosaicos",
   "covers.promo.text": "Elige el mosaico, el fondo y el logotipo que muestra cada juego en la pantalla de inicio de tu PS5. Añade tus propias imágenes o búscalas en SteamGridDB.",
   "covers.promo.open": "Abrir carátulas",
-
   "home.title": "Pantalla de inicio",
   "home.subtitle": "Oculta, renombra, mueve y ordena los mosaicos de la pantalla de inicio de tu PS5 y reproduce un vídeo detrás. Los cambios van directamente a Home Hider en tu consola.",
   "home.tip": "Mosaicos de la pantalla de inicio y fondo animado (Home Hider)",
@@ -646,7 +628,6 @@
   "live.credit": "Fondos animados con LiveShell {version} de ZiZc3 (GPL-3.0), integrado en Home Hider.",
   "ps5.err.not-homehider": "No es Home Hider o es una versión demasiado antigua.",
   "credit.liveshell": "Fondo animado, controlado a través de Home Hider (sin código copiado)",
-
   "cat.sound": "Música y sonido",
   "cat.sound.desc": "Tu propia música en la pantalla de inicio y el sonido de los vídeos.",
   "grp.music": "Música en la pantalla de inicio",
@@ -690,5 +671,37 @@
   "music.busy": "La música se está convirtiendo. Espera a que termine.",
   "gallery.broken": "La lista de la galería tiene errores en este momento. Inténtalo más tarde.",
   "gallery.badPack": "Este tema está dañado y no se ha cargado.",
-  "gallery.writeFail": "No se pudo guardar el tema en el PC. ¿Está lleno el disco?"
+  "gallery.writeFail": "No se pudo guardar el tema en el PC. ¿Está lleno el disco?",
+  "report.title": "Informar de un problema",
+  "report.note": "Reúne la versión y el registro. No se envía nada.",
+  "report.what": "¿Qué ha pasado?",
+  "report.what.hint": "¿Qué hiciste, qué esperabas y qué pasó en su lugar?",
+  "report.text": "El informe",
+  "report.private": "Las direcciones, tu nombre de usuario y tus carpetas se han sustituido. Los nombres de tus temas pueden seguir apareciendo: léelo antes de publicarlo.",
+  "report.copy": "Copiar informe",
+  "report.copied": "Informe copiado",
+  "report.copyFail": "No se pudo copiar el informe. Guárdalo como archivo.",
+  "report.save": "Guardar como archivo",
+  "report.github": "Abrir GitHub",
+  "submit.menu": "Enviar a la galería",
+  "submit.title": "Compartir tu propio tema",
+  "submit.none": "Crea primero un tema y luego podrás enviarlo.",
+  "submit.theme": "Tema",
+  "submit.name": "Nombre en la galería",
+  "submit.license": "Licencia",
+  "submit.license.help": "Indica qué pueden hacer otros con tu tema. CC BY: usarlo y modificarlo si te mencionan.",
+  "submit.desc": "Una línea sobre él (opcional)",
+  "submit.own": "Las imágenes, los vídeos, la música y las fuentes son míos o puedo compartirlos con esta licencia.",
+  "submit.how": "El Studio crea un ZIP con el tema, esta imagen y los datos. Lo adjuntas a una publicación en GitHub (hace falta una cuenta gratuita). Antes no se envía nada.",
+  "submit.make": "Crear ZIP",
+  "submit.need": "Hacen falta el nombre y el autor.",
+  "submit.needOwn": "Confirma que puedes compartir todo lo que contiene el tema.",
+  "submit.missing": "Faltan archivos en este tema. Ábrelo y ejecuta primero la comprobación.",
+  "submit.tooBig": "El tema es demasiado grande para la galería (100 MB como máximo).",
+  "submit.done": "ZIP creado",
+  "submit.saved": "{file} está en tus descargas.",
+  "submit.next": "Abre GitHub, arrastra el archivo al campo de texto y envía la publicación. Tras una revisión, el tema aparecerá en la galería.",
+  "submit.big": "El archivo supera los 25 MB que GitHub admite en una publicación. Envíalo como pull request: la página de la galería explica cómo.",
+  "submit.open": "Abrir GitHub",
+  "submit.openGallery": "Abrir la página de la galería"
 }

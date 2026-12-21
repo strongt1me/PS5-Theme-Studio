@@ -35,9 +35,8 @@ const PORTS = { studio: 4481, ps5: 4482, gallery: 4483, hh: 18291, live: 19251, 
 const LOCALE = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
 const THEMES = ['Nova', 'Vega', 'Orion']; /* names that are no text of the Studio (the English check) */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-/* the audit opens the Studio several thousand times in a row, each time with every file on a connection of its own
-   (HTTP/1.0): a computer can run out of network buffers then and drop a file. Such a view is opened once more;
-   when it fails the second time too, the error counts. */
+/* the audit opens the Studio several thousand times in a row: a computer can run out of network buffers then and
+   drop a file. Such a view is opened once more; when it fails the second time too, the error counts. */
 const OUT_OF_BUFFERS = /net::ERR_NO_BUFFER_SPACE/;
 
 const children = [];
@@ -204,6 +203,9 @@ const VIEWS = [
   ['covers', '#/covers', `await until(() => one('.cv-game'), 'Covers'); await sleep(1500); return true;`],
   ['covers-sgdb', '', `const b = all('main button').find(b => /SteamGridDB/.test(b.textContent)); if (!b) return false; b.click(); await until(() => dlg(), 'the SteamGridDB dialog'); await sleep(800); return true;`],
   ['gallery', '#/gallery', `await until(() => all('main img, main .empty, main .err').length, 'the gallery'); await sleep(1500); return true;`],
+  ['gallery-submit', '', `const b = all('.gal-foot button').pop(); if (!b) return false; b.click(); await until(() => one('.submit-grid canvas'), 'the picture in the submit dialog'); await sleep(600); return true;`],
+  ['report', '#/', `document.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true })); await until(() => dlg(), 'the settings'); all('[role=dialog] [role=tab]')[3].click(); await sleep(600);
+    const b = one('.report-open'); if (!b) return false; b.click(); await until(() => one('[role=dialog] textarea[readonly]'), 'the report'); await sleep(600); return true;`],
 ];
 
 // the English texts that a language translates (a text the same in both is no problem)

@@ -1,6 +1,5 @@
 {
   "brand.by": "by",
-
   "common.back": "Back",
   "common.cancel": "Cancel",
   "common.close": "Close",
@@ -15,19 +14,16 @@
   "common.required": "Enter a value",
   "common.reset": "Reset to PS5 default",
   "common.undo": "Undo",
-
   "nav.library": "Library",
   "cmd.library": "Go to library",
   "cmd.goto": "Go to",
   "cmd.preset": "Apply preset",
-
   "error.title": "Something went wrong",
   "error.offline": "The Studio server is not reachable.",
   "error.cancelled": "Cancelled",
   "error.exportFail": "Export failed",
   "drop.title": "Drop to import",
   "drop.sub": ".ztheme files are added to your library",
-
   "library.title": "Your themes",
   "library.subtitle": "Design your PS5 home screen and send it to your console in one click.",
   "library.search": "Search themes",
@@ -39,7 +35,6 @@
   "library.edited": "Edited {when}",
   "library.presets": "Start from a preset",
   "library.presets.sub": "Every preset is a finished look. You adjust it afterwards.",
-
   "menu.export": "Export .ztheme",
   "menu.rename": "Rename",
   "menu.duplicate": "Duplicate",
@@ -51,7 +46,6 @@
   "import.none": "Drop .ztheme or .zip files",
   "import.ok": "{name} imported",
   "import.fail": "Couldn't import {name}: {msg}",
-
   "new.title": "New theme",
   "new.name": "Theme name",
   "new.placeholder": "My theme",
@@ -60,21 +54,18 @@
   "new.create": "Create theme",
   "new.invalid": "Use letters, digits, dots, dashes or underscores",
   "new.exists": "A theme with this name already exists",
-
   "welcome.title.a": "Welcome to",
   "welcome.lead": "Design your PS5 home screen with a live preview. Pick your language to begin.",
   "welcome.lead2": "Pick a look to start from. You can change everything afterwards.",
   "welcome.langHint": "You can change the language any time.",
   "welcome.blank": "Start blank",
   "welcome.skip": "Skip for now",
-
   "editor.loadFail": "Couldn't open {name}",
   "editor.themeName": "Theme name",
   "editor.categories": "Categories",
   "editor.settings": "Settings",
   "editor.preview": "Live preview",
   "editor.noPreview": "The preview could not be loaded",
-
   "cat.style": "Style",
   "cat.style.desc": "Start from a preset and set the accent colour.",
   "cat.background": "Background",
@@ -93,7 +84,6 @@
   "cat.declutter.desc": "Hide what you don't use.",
   "cat.advanced": "Advanced",
   "cat.advanced.desc": "Every single field of the theme engine.",
-
   "grp.presets": "Presets",
   "grp.accent": "Accent colour",
   "grp.rounding": "Roundness",
@@ -129,7 +119,6 @@
   "grp.hiderow": "Row",
   "grp.hidebar": "Top bar",
   "grp.hidehub": "Game page",
-
   "ctl.accent": "Accent colour",
   "ctl.accent.note": "Sets the focus frame, tab highlight, buttons and switches in one go. Fine-tune each one afterwards.",
   "ctl.rounding": "Roundness",
@@ -172,35 +161,29 @@
   "ctl.titleColor": "Title colour",
   "ctl.titleBg": "Box behind the title",
   "ctl.sysBg": "Background image",
-
   "opt.cover": "Cover 2:3",
   "opt.square": "Square 1:1",
   "badge.experimental": "Experimental",
   "badge.experimental.tip": "New and only briefly tried on a real console. Check the result on your PS5.",
-
   "font.stock": "PS5 font",
   "font.upload": "Upload your own font",
   "font.yours": "yours",
-
   "asset.choose": "Choose file",
   "asset.replace": "Replace",
   "asset.none": "No file",
   "asset.bigVideo": "This video is {size} MB. Big videos make the theme file large and can load slowly on the PS5.",
-
   "color.pick": "Colour",
   "color.hue": "Hue",
   "color.eyedropper": "Pick a colour from the screen",
   "color.fromWallpaper": "From your wallpaper",
   "color.swatches": "Swatches",
   "color.stock": "PS5 default",
-
   "crop.title": "Crop wallpaper",
   "crop.help": "Drag to move, scroll to zoom. The picture ({w} × {h}) is saved as 1920 × 1080.",
   "crop.zoom": "Zoom",
   "crop.fill": "Fill",
   "crop.fit": "Fit",
   "crop.use": "Use this crop",
-
   "preset.note": "Applying a preset replaces the current look. You can undo it right away.",
   "preset.applied": "{name} applied",
   "preset.clean.name": "Clean",
@@ -215,7 +198,18 @@
   "preset.library.desc": "Cover tiles, wide focus tile",
   "preset.offline.name": "Offline console",
   "preset.offline.desc": "Hides online-only parts",
-
+  "preset.oled.name": "OLED Black",
+  "preset.oled.desc": "Pure black, thin frame",
+  "preset.contrast.name": "High contrast",
+  "preset.contrast.desc": "Thick frame, large tiles",
+  "preset.spring.name": "Spring",
+  "preset.spring.desc": "Soft pink, blossoms",
+  "preset.summer.name": "Summer",
+  "preset.summer.desc": "Sunset by the sea",
+  "preset.autumn.name": "Autumn",
+  "preset.autumn.desc": "Warm hills, falling leaves",
+  "preset.winter.name": "Winter",
+  "preset.winter.desc": "Moonlight and snow",
   "offline.title": "Offline console",
   "offline.note": "Hides the Store, news, recommendations, friends and other parts that need PSN. The Play button and trophies stay.",
   "offline.apply": "Hide online parts",
@@ -223,7 +217,6 @@
   "offline.on": "Active",
   "offline.off": "Off",
   "offline.partial": "{n} hidden",
-
   "panel.search": "Search settings",
   "panel.reset": "Reset section",
   "panel.resetDone": "Section reset",
@@ -233,7 +226,6 @@
   "adv.note": "All {n} fields of the theme engine. Most themes only need the simple settings.",
   "adv.changedOnly": "Changed only",
   "adv.experimental": "Show experimental",
-
   "scene.home": "Home",
   "scene.hub": "Game page",
   "scene.settings": "Settings",
@@ -246,7 +238,6 @@
   "guides.title": "Guides",
   "guides.safe": "Safe area",
   "guides.grid": "Grid",
-
   "target.background": "Background",
   "target.particles": "Particles",
   "target.tabs": "Tabs",
@@ -259,7 +250,6 @@
   "target.trophies": "Trophies",
   "target.userinfo": "Profile",
   "target.footer": "Hints",
-
   "status.saved": "Saved",
   "status.saving": "Saving…",
   "status.unsaved": "Unsaved changes",
@@ -277,7 +267,6 @@
   "palette.setting": "Setting",
   "palette.nav": "Navigate",
   "palette.run": "Run",
-
   "health.title": "Theme check",
   "health.ready": "Ready to send",
   "health.hints": "{n} hints",
@@ -318,7 +307,6 @@
   "health.dropped.text": "They weren't plain numbers, switches or text and were replaced by the PS5 defaults.",
   "health.size.total.title": "Big theme ({size} MB)",
   "health.size.total.text": "Large wallpapers or fonts make the theme heavy to copy and load.",
-
   "send.title": "Send to PS5",
   "send.short": "Send",
   "send.send": "Send",
@@ -342,7 +330,6 @@
   "send.err.rejected": "The PS5 rejected the theme.",
   "send.err.connection-lost": "The connection dropped while sending. Try again.",
   "send.err.bad-response": "The PS5 sent an unexpected answer.",
-
   "ps5.title": "PS5",
   "ps5.pill.tip": "PS5 connection",
   "ps5.connect": "Connect PS5",
@@ -367,7 +354,6 @@
   "ps5.err.rejected": "The PS5 rejected the request.",
   "ps5.err.connection-lost": "The connection dropped.",
   "ps5.err.bad-response": "Unexpected answer.",
-
   "settings.title": "Settings",
   "settings.general": "General",
   "settings.ps5": "PS5",
@@ -393,7 +379,6 @@
   "settings.classic": "Open the classic editor",
   "settings.classic.note": "The original ZhiThemes editor with every field, folders and per-game covers.",
   "settings.welcomeAgain": "Show the welcome screen again",
-
   "about.title": "About",
   "about.by": "by {author}",
   "about.byname": "by {name}",
@@ -401,7 +386,6 @@
   "about.credits": "Credits",
   "about.licenseNote": "The theme engine, the payload and the .ztheme format are the work of the developers below and licensed under the GPL-3.0. This Studio is a modified version of ZhiThemes and not the original.",
   "about.disclaimer": "Not affiliated with or endorsed by Sony Interactive Entertainment. PlayStation and PS5 are trademarks of their owners. Use at your own risk.",
-
   "update.toast": "PS5 Theme Studio {version} is available.",
   "update.open": "What’s new",
   "update.newer": "Version {version} is available",
@@ -417,7 +401,6 @@
   "credit.sdk": "The toolchain the payload is built with",
   "credit.homehider": "Home screen view: hiding, renaming, tabs and order through Home Hider's interface on the PS5. The PS5 payload brings the official Home Hider, unchanged, and starts it",
   "credit.sgdb": "Artwork search for covers (your own API key)",
-
   "cmd.covers": "Open covers",
   "covers.title": "Covers",
   "covers.subtitle": "Choose the picture each game shows on your PS5 home screen: tile, background and logo.",
@@ -521,7 +504,6 @@
   "covers.promo.title": "Covers and tiles",
   "covers.promo.text": "Pick the tile, background and logo each game shows on your PS5 home screen. Add your own pictures or find them on SteamGridDB.",
   "covers.promo.open": "Open covers",
-
   "home.title": "Home screen",
   "home.subtitle": "Hide, rename, move and order the tiles of your PS5 home screen, and play a video behind it. Changes go straight to Home Hider on your console.",
   "home.tip": "Tiles of the home screen and live wallpaper (Home Hider)",
@@ -646,7 +628,6 @@
   "live.credit": "Live wallpapers by LiveShell {version} from ZiZc3 (GPL-3.0), built into Home Hider.",
   "ps5.err.not-homehider": "Not Home Hider, or a version that is too old.",
   "credit.liveshell": "Live wallpaper, controlled through Home Hider (no code copied)",
-
   "cat.sound": "Music & sound",
   "cat.sound.desc": "Your own music on the home screen and the sound of videos.",
   "grp.music": "Music on the home screen",
@@ -690,5 +671,37 @@
   "music.busy": "The music is being converted. Wait until it is finished.",
   "gallery.broken": "The gallery's list is broken at the moment. Try again later.",
   "gallery.badPack": "This theme is damaged and was not loaded.",
-  "gallery.writeFail": "The theme could not be saved on the PC. Is the disk full?"
+  "gallery.writeFail": "The theme could not be saved on the PC. Is the disk full?",
+  "report.title": "Report a problem",
+  "report.note": "Puts the version and the log together. Nothing is sent.",
+  "report.what": "What happened?",
+  "report.what.hint": "What did you do, what did you expect, what came instead?",
+  "report.text": "The report",
+  "report.private": "Addresses, your user name and your folders are replaced. The names of your themes can still be in it: read it through before you post it.",
+  "report.copy": "Copy report",
+  "report.copied": "Report copied",
+  "report.copyFail": "The report could not be copied. Save it as a file instead.",
+  "report.save": "Save as file",
+  "report.github": "Open GitHub",
+  "submit.menu": "Submit to the gallery",
+  "submit.title": "Submit your own theme",
+  "submit.none": "Create a theme first, then you can submit it.",
+  "submit.theme": "Theme",
+  "submit.name": "Name in the gallery",
+  "submit.license": "Licence",
+  "submit.license.help": "It says what others may do with your theme. CC BY: use and change it if they name you.",
+  "submit.desc": "One line about it (optional)",
+  "submit.own": "Pictures, videos, music and fonts are my own work, or I may share them under this licence.",
+  "submit.how": "The Studio makes one ZIP with the theme, this picture and the details. You attach it to a post on GitHub (free account needed). Nothing is sent before that.",
+  "submit.make": "Create ZIP",
+  "submit.need": "Name and author are needed.",
+  "submit.needOwn": "Please confirm that you may share everything in the theme.",
+  "submit.missing": "Files are missing in this theme. Open it and run the theme check first.",
+  "submit.tooBig": "The theme is too big for the gallery (100 MB at most).",
+  "submit.done": "ZIP created",
+  "submit.saved": "{file} is in your downloads.",
+  "submit.next": "Open GitHub now, drag the file into the text field there and send the post. The theme appears in the gallery after a check.",
+  "submit.big": "The file is bigger than the 25 MB GitHub takes in a post. Send it as a pull request: the gallery page says how.",
+  "submit.open": "Open GitHub",
+  "submit.openGallery": "Open the gallery page"
 }

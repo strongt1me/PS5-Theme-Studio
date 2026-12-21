@@ -15,6 +15,15 @@ to the PS5.
 
 ## Submitting a theme
 
+**The short way** (PS5 Theme Studio 1.0.9 or newer, a free GitHub account, a ZIP of 25 MB at most):
+
+1. In the Studio open **Gallery > Submit your own theme**, fill in the details and choose **Create ZIP**.
+2. Choose **Open GitHub**, drag the ZIP into the form there and send it.
+
+The theme appears in the gallery after a check.
+
+**With a pull request** (for bigger themes, or if you like it better):
+
 1. Export the theme from PS5 Theme Studio (**Export**, a `.ztheme` file, 100 MB at most).
 2. Make a 16:9 picture of it (`.png`, `.jpg` or `.webp`, 4 MB at most).
 3. Fork this repository, then add the theme with `tools/add_theme.py` (Python 3.8 or newer):
@@ -25,6 +34,7 @@ to the PS5.
 
    The tool copies the files to `themes/` and `previews/` and writes the entry, with size and SHA-256, into
    `index.json`.
+   With the ZIP from the Studio it is shorter: `python -I -X utf8 tools/add_theme.py . --package gallery-my-theme.zip`
 4. Open a pull request.
 
 ### Rules
@@ -32,7 +42,7 @@ to the PS5.
 - Only your own work, or pictures, videos, music and fonts you are allowed to share under the licence you give.
 - Give a licence, for example `CC BY 4.0`.
 - Leave out personal data: account names, avatars, photos of people, your console's IP address.
-- One theme per pull request. The same `id` replaces an older version.
+- One theme per issue or pull request. The same `id` replaces an older version.
 
 ## `index.json`
 
@@ -84,11 +94,18 @@ laden oder direkt an die PS5 senden.
   das Studio sie nicht.
 - Ein geladenes Theme durchläuft danach dieselben Prüfungen wie eine `.ztheme` vom PC.
 
-**Theme einreichen:**
+**Theme einreichen, der kurze Weg** (ab PS5 Theme Studio 1.0.9, kostenloses GitHub-Konto, ZIP bis 25 MB):
+
+1. Öffne im Studio **Galerie > Eigenes Theme einreichen**, trage die Angaben ein und wähle **ZIP erstellen**.
+2. Wähle **GitHub öffnen**, zieh die ZIP dort in das Formular und sende es ab.
+
+Nach einer Prüfung erscheint das Theme in der Galerie.
+
+**Per Pull Request** (für größere Themes, oder wenn dir das lieber ist):
 
 1. Exportiere das Theme im Studio als `.ztheme`, höchstens 100 MB.
 2. Lege ein 16:9-Vorschaubild an (`.png`, `.jpg` oder `.webp`, höchstens 4 MB).
-3. Forke dieses Repository und trage das Theme mit `tools/add_theme.py` ein (Befehl siehe oben).
+3. Forke dieses Repository und trage das Theme mit `tools/add_theme.py` ein (Befehle siehe oben).
 4. Stelle einen Pull Request.
 
 **Regeln:**

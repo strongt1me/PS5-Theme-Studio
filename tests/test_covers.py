@@ -19,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
+from studiolib import covers as covers_part, sgdb as sgdb_part  # noqa: E402
 from test_api_v1 import ApiCase, JPG, closed_port  # noqa: E402
 from test_server import PNG, POLL  # noqa: E402
 
@@ -394,7 +395,7 @@ class Files(CoversCase):
     def test_size_cap(self):
         s = self.stub({('POST', '/customtile'): (200, 'ok')})
         self.assertEqual(server.MAX_COVER, 12 << 20)
-        with mock.patch.object(server, 'MAX_COVER', 1000):
+        with mock.patch.object(covers_part, 'MAX_COVER', 1000):
             self.up('tile', TILE, PNG + b'\x00' * (1000 - len(PNG)))
             st, _, body = self.raw('POST', '/api/v1/ps5/covers/file?kind=tile&name=' + TILE, PNG + b'\x00' * 1000)
             self.assertEqual((st, json.loads(body)['code']), (413, 'too-large'))
@@ -665,9 +666,10 @@ class Sgdb(ApiCase):
             if isinstance(data, Exception):
                 raise data
             return FakeResp(data)
-        p = mock.patch.object(server, 'fetch', fetch)
-        p.start()
-        self.addCleanup(p.stop)
+        for part in (sgdb_part, server):        # the Studio's routes and the classic ones
+            p = mock.patch.object(part, 'fetch', fetch)
+            p.start()
+            self.addCleanup(p.stop)
         return calls
 
     def set_key(self, key=KEY):
@@ -765,7 +767,7 @@ class Sgdb(ApiCase):
                 if isinstance(what, Exception):
                     raise what
                 return FakeResp(what)
-            with mock.patch.object(server, 'fetch', fetch):
+            with mock.patch.object(sgdb_part, 'fetch', fetch):
                 st, hdr, body = self.call('GET', '/api/v1/sgdb/search?q=x')
             self.assertEqual(st, 502, what)
             d = json.loads(body)
