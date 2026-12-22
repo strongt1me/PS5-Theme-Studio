@@ -137,8 +137,8 @@ export async function openSend(name, session) {
   }
   const health = session ? checkTheme(session, {}) : [];
   const body = h('div', { class: 'col', style: { gap: '16px' } });
-  let phase = 'ready'; // ready | sending | done | error
-  let activate = true;
+  let phase = 'ready'; // ready | off (the themes are off on the PS5: ask first) | sending | done | error
+  let activate = true, turnedOn = false;
   let editing = false; // connection editor open: do not redraw over it
   let dlg;
   const sendBtn = { label: t('send.send'), kind: 'primary', icon: 'send', close: false, onClick: () => run() };
@@ -171,7 +171,7 @@ export async function openSend(name, session) {
   }
 
   function toggle() {
-    const input = h('input', { type: 'checkbox', role: 'switch', checked: activate, onChange: e => { activate = e.target.checked; } });
+    const input = h('input', { type: 'checkbox', role: 'switch', checked: activate, onChange: e => { activate = e.target.checked; if (phase === 'off') { phase = 'ready'; render(); } } });
     return h('div', { class: 'row', style: { padding: '2px' } }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('send.activate')), h('div', { class: 'ctl-note' }, t('send.activate.note'))),
       h('label', { class: 'switch' }, input, h('span', { class: 'track' }), h('span', { class: 'thumb' })));
   }
@@ -185,9 +185,11 @@ export async function openSend(name, session) {
     } else if (phase === 'done') {
       body.replaceChildren(h('div', { class: 'col', style: { alignItems: 'center', gap: '12px', padding: '14px 0 4px', textAlign: 'center' } },
         h('div', { class: 'check-anim' }, icon('check')), h('h3', { style: { fontSize: 'var(--fs-xl)' } }, t('send.done', { name })),
-        h('p', { class: 'muted' }, activate ? t('send.done.active') : t('send.done.inactive'))));
+        h('p', { class: 'muted' }, t(activate ? 'send.done.active' : turnedOn ? 'send.done.turnedOn' : 'send.done.inactive'))));
     } else {
-      body.replaceChildren(...[conn(), summary(), toggle(), phase === 'error' ? h('div', { class: 'hint-box err' }, icon('warn'), h('div', null, dlg._err)) : null].filter(Boolean));
+      body.replaceChildren(...[conn(), summary(), toggle(), phase === 'error' ? h('div', { class: 'hint-box err' }, icon('warn'), h('div', null, dlg._err)) : null,
+        phase === 'off' ? h('div', { class: 'hint-box warn', role: 'alert' }, icon('warn'), h('div', { class: 'grow col', style: { gap: '10px', alignItems: 'flex-start' } },
+          h('span', null, t('send.off')), btn(t('send.off.go'), { size: 'sm', onClick: () => run(true) }))) : null].filter(Boolean));
     }
   }
 
@@ -197,13 +199,15 @@ export async function openSend(name, session) {
     body.replaceChildren(h('b', null, t('send.change')), ed.el, h('div', { class: 'row' }, btn(t('common.back'), { size: 'sm', onClick: () => { phase = 'ready'; render(); } })));
   }
 
-  async function run() {
+  async function run(turnOn = false) {
     if (phase === 'sending') return false;
     if (app.ps5.status === 'unset' || !app.ps5.cfg.host) { editConn(); return false; }
     phase = 'sending'; render();
     try {
-      const r = await api.ps5Send(name, activate);
+      const r = await api.ps5Send(name, activate, turnOn);
+      if (r && r.reason === 'themes-off') { phase = 'off'; render(); return false; }
       if (!r || r.ok === false) { phase = 'error'; dlg._err = t(`send.err.${(r && r.reason) || 'failed'}`) + (r && r.message ? ` (${r.message})` : ''); render(); return false; }
+      turnedOn = !!r.turnedOn;
       phase = 'done'; render();
       dlg.setFooter([{ label: t('common.close'), kind: 'primary' }]);
       refreshPs5();
@@ -218,7 +222,7 @@ export async function openSend(name, session) {
   };
   render();
   // Follow the connection status while the dialog is open (a check may already be running).
-  const off = on('ps5', () => { if (!editing && (phase === 'ready' || phase === 'error')) render(); });
+  const off = on('ps5', () => { if (!editing && (phase === 'ready' || phase === 'off' || phase === 'error')) render(); });
   dlg.result.then(off);
   refreshPs5();
   return dlg.result;

@@ -81,7 +81,7 @@ export const api = {
   ps5: () => get('/ps5'),
   savePs5: cfg => req('PUT', '/ps5', { json: cfg }),
   ps5Test: () => req('POST', '/ps5/test', { json: {} }),
-  ps5Send: (theme, activate = true) => req('POST', '/ps5/send', { json: { theme, activate } }),
+  ps5Send: (theme, activate = true, turnOn = false) => req('POST', '/ps5/send', { json: { theme, activate, turnOn } }),
   ps5Themes: () => get('/ps5/themes'),
   ps5Use: name => req('POST', '/ps5/use', { json: { name } }),
   ps5Discover: () => req('POST', '/ps5/discover', { json: {} }),

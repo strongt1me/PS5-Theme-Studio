@@ -56,6 +56,7 @@ class FakePs5:
         self.install_status, self.install_text, self.delay = install_status, install_text, delay
         self.installs, self.uses, self.hits = [], [], []
         self.theme_js = None            # the active theme's /theme.js (None: 404)
+        self.log = None                 # the lines /log/find looks through (None: 404, an older payload)
         outer = self
 
         class Handler(http.server.BaseHTTPRequestHandler):
@@ -84,6 +85,10 @@ class FakePs5:
                     return self.reply(200, self.themes_json())
                 if u.path == '/theme.js' and outer.theme_js is not None:
                     return self.reply(200, outer.theme_js, 'application/javascript')
+                if u.path == '/log/find' and outer.log is not None:
+                    want = dict(urllib.parse.parse_qsl(u.query)).get('q', '')
+                    return self.reply(200, ''.join(x + '\n' for x in outer.log if want in x or 'session start' in x),
+                                      'text/plain')
                 self.reply(404, 'not found', 'text/plain')
 
             def do_POST(self):
@@ -1159,6 +1164,33 @@ class Ps5Link(ApiCase):
         self.assertEqual((d['ok'], d['activated'], d['theme']), (True, False, 'Art'))
         self.assertEqual((self.ps5.uses, self.ps5.active, self.ps5.themes), (['Zed'], 'Zed', ['Zed', 'Art']))
         self.assertNotIn('warning', d)
+
+    def test_send_without_activating_asks_when_the_themes_are_off(self):
+        self.make_theme('Art', {'tileSize': 1})
+        start = '2026-12-18 18:52:55.648 +0.001 I  ==== session start (ShellUI pid 220) ===='
+        load1 = '2026-12-18 18:53:07.196 +11.548 I  js: theme.js evaluated in home (733451 bytes)'
+        off = '2026-12-18 18:53:18.261 +22.613 I  js: ZhiThemes off (PS5 default): Home gets only the Options menu item'
+        load2 = '2026-12-18 18:53:18.481 +22.834 I  js: theme.js evaluated in home (733391 bytes)'
+        load3 = '2026-12-18 18:59:00.000 +365.00 I  js: theme.js evaluated in home (733451 bytes)'
+        send = {'theme': 'Art', 'activate': False}
+        for log in ([start, load1, off, load2], [start, load1, off]):       # loaded, and still loading
+            self.ps5.log = log
+            d = self.ok('POST', '/api/v1/ps5/send', send)
+            self.assertEqual((d['ok'], d['reason']), (False, 'themes-off'))
+        self.assertEqual((self.ps5.installs, self.ps5.uses), ([], []))      # nothing was changed there
+        d = self.ok('POST', '/api/v1/ps5/send', dict(send, turnOn=True))
+        self.assertEqual((d['ok'], d['activated'], d['turnedOn'], self.ps5.active), (True, False, True, 'Zed'))
+        # activating turns them on anyway: no question
+        d = self.ok('POST', '/api/v1/ps5/send', {'theme': 'Art'})
+        self.assertEqual((d['ok'], d['activated']), (True, True))
+        self.assertNotIn('turnedOn', d)
+        # a theme was picked again since, never off, a cleared log, an older payload: sent as usual
+        for log in ([start, load1, off, load2, load3], [start, load1], [], None):
+            self.ps5.log = log
+            d = self.ok('POST', '/api/v1/ps5/send', dict(send, turnOn=True))
+            self.assertTrue(d['ok'])
+            self.assertNotIn('turnedOn', d)
+        self.err('POST', '/api/v1/ps5/send', dict(send, turnOn='yes'), 400, 'bad-field')
 
     def test_send_big_wallpaper_intact(self):
         self.make_theme('Big', {'wallpaperOn': True, 'wallpaper': 'clip.mp4'})

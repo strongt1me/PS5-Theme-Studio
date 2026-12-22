@@ -17,6 +17,10 @@ from .common import ApiError, HOST_LABEL, PS5_NETS, PS5_TIMEOUT, Ps5Error
 from .covers import COVER_FLAGS, cover_settings
 from .library import STORE_ERRORS
 
+# lines of the payload's log, see ps5_themes_off
+OFF_MARK = 'Home gets only the Options menu item'
+LOAD_MARK = 'theme.js evaluated in home'
+
 
 def ps5_check_host(host, allow_loopback=False):
     """The address of a PS5: a host of the own network (private / link-local address, *.local name). -> normalised
@@ -161,6 +165,22 @@ def ps5_sysinfo(link, connect_timeout=None, timeout=None):
             'build': obj.get('build', 0), 'fw': obj.get('fw', ''), 'author': obj.get('author', ''), 'raw': obj}
 
 
+def ps5_themes_off(link):
+    """True when "PS5 default" is chosen on the console (the themes are off there). GET /themes does not say it, but
+    the payload's log does: with the themes off, each load of the Home logs OFF_MARK before LOAD_MARK. No more than
+    one load after the last OFF_MARK means that the newest load was one with the themes off. An answer that is
+    missing (an older payload, a cleared log) counts as on."""
+    def times(mark):
+        status, data = link.request('GET', '/log/find?q=' + urllib.parse.quote(mark, safe=''), limit=16 << 20)
+        lines = data.decode('utf-8', 'replace').splitlines() if status == 200 else []
+        return [ln[:23] for ln in lines if mark in ln]      # the time in front; the answer has other lines too
+    try:
+        off = times(OFF_MARK)
+        return bool(off) and sum(t >= off[-1] for t in times(LOAD_MARK)) <= 1
+    except Ps5Error:
+        return False
+
+
 def local_ipv4():
     """The PC's own address on the network it uses (a UDP socket is connected, nothing is sent)."""
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -289,10 +309,13 @@ class Ps5Api:
         be, store = self.be, self.store
         theme = body.get('theme')
         activate = body.get('activate', True)
+        turn_on = body.get('turnOn', False)
         if not isinstance(theme, str):
             raise ApiError(400, 'invalid-name', 'theme (the name of a theme) is required')
         if not isinstance(activate, bool):
             raise ApiError(400, 'bad-field', 'activate must be true or false')
+        if not isinstance(turn_on, bool):
+            raise ApiError(400, 'bad-field', 'turnOn must be true or false')
         self._theme_arg(theme)
         err, plan = store.pack_plan(theme, clamp=True)
         if err:
@@ -302,6 +325,12 @@ class Ps5Api:
         if not info['ok']:
             info.update(host=host, port=port)
             return self._api_send(info)
+        # an install always turns the themes on, and the payload has no request to turn them off again
+        was_off = not activate and ps5_themes_off(link)
+        if was_off and not turn_on:
+            return self._api_send({'ok': False, 'reason': 'themes-off', 'message': 'the themes are off on the PS5 '
+                                   '(PS5 default) and an install turns them on: send turnOn to do it anyway',
+                                   'host': host, 'port': port})
         names, active_before = set(), ''
         try:
             status, data = link.request('GET', '/themes', limit=16 << 20)
@@ -354,6 +383,8 @@ class Ps5Api:
         be.log.add('api: %s sent to %s:%d as %s (%d bytes)' % (theme, host, port, installed, size))
         out = {'ok': True, 'theme': installed, 'replaced': replace, 'activated': activated, 'bytes': size,
                'seconds': round(time.time() - t0, 2), 'host': host, 'port': port}
+        if was_off:
+            out['turnedOn'] = True
         if warning:
             out['warning'] = warning
         self._api_send(out)
