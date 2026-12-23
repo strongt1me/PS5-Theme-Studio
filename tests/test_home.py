@@ -1,5 +1,5 @@
-"""The home-screen API (/api/v1/ps5/home*, through Home Hider) and the live wallpaper (/api/v1/ps5/live*, through
-Home Hider and LiveShell's upload). The console is always the stand-in of homehider_standin.py on 127.0.0.1.
+"""The home-screen API (/api/v1/ps5/home*, through Home Screen Manager) and the live wallpaper (/api/v1/ps5/live*,
+through LiveShell and the payload's /live). The console is always the stand-in of homescreen_standin.py on 127.0.0.1.
 """
 import json
 import os
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
 sys.path.insert(0, HERE)
 import server  # noqa: E402
 from studiolib import home as home_part  # noqa: E402
-from homehider_standin import HomeHider, VIDEO_DIR  # noqa: E402
+from homescreen_standin import HomeScreen, VIDEO_DIR  # noqa: E402
 from test_api_v1 import ApiCase, closed_port  # noqa: E402
 from test_server import MP4, PNG  # noqa: E402
 
@@ -24,9 +24,10 @@ VIDEO = b'\x00\x00\x00\x20ftypisom' + bytes(range(256)) * 1200      # about 300 
 class HomeCase(ApiCase):
     def setUp(self):
         super().setUp()
-        self.hh = HomeHider()
+        self.hh = HomeScreen()
         self.fakes.append(self.hh)
-        self.httpd.backend.hh_port = self.hh.hh_port
+        be = self.httpd.backend
+        be.hh_port, be.live_port, be.live_ctl_port = self.hh.hh_port, self.hh.live_port, self.hh.ctl_port
         self.ok('PUT', '/api/v1/ps5', {'host': '127.0.0.1', 'port': 4444})
 
     def posts(self, path, label='hh'):
@@ -49,7 +50,7 @@ class State(HomeCase):
     def test_state(self):
         d = self.state()
         self.assertEqual(set(d), {'ok', 'version', 'db', 'arrange', 'tiles', 'folders', 'moved'})
-        self.assertEqual((d['version'], d['db'], d['arrange'], d['moved']), ('2.1.0', {'ok': True, 'error': ''}, {'on': False}, {}))
+        self.assertEqual((d['version'], d['db'], d['arrange'], d['moved']), ('2.4', {'ok': True, 'error': ''}, {'on': False}, {}))
         by = {t['id']: t for t in d['tiles']}
         self.assertEqual(len(by), len(self.hh.tiles))
         for t in d['tiles']:
@@ -86,11 +87,11 @@ class State(HomeCase):
         self.assertEqual(d['db'], {'ok': False, 'error': 'database is locked'})
         self.assertEqual(d['tiles'], [])
 
-    def test_home_hider_not_running(self):
+    def test_home_screen_manager_not_running(self):
         self.httpd.backend.hh_port = closed_port()
-        for path in ('/api/v1/ps5/home', '/api/v1/ps5/live'):
-            d = self.ok('GET', path)
-            self.assertEqual((d['ok'], d['reason'], d['host'], d['port']), (False, 'unreachable', '127.0.0.1', self.httpd.backend.hh_port))
+        d = self.ok('GET', '/api/v1/ps5/home')
+        self.assertEqual((d['ok'], d['reason'], d['host'], d['port']), (False, 'unreachable', '127.0.0.1', self.httpd.backend.hh_port))
+        self.assertTrue(self.ok('GET', '/api/v1/ps5/live')['ok'])        # the live wallpaper does not need it
 
     def test_something_else_on_the_port(self):
         self.hh.refuse['/api/status'] = (404, b'not found')
@@ -141,7 +142,7 @@ class Tiles(HomeCase):
         self.assertTrue(self.act('home/unhide-all')['ok'])
         self.assertFalse(self.tile('PPSA99008')['hidden'])
 
-    def test_hide_rejected_by_home_hider(self):
+    def test_hide_rejected_by_home_screen_manager(self):
         d = self.act('home/hide', {'id': 'PPSA00000', 'hidden': True})
         self.assertEqual((d['ok'], d['reason'], d['message']), (False, 'rejected', 'No such tile'))
 
@@ -178,7 +179,7 @@ class Tiles(HomeCase):
         self.assertFalse(self.ok('GET', '/api/v1/ps5/home/tile?id=NPXS40047')['canRename'])
         d = self.act('home/name', {'id': 'NPXS40047', 'name': 'Shop'})
         self.assertEqual((d['ok'], d['reason']), (False, 'rejected'))
-        self.assertIn('Home Hider can', d['message'])
+        self.assertIn('Home Screen Manager can', d['message'])
 
     def test_move_to_another_tab_and_back(self):
         self.act('home/tab', {'id': 'PPSA09076', 'to': 'media'})
@@ -224,39 +225,82 @@ class Live(HomeCase):
         self.assertTrue(d['ok'], d)
         return d
 
+    def gets(self, path):
+        return [h[2] for h in self.hh.hits if h[0] == 'live' and h[1] == 'GET' and h[2].split('?')[0] == path]
+
     def test_state(self):
         d = self.live()
         self.assertEqual(set(d), {'ok', 'enabled', 'running', 'version', 'port', 'current', 'status', 'videos'})
-        self.assertEqual((d['enabled'], d['running'], d['version'], d['port']), (False, False, '1.6.2', self.hh.live_port))
+        self.assertEqual((d['enabled'], d['running'], d['version'], d['port'], d['videos']),
+                         (False, False, '1.5.2', self.hh.live_port, []))
+        self.hh.live_on()
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running']), (True, True))
         self.assertEqual([v['internal'] for v in d['videos']], [True, True, False])
         self.assertEqual(set(d['videos'][0]), {'path', 'name', 'res', 'snd', 'where', 'why', 'internal'})
 
     def test_power_use_and_delete(self):
-        self.assertTrue(self.act('live/power', {'on': True})['ok'])
-        self.assertTrue(self.live()['enabled'])
+        self.assertEqual(self.act('live/power', {'on': True}), {'ok': True})
+        self.assertEqual([h[2] for h in self.hh.hits if h[0] == 'ctl' and h[1] == 'POST'], ['/live/power?on=1'])
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running']), (True, False))       # LiveShell is still starting
         while not self.live()['running']:
             pass
         path = VIDEO_DIR + 'neon-city.mp4'
         self.assertEqual(self.act('live/use', {'path': path}), {'ok': True})
         self.assertEqual(self.live()['current'], path)
-        self.assertEqual(self.posts('/api/live/select')[0][2], '/api/live/select?path=%2Fdata%2FLiveShell%2Fvideo%2Fneon-city.mp4')
+        self.assertEqual(self.gets('/api/select'), ['/api/select?i=1'])       # LiveShell names a video by its place
         self.assertEqual(self.act('live/delete', {'path': path}), {'ok': True})
+        self.assertEqual(self.gets('/api/delete'), ['/api/delete?i=1'])
         self.assertNotIn(path, [v['path'] for v in self.live()['videos']])
         self.err('POST', '/api/v1/ps5/live/delete', {'path': '/mnt/usb0/liveshell/aurora.mp4'}, code='not-internal')
         self.err('POST', '/api/v1/ps5/live/use', {'path': VIDEO_DIR + 'nothing.mp4'}, status=404, code='not-found')
         self.act('live/power', {'on': False})
-        self.assertFalse(self.live()['enabled'])
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['videos']), (False, False, []))
+
+    def test_use_while_liveshell_is_not_running(self):
+        d = self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})
+        self.assertEqual((d['ok'], d['reason'], d['port']), (False, 'rejected', self.hh.live_port))
+        self.assertEqual(self.gets('/api/select'), [])
+
+    def test_liveshell_started_by_hand_counts_as_on(self):
+        with self.hh.lock:
+            self.hh.live['running'] = True      # LiveShell answers, the payload's switch is off
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], len(d['videos'])), (True, True, 3))
+
+    def test_an_older_payload(self):
+        self.hh.refuse['/live'] = (404, b'Not Found')
+        d = self.ok('GET', '/api/v1/ps5/live')
+        self.assertEqual((d['ok'], d['reason'], d['port']), (False, 'old-payload', self.hh.ctl_port))
+        self.hh.refuse['/live/power'] = (404, b'Not Found')
+        d = self.act('live/power', {'on': True})
+        self.assertEqual((d['ok'], d['reason']), (False, 'old-payload'))
+
+    def test_the_payload_is_not_there(self):
+        self.httpd.backend.live_ctl_port = closed_port()
+        d = self.ok('GET', '/api/v1/ps5/live')
+        self.assertEqual((d['ok'], d['reason'], d['port']), (False, 'unreachable', self.httpd.backend.live_ctl_port))
+        self.hh.refuse['/live'] = (200, {'ok': True, 'on': 'yes'})
+        self.httpd.backend.live_ctl_port = self.hh.ctl_port
+        self.assertEqual(self.ok('GET', '/api/v1/ps5/live')['reason'], 'bad-response')
 
     def test_bad_requests(self):
+        self.hh.live_on()
         for p in ('../etc/passwd', '/data/../etc', 'x', '', '/a\x00b', 7):
             self.err('POST', '/api/v1/ps5/live/use', {'path': p}, code='bad-path')
         self.err('POST', '/api/v1/ps5/live/power', {'on': 1}, code='bad-field')
         self.err('GET', '/api/v1/ps5/live/thumb?path=..%2F..', code='bad-path')
-        self.assertEqual(self.posts('/api/live/select') + self.posts('/api/live/delete'), [])
+        self.assertEqual(self.gets('/api/select') + self.gets('/api/delete') + self.gets('/thumb'), [])
+        self.assertEqual([h for h in self.hh.hits if h[0] == 'ctl'], [])
 
     def test_thumb(self):
-        st, hdr, data = self.call('GET', '/api/v1/ps5/live/thumb?path=' + VIDEO_DIR + 'ocean-waves.mp4')
+        self.err('GET', '/api/v1/ps5/live/thumb?path=' + VIDEO_DIR + 'ocean-waves.mp4', status=404, code='not-found')
+        self.hh.live_on()
+        st, hdr, data = self.call('GET', '/api/v1/ps5/live/thumb?path=' + VIDEO_DIR + 'neon-city.mp4')
         self.assertEqual((st, hdr['content-type']), (200, 'image/png'))
+        self.assertEqual(self.gets('/thumb'), ['/thumb?i=1'])
         self.err('GET', '/api/v1/ps5/live/thumb?path=/mnt/usb0/liveshell/aurora.mp4', status=404, code='not-found')
 
     def upload(self, name, data, headers=None):
@@ -265,6 +309,7 @@ class Live(HomeCase):
         return st, json.loads(body)
 
     def test_upload(self):
+        self.hh.live_on()
         st, d = self.upload('my-clip_2.MP4', VIDEO)
         self.assertEqual((st, d), (200, {'ok': True, 'name': 'my-clip_2.MP4', 'bytes': len(VIDEO)}))
         self.assertEqual(self.hh.uploads['my-clip_2.MP4'], VIDEO)
@@ -275,6 +320,7 @@ class Live(HomeCase):
         self.assertEqual((st, self.hh.uploads['tiny.mp4']), (200, MP4))
 
     def test_upload_refused(self):
+        self.hh.live_on()
         for name in ('a b.mp4', '.hidden.mp4', 'clip.mov', 'x/..%2Fy.mp4', '%2Fetc.mp4', 'c' * 120 + '.mp4'):
             st, d = self.upload(name, VIDEO)
             self.assertEqual((st, d['code']), (400, 'bad-name'), name)
@@ -288,17 +334,17 @@ class Live(HomeCase):
         self.assertEqual(self.posts('/api/upload', 'live'), [])
         self.assertTrue(self.state()['ok'])          # the server still answers
 
-    def test_upload_without_home_hider_uses_the_usual_port(self):
+    def test_upload_without_home_screen_manager(self):
+        self.hh.live_on()
         self.httpd.backend.hh_port = closed_port()
-        with mock.patch.object(home_part, 'LIVE_PORT', self.hh.live_port):
-            st, d = self.upload('clip.mp4', VIDEO)
+        st, d = self.upload('clip.mp4', VIDEO)
         self.assertEqual((st, d['ok']), (200, True))
         self.assertIn('clip.mp4', self.hh.uploads)
 
     def test_upload_when_liveshell_is_not_there(self):
-        self.hh.live_port = closed_port()
+        self.httpd.backend.live_port = closed_port()
         st, d = self.upload('clip.mp4', VIDEO)
-        self.assertEqual((st, d['ok'], d['reason'], d['port']), (200, False, 'unreachable', self.hh.live_port))
+        self.assertEqual((st, d['ok'], d['reason'], d['port']), (200, False, 'unreachable', self.httpd.backend.live_port))
         self.assertEqual(self.ok('GET', '/api/v1/ps5/live')['ok'], True)     # the body was read away
 
 

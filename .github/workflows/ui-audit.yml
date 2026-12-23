@@ -1,5 +1,5 @@
 # Opens every view of the Studio and of the classic editor in every language (Edge headless, with stand-ins for
-# the console, Home Hider and the gallery) and reports cut-off or covered texts, texts left in English, too little
+# the console, Home Screen Manager and the gallery) and reports cut-off or covered texts, texts left in English, too little
 # contrast and JavaScript errors. Too slow for every push: once a week and by hand (Actions > UI audit > Run workflow).
 # One job per tool and language, side by side (one after another it took about 75 minutes, now the longest
 # job takes about 10). When something is found, that job's reports and pictures are attached to the run.

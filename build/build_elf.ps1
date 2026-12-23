@@ -1,13 +1,13 @@
 <#
 .SYNOPSIS
-  Builds ZhiThemes-Creator.elf in WSL (Ubuntu-26.04) with the PS5 payload SDK v0.50.
+  Builds ZhiThemes-Creator.elf in WSL (Ubuntu-26.04) with the PS5 payload SDK v0.52.
 
 .EXAMPLE
   .\build_elf.ps1
   .\build_elf.ps1 -Editor ..\app\editor.html -Out ..\release\ZhiThemes-Creator.elf -Clean
   .\build_elf.ps1 -Baseline        # unmodified upstream, for comparison with a known ELF
   .\build_elf.ps1 -Diag            # diagnostic build: release\ZhiThemes-Creator-diag.elf
-  .\build_elf.ps1 -Sdk /opt/ps5-payload-sdk-0.50 -Work /home/me/zt-build   # another SDK or build folder (WSL paths)
+  .\build_elf.ps1 -Sdk /opt/ps5-payload-sdk-0.52 -Work /home/me/zt-build   # another SDK or build folder (WSL paths)
   .\build_elf.ps1 -Epoch 1797580325   # the build time in the ELF (default: BUILD_EPOCH in studio_release.py)
 
   The same source and the same -Epoch give the same ELF, byte for byte.
@@ -15,7 +15,7 @@
 param(
   [string]$Editor,
   [string]$ThemeJs,
-  [string]$HomeHider,
+  [string]$Hsm,
   [string]$Out,
   [switch]$Clean,
   [switch]$Baseline,
@@ -52,16 +52,17 @@ $shArgs = @('--jobs', "$Jobs", '--out', (ConvertTo-WslPath $Out $false))
 if ($Baseline) { $shArgs += '--baseline' }
 else {
   $shArgs += @('--editor', (ConvertTo-WslPath $Editor $true), '--themejs', (ConvertTo-WslPath $ThemeJs $true))
-  # Home Hider (Euphoric-Dev, GPL-3.0) goes into the ELF unchanged; build\homehider_bundle.py fetch puts it here
-  if (-not $HomeHider) {
-    $hhVersion = $null
-    try { $hhVersion = & python -I -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import homehider_bundle as h; print(h.VERSION)" } catch { }
-    if (-not $hhVersion) { throw "python did not tell the Home Hider version (is Python on the PATH?); or pass -HomeHider <path of HomeHider.elf>" }
-    $hhVersion = "$hhVersion".Trim()
-    $HomeHider = Join-Path $HOME ".ps5-theme-studio\homehider\$hhVersion\HomeHider.elf"
+  # Home Screen Manager (lazyboy6791, GPL-3.0) is built from its source and goes into the ELF with LiveShell
+  # (ZiZc3, GPL-3.0); build\homescreen_bundle.py fetch puts the source here
+  if (-not $Hsm) {
+    $hsmVersion = $null
+    try { $hsmVersion = & python -I -c "import sys; sys.path.insert(0, r'$PSScriptRoot'); import homescreen_bundle as h; print(h.VERSION)" } catch { }
+    if (-not $hsmVersion) { throw "python did not tell the Home Screen Manager version (is Python on the PATH?); or pass -Hsm <folder with its fetched source>" }
+    $hsmVersion = "$hsmVersion".Trim()
+    $Hsm = Join-Path $HOME ".ps5-theme-studio\homescreenmanager\$hsmVersion"
   }
-  if (-not (Test-Path -LiteralPath $HomeHider)) { throw "HomeHider.elf not found: $HomeHider (python build\homehider_bundle.py fetch)" }
-  $shArgs += @('--homehider', (ConvertTo-WslPath $HomeHider $true))
+  if (-not (Test-Path -LiteralPath $Hsm -PathType Container)) { throw "the source of Home Screen Manager is not there: $Hsm (python build\homescreen_bundle.py fetch)" }
+  $shArgs += @('--hsm', (ConvertTo-WslPath $Hsm $true))
 }
 if ($Sdk)  { $shArgs += @('--sdk', $Sdk) }
 if ($Work) { $shArgs += @('--work', $Work) }

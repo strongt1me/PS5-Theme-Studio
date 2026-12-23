@@ -3,11 +3,15 @@
 # workflow, with a tag). Releases from 1.0.9 on can pass; 1.0.8 and older carry two build times and cannot.
 #
 # What goes in, each pinned:
-# - the PS5 payload SDK 0.50 (ps5-payload-dev/sdk), plus target/user (zlib, curl, libpsl, OpenSSL) from the
-#   ps5-payload-dev package of PacBrew 0.41.1 (ps5-payload-dev/pacbrew-repo), both checked against their SHA-256;
-#   together they are the SDK the releases are built with
+# - the PS5 payload SDK 0.52 of EchoStretch/sdk (the official 0.50 of ps5-payload-dev/sdk plus the firmwares 14.23
+#   and 14.40 in its list), plus target/user (zlib, curl, libpsl, OpenSSL) from the ps5-payload-dev package of
+#   PacBrew 0.41.1 (ps5-payload-dev/pacbrew-repo), both checked against their SHA-256; together they are the SDK
+#   the releases from 1.0.10 on are built with. 1.0.9 was built with the official SDK 0.50: a tag without
+#   build/homescreen_bundle.py gets that one
 # - ZhiThemes 0.1.1-alpha by Zhi (itsRealZhi/ZhiThemes, the commit of the tag)
-# - Home Hider 2.1 (build/homehider_bundle.py fetch, checked against its SHA-256)
+# - Home Screen Manager 2.4 with LiveShell 1.5.2 (build/homescreen_bundle.py fetch: the pinned commit of
+#   lazyboy6791/PS5HomeScreenManager, checked; the build makes it again and checks the result against its SHA-256).
+#   1.0.9 carries Home Hider 2.1 instead (build/homehider_bundle.py fetch, checked against its SHA-256)
 # - clang 18 and llvm 19 of Ubuntu 26.04 (the versions are written into the summary)
 name: Rebuild check
 
@@ -32,8 +36,13 @@ jobs:
     container: ubuntu:26.04   # the compiler of the releases (WSL Ubuntu 26.04)
     timeout-minutes: 60
     env:
-      SDK_URL: https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip
-      SDK_SHA256: 2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2
+      SDK_NAME: "0.52 (EchoStretch/sdk)"
+      SDK_URL: https://github.com/EchoStretch/sdk/releases/download/v0.52/ps5-payload-sdk.zip
+      SDK_SHA256: a34ae58be4eba89114845d43d833dc03357615b9aeeb7453b9c82d99b77f0873
+      # the release 1.0.9
+      OLD_SDK_NAME: "0.50 (ps5-payload-dev/sdk)"
+      OLD_SDK_URL: https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip
+      OLD_SDK_SHA256: 2993a69e52fea04a32bf1753318fc60b3f918ab635bdf946870e7d1849557bb2
       HOMEBREW_URL: https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz
       HOMEBREW_SHA256: e811bc2e4676c5bb7f80a8fe928d2985dce599996a5ca6b54da3e72699287887
       ZT_COMMIT: 422c3fa3403f03ea8c1d173a3801e9a6e71113e7   # ZhiThemes v0.1.1-alpha
@@ -45,7 +54,7 @@ jobs:
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            clang-18 lld-18 llvm-18 llvm-19 cmake ninja-build python3 python3-pyelftools rsync dos2unix \
+            clang-18 lld-18 llvm-18 llvm-19 cmake ninja-build make python3 python3-pyelftools rsync dos2unix \
             binutils bsdextrautils librsvg2-bin unzip curl ca-certificates git >/dev/null
 
       - name: Which release
@@ -84,20 +93,27 @@ jobs:
           path: zhithemes
           persist-credentials: false
 
-      - name: SDK (official 0.50 + target/user of PacBrew 0.41.1)
+      - name: SDK (0.52, or 0.50 for the release 1.0.9, + target/user of PacBrew 0.41.1)
         run: |
           set -eu
+          if [ -f studio/build/homescreen_bundle.py ]; then name="$SDK_NAME"; url="$SDK_URL"; sha="$SDK_SHA256"
+          else name="$OLD_SDK_NAME"; url="$OLD_SDK_URL"; sha="$OLD_SDK_SHA256"; fi
+          echo "PS5 payload SDK $name"
+          echo "$name" > "$RUNNER_TEMP/sdk-name"
           mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/pacbrew"
-          curl -fsSL -o "$RUNNER_TEMP/dl/sdk.zip" "$SDK_URL"
+          curl -fsSL -o "$RUNNER_TEMP/dl/sdk.zip" "$url"
           curl -fsSL -o "$RUNNER_TEMP/dl/pacbrew.tar.gz" "$HOMEBREW_URL"
-          echo "$SDK_SHA256  $RUNNER_TEMP/dl/sdk.zip" | sha256sum -c -
+          echo "$sha  $RUNNER_TEMP/dl/sdk.zip" | sha256sum -c -
           echo "$HOMEBREW_SHA256  $RUNNER_TEMP/dl/pacbrew.tar.gz" | sha256sum -c -
           unzip -q "$RUNNER_TEMP/dl/sdk.zip" -d "$RUNNER_TEMP/sdk"
           tar -xzf "$RUNNER_TEMP/dl/pacbrew.tar.gz" -C "$RUNNER_TEMP/pacbrew" --no-same-owner opt/ps5-payload-sdk/target/user
           cp -a "$RUNNER_TEMP/pacbrew/opt/ps5-payload-sdk/target/user/." "$RUNNER_TEMP/sdk/ps5-payload-sdk/target/user/"
 
-      - name: Home Hider 2.1 (checked)
-        run: python3 studio/build/homehider_bundle.py fetch
+      - name: Home Screen Manager 2.4 and LiveShell 1.5.2 (the pinned source, checked), or Home Hider 2.1 for 1.0.9
+        run: |
+          set -eu
+          if [ -f studio/build/homescreen_bundle.py ]; then python3 studio/build/homescreen_bundle.py fetch
+          else python3 studio/build/homehider_bundle.py fetch; fi
 
       - name: Build the ELF from the tag
         # paths from the shell: inside a container they differ from the runner.temp / github.workspace contexts
@@ -130,7 +146,7 @@ jobs:
             echo "| published / expected: $asset | \`$pub\` |"
             echo "| built again from the tag | \`$got\` |"
             echo
-            echo "clang-18 $clang$( [ "$clang" = "$WANT_CLANG" ] || echo " (releases: $WANT_CLANG)" ), llvm-19 $llvm19$( [ "$llvm19" = "$WANT_LLVM19" ] || echo " (releases: $WANT_LLVM19)" )"
+            echo "PS5 payload SDK $(cat "$RUNNER_TEMP/sdk-name"), clang-18 $clang$( [ "$clang" = "$WANT_CLANG" ] || echo " (releases: $WANT_CLANG)" ), llvm-19 $llvm19$( [ "$llvm19" = "$WANT_LLVM19" ] || echo " (releases: $WANT_LLVM19)" )"
             echo
             if [ "$pub" = "$got" ]; then echo "**The same file, byte for byte.**"; else echo "**Different.** The rebuilt ELF is attached to this run."; fi
           } >> "$GITHUB_STEP_SUMMARY"

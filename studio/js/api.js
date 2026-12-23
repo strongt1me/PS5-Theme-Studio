@@ -95,7 +95,7 @@ export const api = {
   deleteCover: (kind, name) => req('DELETE', `/ps5/covers/file?kind=${kind}&name=${enc(name)}`),
   saveCoverSettings: patch => req('PUT', '/ps5/covers/settings', { json: patch }),
 
-  // the home screen through Home Hider and the live wallpaper through LiveShell (both run on the PS5)
+  // the home screen through Home Screen Manager and the live wallpaper through LiveShell (both run on the PS5)
   home: () => get('/ps5/home'),
   homeTile: id => get(`/ps5/home/tile?id=${enc(id)}`),
   homeIconUrl: id => `${BASE}/ps5/home/icon?id=${enc(id)}`,

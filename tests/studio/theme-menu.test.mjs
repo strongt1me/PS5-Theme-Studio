@@ -19,45 +19,58 @@ function load(lang) {
 }
 
 const T = load('en');
-const tools = (hh) => ({ ip: '192.0.2.7', port: 4444, version: '9.9.9', hh });
-const toolItems = (T, hh) => {
-  const sec = T.themeMenuSections({ list: { themes: [], active: '' }, tools: tools(hh), update: {} })
+const tools = (hh, ls) => ({ ip: '192.0.2.7', port: 4444, version: '9.9.9', hh, ls });
+const toolItems = (T, hh, ls) => {
+  const sec = T.themeMenuSections({ list: { themes: [], active: '' }, tools: tools(hh, ls), update: {} })
     .find((s) => s[0] === 'zt-tools');
   return sec[2];
 };
 const ids = (items) => Array.from(items, (it) => it.id); // an array of this realm (theme.js runs in its own)
 
-test('Home Hider running: open its menu, and the switch is on', () => {
+test('Home Screen Manager running: open its menu, and the switch is on', () => {
   const items = toolItems(T, { on: true, running: true });
   const open = items.find((it) => it.id === 'zt-t-hh-open');
-  assert.equal(open.label, 'Home Hider: http://192.0.2.7:8090');
+  assert.equal(open.label, 'Home Screen Manager: http://192.0.2.7:9797');
   assert.equal(open.actionUrl, 'ztthemes:tool?openhh');
   const sw = items.find((it) => it.id === 'zt-t-hh');
-  assert.match(sw.label, /^Start Home Hider with PS5 Theme Studio: /);
+  assert.match(sw.label, /^Start Home Screen Manager with PS5 Theme Studio: /);
   assert.equal(sw.actionUrl, 'ztthemes:tool?hhoff');
   assert.ok(!ids(items).includes('zt-t-hh-start'));
 });
 
-test('Home Hider on but not running: start it now', () => {
+test('Home Screen Manager on but not running: start it now', () => {
   const items = toolItems(T, { on: true, running: false });
   assert.deepEqual(ids(items).slice(0, 3), ['zt-t-ed', 'zt-t-hh-start', 'zt-t-hh']);
   assert.equal(items[1].actionUrl, 'ztthemes:tool?hhon');
 });
 
-test('Home Hider off: only the switch, which turns it on', () => {
+test('Home Screen Manager off: only the switch, which turns it on', () => {
   const items = toolItems(T, { on: false, running: false });
   assert.ok(!ids(items).includes('zt-t-hh-open') && !ids(items).includes('zt-t-hh-start'));
   assert.equal(items.find((it) => it.id === 'zt-t-hh').actionUrl, 'ztthemes:tool?hhon');
 });
 
-test('an older module without Home Hider: no Home Hider items', () => {
+test('an older module without Home Screen Manager: no Home Screen Manager items', () => {
   assert.ok(!ids(toolItems(T, undefined)).some((id) => id.startsWith('zt-t-hh')));
 });
 
-test('the Home Hider items in German', () => {
+test('the Home Screen Manager items in German', () => {
   const items = toolItems(load('de'), { on: true, running: false });
-  assert.equal(items.find((it) => it.id === 'zt-t-hh-start').label, 'Home Hider: jetzt starten');
-  assert.match(items.find((it) => it.id === 'zt-t-hh').label, /^Home Hider mit PS5 Theme Studio starten: /);
+  assert.equal(items.find((it) => it.id === 'zt-t-hh-start').label, 'Home Screen Manager: jetzt starten');
+  assert.match(items.find((it) => it.id === 'zt-t-hh').label, /^Home Screen Manager mit PS5 Theme Studio starten: /);
+});
+
+test('the live wallpaper (LiveShell): one switch, which says what it will do', () => {
+  const on = toolItems(T, { on: true, running: true }, { on: true, running: true }).find((it) => it.id === 'zt-t-ls');
+  assert.equal(on.label, 'Live wallpaper (LiveShell): On');
+  assert.equal(on.actionUrl, 'ztthemes:tool?lsoff');
+  const off = toolItems(load('de'), { on: true, running: true }, { on: false, running: false }).find((it) => it.id === 'zt-t-ls');
+  assert.equal(off.label, 'Live-Hintergrund (LiveShell): Aus');
+  assert.equal(off.actionUrl, 'ztthemes:tool?lson');
+  // after Home Screen Manager's items, and not there with an older module
+  assert.deepEqual(ids(toolItems(T, { on: true, running: false }, { on: false, running: false })).slice(0, 4),
+                   ['zt-t-ed', 'zt-t-hh-start', 'zt-t-hh', 'zt-t-ls']);
+  assert.ok(!ids(toolItems(T, { on: true, running: true })).includes('zt-t-ls'));
 });
 
 test('every tool the menu sends fits the module (THEME-TOOL takes 16 characters)', () => {
@@ -68,9 +81,9 @@ test('every tool the menu sends fits the module (THEME-TOOL takes 16 characters)
 
 test('"label: value" items: French puts a no-break space before the colon', () => {
   const sw = (lang) => toolItems(load(lang), { on: true, running: true }).find((it) => it.id === 'zt-t-hh').label;
-  assert.equal(sw('fr'), 'Lancer Home Hider avec PS5 Theme Studio : Activé');
-  assert.equal(sw('de'), 'Home Hider mit PS5 Theme Studio starten: Ein');
-  assert.equal(sw('en'), 'Start Home Hider with PS5 Theme Studio: On');
+  assert.equal(sw('fr'), 'Lancer Home Screen Manager avec PS5 Theme Studio : Activé');
+  assert.equal(sw('de'), 'Home Screen Manager mit PS5 Theme Studio starten: Ein');
+  assert.equal(sw('en'), 'Start Home Screen Manager with PS5 Theme Studio: On');
 });
 
 test('sizes in the menu as each language writes them (decimal comma, "Mo" in French)', () => {

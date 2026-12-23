@@ -3,8 +3,8 @@
 
 <div class="qa"><h3>Was ist PS5 Theme Studio?</h3><div>
 <p>Ein Programm für den PC, mit dem du Themes für den Startbildschirm deiner PS5 gestaltest, dazu die Payload für die PS5,
-die das Theme anzeigt. Es ist eine geänderte Version von ZhiThemes von Zhi und nicht das Original. Home Hider von
-Euphoric-Dev ist in der Payload enthalten.</p>
+die das Theme anzeigt. Es ist eine geänderte Version von ZhiThemes von Zhi und nicht das Original. In der Payload stecken außerdem
+Home Screen Manager von lazyboy6791 (der Nachfolger von Home Hider von Euphoric-Dev) und LiveShell von ZiZc3.</p>
 </div></div>
 
 <div class="qa"><h3>Kostet es etwas?</h3><div>
@@ -12,7 +12,7 @@ Euphoric-Dev ist in der Payload enthalten.</p>
 </div></div>
 
 <div class="qa"><h3>Welche Firmware wird unterstützt?</h3><div>
-<p>Die Payload ist für jede Firmware von 1.00 bis 14.22 gemacht, auf der ein Jailbreak ELF-Payloads ausführt. Getestet ist sie
+<p>Die Payload ist für jede Firmware von 1.00 bis 14.40 gemacht, auf der ein Jailbreak ELF-Payloads ausführt. Getestet ist sie
 auf 12.00; ZhiThemes wurde auf 9.60 entwickelt und auf 13.60 bestätigt. Auf 4.03 bis 7.00 folgen Teile des älteren Startbildschirms
 dem Theme noch nicht. Berichte zu anderen Versionen sind willkommen.</p>
 </div></div>
@@ -151,25 +151,43 @@ stellt <span class="ui">Problem melden</span> in den Einstellungen unter <span c
 </section>
 
 <section>
-<h2>Home Hider</h2>
+<h2>Home Screen Manager und Live-Hintergrund</h2>
 
-<div class="qa"><h3>Muss ich Home Hider extra laden?</h3><div>
-<p>Nein. Die Payload von PS5 Theme Studio bringt Home Hider 2.1 mit und startet es, sobald das Theme geladen ist, außer es läuft schon.</p>
+<div class="qa"><h3>Muss ich Home Screen Manager extra laden?</h3><div>
+<p>Nein. Die Payload von PS5 Theme Studio bringt Home Screen Manager 2.4 mit und startet ihn, sobald das Theme geladen ist, außer er läuft schon.</p>
 </div></div>
 
-<div class="qa"><h3>Ich lade Home Hider schon selbst, zum Beispiel per Autoload.</h3><div>
-<p>Dann schalte das Mitstarten aus: <span class="menu">Optionen &gt; PS5 Theme Studio &gt; Werkzeuge &gt; Home Hider mit PS5 Theme Studio starten: Aus</span>.
-So startet es nicht zweimal.</p>
+<div class="qa"><h3>Was ist aus Home Hider geworden?</h3><div>
+<p>Home Screen Manager ist der Nachfolger von Home Hider und ersetzt ihn seit PS5 Theme Studio 1.0.10. Beim ersten Start übernimmt er
+deine Daten aus Home Hider: ausgeblendete Kacheln, Namen, Reihenfolge und Einstellungen. Sein Menü hat jetzt Port 9797 statt 8090.
+War dein Live-Hintergrund in Home Hider an, bleibt er an.</p>
 </div></div>
 
-<div class="qa"><h3>„Home Hider wurde nicht gestartet: Eine andere App nutzt seinen Port 8090.“</h3><div>
-<p>Port 8090 gehört Home Hider. Stelle die andere App auf einen freien Port um, etwa ab 8190. Ist die andere App dein eigenes
-Home Hider, schalte das Mitstarten unter Werkzeuge aus.</p>
+<div class="qa"><h3>Warum hat Home Screen Manager hier nur drei Schriften zur Auswahl?</h3><div>
+<p>PS5 Theme Studio baut Home Screen Manager selbst aus dessen Quelltext und nimmt nur die drei Schriften mit, deren Lizenz die Weitergabe
+klar erlaubt: Black Ops One, Shojumaru und Firecat. Die sieben anderen Schriften des Originals fehlen. Eigene Schriften kannst du im
+Menü von Home Screen Manager weiterhin hinzufügen.</p>
 </div></div>
 
-<div class="qa"><h3>Die Seite Startbildschirm sagt „Home Hider läuft nicht“.</h3><div>
+<div class="qa"><h3>Ich lade Home Hider oder Home Screen Manager schon selbst, zum Beispiel per Autoload.</h3><div>
+<p>Ein altes Home Hider nimmst du am besten aus dem Autoload: Die Payload bittet ein laufendes Home Hider, sich zu beenden, bevor sie
+Home Screen Manager startet, damit nicht zwei Programme zugleich den Startbildschirm ändern. Lädst du Home Screen Manager selbst, schalte das Mitstarten aus:
+<span class="menu">Optionen &gt; PS5 Theme Studio &gt; Werkzeuge &gt; Home Screen Manager mit PS5 Theme Studio starten: Aus</span>.
+So startet er nicht zweimal.</p>
+</div></div>
+
+<div class="qa"><h3>„Home Screen Manager wurde nicht gestartet: Eine andere App nutzt seinen Port 9797.“</h3><div>
+<p>Port 9797 gehört Home Screen Manager. Stelle die andere App auf einen freien Port um. Port 8090, den früher Home Hider belegt hat,
+ist jetzt frei; eine andere App dort lässt die Payload in Ruhe.</p>
+</div></div>
+
+<div class="qa"><h3>„Home Screen Manager wurde nicht gestartet: Home Hider läuft noch. Starte die PS5 neu.“</h3><div>
+<p>Ein altes Home Hider hat sich nicht beendet. Starte die PS5 neu, nimm Home Hider aus dem Autoload und lade dann die Payload.</p>
+</div></div>
+
+<div class="qa"><h3>Die Seite Startbildschirm sagt „Home Screen Manager läuft nicht“.</h3><div>
 <p>Lade die aktuelle Payload und prüfe unter <span class="menu">Werkzeuge</span>, ob das Mitstarten an ist. Dort startet
-<span class="ui">Home Hider: jetzt starten</span> es sofort. Meldet die PS5, dass kein ELF-Loader antwortet, lade den Jailbreak neu.</p>
+<span class="ui">Home Screen Manager: jetzt starten</span> ihn sofort. Meldet die PS5, dass kein ELF-Loader antwortet, lade den Jailbreak neu.</p>
 </div></div>
 
 <div class="qa"><h3>Ich habe eine Kachel ausgeblendet, aber sie ist noch da.</h3><div>
@@ -177,7 +195,7 @@ Home Hider, schalte das Mitstarten unter Werkzeuge aus.</p>
 oder die PS5 neu gestartet hast. Neue Namen zeigt <span class="ui">Startbildschirm aktualisieren</span> sofort.</p>
 </div></div>
 
-<div class="qa"><h3>Wie mache ich Änderungen von Home Hider rückgängig?</h3><div>
+<div class="qa"><h3>Wie mache ich Änderungen am Startbildschirm rückgängig?</h3><div>
 <p>Auf der Seite Startbildschirm: <span class="ui">Alle wieder einblenden</span>, beim Umbenennen <span class="ui">Originalname</span>, und
 <span class="ui">Automatische Reihenfolge</span> lässt die PS5 wieder selbst sortieren.</p>
 </div></div>
@@ -185,6 +203,12 @@ oder die PS5 neu gestartet hast. Neue Namen zeigt <span class="ui">Startbildschi
 <div class="qa"><h3>Welche Videos gehen für den Live-Hintergrund?</h3><div>
 <p>MP4-Dateien mit H.264 oder HEVC, bis 4K und 8 GB. Du fügst sie im Studio hinzu oder kopierst sie in einen Ordner
 <code>liveshell</code> auf einem USB-Stick. Startet der Live-Hintergrund nicht, schalte ihn aus und wieder ein.</p>
+</div></div>
+
+<div class="qa"><h3>Wo schalte ich den Live-Hintergrund ein und aus?</h3><div>
+<p>Im Studio unter <span class="menu">Startbildschirm &gt; Live-Hintergrund</span> oder auf der PS5 unter
+<span class="menu">Optionen &gt; PS5 Theme Studio &gt; Werkzeuge &gt; Live-Hintergrund (LiveShell)</span>. Den Live-Hintergrund liefert LiveShell 1.5.2
+von ZiZc3. Es steckt in der Payload von PS5 Theme Studio, die es startet, solange der Live-Hintergrund an ist.</p>
 </div></div>
 </section>
 

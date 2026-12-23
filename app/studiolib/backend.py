@@ -15,7 +15,7 @@ from .files import Log, read_text_file, write_atomic
 from .store import Store
 from .common import ApiError, MAX_PREFS, Ps5Error
 from .ps5 import Ps5Link, default_scan_hosts, ps5_check_host, ps5_check_port, ps5_resolve, ps5_sysinfo
-from .home import HH_PORT
+from .home import HH_PORT, LIVE_PORT
 from .sgdb import LANG_FILE
 from .gallery import GALLERY_BASE
 
@@ -46,7 +46,9 @@ class Backend:
         self.lang_dir = lang_dir or os.path.join(app_dir, '..', 'lang')
         self.studio_dir = os.path.abspath(studio_dir or os.path.join(app_dir, '..', 'studio'))
         self.allow_loopback = bool(allow_loopback_ps5)
-        self.hh_port = HH_PORT                # Home Hider on the PS5 (another port only for stand-ins)
+        self.hh_port = HH_PORT                # Home Screen Manager on the PS5 (another port only for stand-ins)
+        self.live_port = LIVE_PORT            # LiveShell on the PS5 (another port only for stand-ins)
+        self.live_ctl_port = 0                # the payload's /live (0: the saved port of the PS5; stand-ins)
         self.scan_hosts = scan_hosts          # None = the PC's own /24; a list or a function (tests)
         self.scan_lock = threading.Lock()
         self.conf_lock = threading.Lock()     # prefs.json, ps5.json, steamgrid.key: one writer at a time

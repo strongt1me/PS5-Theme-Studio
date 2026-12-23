@@ -1,4 +1,4 @@
-/* Home screen: tile list (Home Hider), order mode, live wallpaper (LiveShell), library card */
+/* Home screen: tile list (Home Screen Manager), order mode, live wallpaper (LiveShell), library card */
 
 .hm { position: relative; max-width: 1120px; min-height: 100%; margin: 0 auto; padding: var(--s-8) var(--s-8) 104px; display: flex; flex-direction: column; }
 .hm-head { margin-bottom: var(--s-5); }

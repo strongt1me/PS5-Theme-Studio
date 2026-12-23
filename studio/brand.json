@@ -33,11 +33,11 @@
       "url": "https://github.com/ps5-payload-dev/sdk"
     },
     {
-      "name": "Home Hider",
-      "by": "Euphoric-Dev",
+      "name": "Home Screen Manager",
+      "by": "lazyboy6791",
       "role": "credit.homehider",
       "license": "GPL-3.0",
-      "url": "https://github.com/Euphoric-Dev/HomeHider"
+      "url": "https://github.com/lazyboy6791/PS5HomeScreenManager"
     },
     {
       "name": "LiveShell",

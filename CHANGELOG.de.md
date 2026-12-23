@@ -5,6 +5,16 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Home Screen Manager ersetzt Home Hider:** Die Payload bringt jetzt Home Screen Manager 2.4 von lazyboy6791 mit, den Nachfolger von Home Hider, und startet ihn wie bisher Home Hider. Beim ersten Start übernimmt er die Daten von Home Hider (ausgeblendete Kacheln, Namen, Reihenfolge, Einstellungen). Sein Menü hat Port 9797 statt 8090. Ein noch laufendes Home Hider wird vorher gebeten, sich zu beenden; nimm es aus deiner Autoload-Liste.
+- **Drei Systemschriften:** PS5 Theme Studio baut Home Screen Manager selbst aus dem Quelltext und nimmt nur die Schriften mit freier Lizenz mit (Black Ops One, Shojumaru, Firecat). Die sieben anderen Schriften des Originals fehlen; eigene Schriften kannst du in seinem Menü weiterhin hinzufügen.
+- **Live-Hintergrund:** Home Screen Manager enthält LiveShell nicht mehr. Deshalb bringt die Payload LiveShell 1.5.2 von ZiZc3 selbst mit, unverändert, und startet es, solange der Live-Hintergrund an ist. War der Live-Hintergrund in Home Hider an, bleibt er an. Neu unter *Optionen > PS5 Theme Studio > Werkzeuge*: *Live-Hintergrund (LiveShell)* Ein/Aus.
+- **Studio:** Die Seite Startbildschirm spricht mit Home Screen Manager, die Seite Live-Hintergrund mit LiveShell und der Payload. Mit einer älteren Payload auf der PS5 sagt die Seite Live-Hintergrund, dass die Payload aktualisiert werden muss.
+- **Port 8090 ist frei:** Die Payload nutzt ihn nicht mehr, und eine andere App dort lässt sie in Ruhe.
+- **Quelltext:** Jedem Release liegt `HomeScreenManager-2.4-studio.source.zip` bei, der geänderte Quelltext von Home Screen Manager mit dem Quelltext von LiveShell.
+- **SDK 0.52:** Die Payload wird mit dem PS5 payload SDK 0.52 von EchoStretch/sdk gebaut statt mit dem offiziellen 0.50. Es ist das 0.50 mit zwei weiteren Firmwares in der Liste des SDK (14.23 und 14.40); sonst ist nichts anders. Die Payload ist damit für Firmware 1.00 – 14.40 gemacht; getestet ist sie weiterhin nur auf 12.00.
+
 ## 1.0.9 – 23.12.2026
 
 Neu im Studio: sechs weitere Vorlagen, eigene Themes bei der Galerie einreichen, ein Fehlerbericht und eine Rückfrage, bevor das Senden ausgeschaltete Themes wieder einschaltet. Die Payload auf der PS5 arbeitet wie in 1.0.8.

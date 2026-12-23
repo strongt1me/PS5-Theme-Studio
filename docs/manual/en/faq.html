@@ -3,7 +3,8 @@
 
 <div class="qa"><h3>What is PS5 Theme Studio?</h3><div>
 <p>A program for your PC to design themes for your PS5's Home screen, plus the payload for the PS5 that shows the theme.
-It is a modified version of ZhiThemes by Zhi and not the original. Home Hider by Euphoric-Dev comes inside the payload.</p>
+It is a modified version of ZhiThemes by Zhi and not the original. Home Screen Manager by lazyboy6791 (the successor of
+Home Hider by Euphoric-Dev) and LiveShell by ZiZc3 also come inside the payload.</p>
 </div></div>
 
 <div class="qa"><h3>Does it cost anything?</h3><div>
@@ -11,7 +12,7 @@ It is a modified version of ZhiThemes by Zhi and not the original. Home Hider by
 </div></div>
 
 <div class="qa"><h3>Which firmware is supported?</h3><div>
-<p>The payload is made for every firmware from 1.00 to 14.22 on which a jailbreak runs ELF payloads. It is tested on 12.00;
+<p>The payload is made for every firmware from 1.00 to 14.40 on which a jailbreak runs ELF payloads. It is tested on 12.00;
 ZhiThemes was made on 9.60 and confirmed on 13.60. On 4.03 to 7.00, parts of the older Home screen do not follow the theme
 yet. Reports about other versions are welcome.</p>
 </div></div>
@@ -150,25 +151,43 @@ is plugged in.</p>
 </section>
 
 <section>
-<h2>Home Hider</h2>
+<h2>Home Screen Manager and live wallpaper</h2>
 
-<div class="qa"><h3>Do I have to load Home Hider separately?</h3><div>
-<p>No. The PS5 Theme Studio payload brings Home Hider 2.1 along and starts it once the theme is loaded, unless it is running already.</p>
+<div class="qa"><h3>Do I have to load Home Screen Manager separately?</h3><div>
+<p>No. The PS5 Theme Studio payload brings Home Screen Manager 2.4 along and starts it once the theme is loaded, unless it is running already.</p>
 </div></div>
 
-<div class="qa"><h3>I already load Home Hider myself, for example by autoload.</h3><div>
-<p>Then turn its start off: <span class="menu">Options &gt; PS5 Theme Studio &gt; Tools &gt; Start Home Hider with PS5 Theme Studio: Off</span>.
+<div class="qa"><h3>What happened to Home Hider?</h3><div>
+<p>Home Screen Manager is the successor of Home Hider and has replaced it since PS5 Theme Studio 1.0.10. At its first start it takes over
+your data from Home Hider: hidden tiles, names, order and settings. Its menu is now on port 9797 instead of 8090.
+If your live wallpaper was on in Home Hider, it stays on.</p>
+</div></div>
+
+<div class="qa"><h3>Why does Home Screen Manager offer only three fonts here?</h3><div>
+<p>PS5 Theme Studio builds Home Screen Manager itself from its source code and includes only the three fonts whose licence clearly allows
+sharing them: Black Ops One, Shojumaru and Firecat. The seven other fonts of the original are left out. You can still add your own fonts in
+Home Screen Manager's menu.</p>
+</div></div>
+
+<div class="qa"><h3>I already load Home Hider or Home Screen Manager myself, for example by autoload.</h3><div>
+<p>It is best to take an old Home Hider out of the autoload list: the payload asks a running Home Hider to quit before it starts
+Home Screen Manager, so that two programs do not change the Home screen at the same time. If you load Home Screen Manager yourself, turn its start off:
+<span class="menu">Options &gt; PS5 Theme Studio &gt; Tools &gt; Start Home Screen Manager with PS5 Theme Studio: Off</span>.
 That way it is not started twice.</p>
 </div></div>
 
-<div class="qa"><h3>“Home Hider was not started: another app uses its port 8090.”</h3><div>
-<p>Port 8090 belongs to Home Hider. Move the other app to a free port, from 8190 for example. If the other app is your own
-Home Hider, turn its start off under Tools.</p>
+<div class="qa"><h3>“Home Screen Manager was not started: another app uses its port 9797.”</h3><div>
+<p>Port 9797 belongs to Home Screen Manager. Move the other app to a free port. Port 8090, which Home Hider used before,
+is free now; the payload leaves another app there alone.</p>
 </div></div>
 
-<div class="qa"><h3>The Home screen page says “Home Hider is not running”.</h3><div>
+<div class="qa"><h3>“Home Screen Manager was not started: Home Hider is still running. Restart the PS5.”</h3><div>
+<p>An old Home Hider did not quit. Restart the PS5, take Home Hider out of the autoload list and then load the payload.</p>
+</div></div>
+
+<div class="qa"><h3>The Home screen page says “Home Screen Manager is not running”.</h3><div>
 <p>Load the current payload and check under <span class="menu">Tools</span> that its start is on. There,
-<span class="ui">Home Hider: start now</span> starts it right away. If the PS5 says no ELF loader answers, load the jailbreak again.</p>
+<span class="ui">Home Screen Manager: start now</span> starts it right away. If the PS5 says no ELF loader answers, load the jailbreak again.</p>
 </div></div>
 
 <div class="qa"><h3>I hid a tile, but it is still there.</h3><div>
@@ -176,7 +195,7 @@ Home Hider, turn its start off under Tools.</p>
 <span class="ui">Refresh home screen</span> shows new names right away.</p>
 </div></div>
 
-<div class="qa"><h3>How do I undo Home Hider's changes?</h3><div>
+<div class="qa"><h3>How do I undo changes to the Home screen?</h3><div>
 <p>On the Home screen page: <span class="ui">Show all hidden</span>, <span class="ui">Original name</span> when renaming, and
 <span class="ui">Automatic order</span> lets the PS5 sort by itself again.</p>
 </div></div>
@@ -184,6 +203,12 @@ Home Hider, turn its start off under Tools.</p>
 <div class="qa"><h3>Which videos work for the live wallpaper?</h3><div>
 <p>MP4 files with H.264 or HEVC, up to 4K and 8 GB. Add them in the Studio, or copy them into a folder <code>liveshell</code> on a
 USB drive. If the live wallpaper does not start, turn it off and on again.</p>
+</div></div>
+
+<div class="qa"><h3>Where do I turn the live wallpaper on and off?</h3><div>
+<p>In the Studio under <span class="menu">Home screen &gt; Live wallpaper</span> or on the PS5 under
+<span class="menu">Options &gt; PS5 Theme Studio &gt; Tools &gt; Live wallpaper (LiveShell)</span>. The live wallpaper comes from LiveShell 1.5.2
+by ZiZc3. It comes inside the PS5 Theme Studio payload, which starts it while the live wallpaper is on.</p>
 </div></div>
 </section>
 

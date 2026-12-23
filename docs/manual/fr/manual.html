@@ -1,8 +1,8 @@
 <section>
 <h2>Vue d’ensemble</h2>
 <p class="lead">Avec PS5 Theme Studio, vous concevez vous-même l’écran d’accueil de votre PS5 : arrière-plan, vignettes, couleurs, police, musique
-et plus encore, avec un aperçu en direct sur votre PC. Un clic envoie le thème terminé à la console. Avec Home Hider, vous pouvez aussi
-masquer, renommer et trier les vignettes, et placer une vidéo derrière l’écran d’accueil.</p>
+et plus encore, avec un aperçu en direct sur votre PC. Un clic envoie le thème terminé à la console. Avec Home Screen Manager, vous pouvez aussi
+masquer, renommer et trier les vignettes et, avec LiveShell, placer une vidéo derrière l’écran d’accueil.</p>
 
 <div class="arch">
 <div class="side-box"><h4>💻 PC</h4>
@@ -12,8 +12,8 @@ masquer, renommer et trier les vignettes, et placer une vidéo derrière l’éc
 <div class="wire"><div class="line"></div>Réseau domestique<br>Wi-Fi ou câble</div>
 <div class="side-box"><h4>🎮 PS5</h4>
 <div class="unit hl"><b>Payload PS5 Theme Studio</b><small>affiche le thème sur l’écran d’accueil · port 4444</small></div>
-<div class="unit"><b>Home Hider 2.1</b><small>masquer, renommer et trier les vignettes · port 8090</small></div>
-<div class="unit"><b>LiveShell</b><small>fond animé, fourni avec Home Hider</small></div>
+<div class="unit"><b>Home Screen Manager 2.4</b><small>masquer, renommer et trier les vignettes · port 9797</small></div>
+<div class="unit"><b>LiveShell 1.5.2</b><small>fond animé · port 9050</small></div>
 </div>
 </div>
 
@@ -21,7 +21,7 @@ masquer, renommer et trier les vignettes, et placer une vidéo derrière l’éc
 <table>
 <tr><th>Où</th><th>Quoi</th></tr>
 <tr><td>PC</td><td>Windows 10 ou 11 (64 bits). Python est déjà inclus dans le ZIP. Linux et macOS fonctionnent avec Python 3.8 ou plus récent.</td></tr>
-<tr><td>PS5</td><td>Un jailbreak qui charge des payloads ELF (kstuff et un chargeur ELF sur le port 9021). Firmware 1.00 à 14.22 ; testé sur 12.00.</td></tr>
+<tr><td>PS5</td><td>Un jailbreak qui charge des payloads ELF (kstuff et un chargeur ELF sur le port 9021). Firmware 1.00 à 14.40 ; testé sur 12.00.</td></tr>
 <tr><td>Réseau</td><td>Le PC et la PS5 sur le même réseau domestique. La PS5 n’a pas besoin d’être allumée pour concevoir des thèmes, seulement pour les envoyer.</td></tr>
 <tr><td>Fichiers</td><td><code>{{zip}}</code> (le Studio) et <code>{{elf}}</code> (la payload), dans la release.</td></tr>
 </table>
@@ -52,7 +52,7 @@ s’arrête. Lancer <code>Start-Studio.bat</code> une deuxième fois ouvre le St
 <li><b>Depuis le PC :</b> envoyez <code>{{elf}}</code> avec un outil d’envoi de payloads au chargeur ELF de la PS5 (port 9021).</li>
 <li><b>Avec un payload manager :</b> chargez PS5 Theme Studio depuis la liste de votre payload manager dans le navigateur de la PS5.</li>
 </ul>
-<p>Après quelques secondes, la PS5 affiche <span class="ui">Bienvenue dans PS5 Theme Studio !</span> et son adresse. Home Hider
+<p>Après quelques secondes, la PS5 affiche <span class="ui">Bienvenue dans PS5 Theme Studio !</span> et son adresse. Home Screen Manager
 démarre en même temps ; il n’y a rien d’autre à charger. Deux indications peuvent apparaître avant :</p>
 <table class="wide1">
 <tr><th>Message sur la PS5</th><th>Que faire</th></tr>
@@ -79,7 +79,7 @@ dans le dossier <code>/data/ZhiThemes</code>.</div>
 <li>Vos thèmes. Un clic ouvre l’éditeur ; le menu de la carte propose Exporter, Renommer, Dupliquer et Supprimer.</li>
 <li><span class="ui">Galerie</span> : des thèmes de la communauté.</li>
 <li><span class="ui">Jaquettes</span> : images de vignette, arrière-plans et logos par jeu.</li>
-<li><span class="ui">Écran d’accueil</span> : vignettes et fond animé via Home Hider.</li>
+<li><span class="ui">Écran d’accueil</span> : vignettes via Home Screen Manager, fond animé via LiveShell.</li>
 <li>La connexion à la PS5. Point vert : connectée.</li>
 <li>Les <span class="ui">Paramètres</span> du Studio.</li>
 </ol>
@@ -279,9 +279,12 @@ ni dans une sauvegarde. Les images appartiennent à leurs auteurs.</p>
 </section>
 
 <section>
-<h2>Écran d’accueil avec Home Hider</h2>
-<p class="lead">La page <span class="ui">Écran d’accueil</span> fonctionne via <b>Home Hider</b> d’Euphoric-Dev sur votre PS5. La
-payload PS5 Theme Studio fournit Home Hider 2.1 et le lance dès que le thème est chargé.</p>
+<h2>Écran d’accueil avec Home Screen Manager</h2>
+<p class="lead">La page <span class="ui">Écran d’accueil</span> fonctionne via <b>Home Screen Manager</b> de lazyboy6791 sur votre PS5,
+le successeur de Home Hider d’Euphoric-Dev. La payload PS5 Theme Studio fournit Home Screen Manager 2.4 et le lance dès que le thème est chargé.</p>
+<div class="box note"><span class="t">Si vous venez de Home Hider</span>À son premier lancement, Home Screen Manager reprend vos données de Home Hider :
+vignettes masquées, noms, ordre et réglages. Si un Home Hider est encore actif, la payload lui demande d’abord de s’arrêter.
+Si vous chargez Home Hider via l’autoload, retirez-le de la liste d’autoload.</div>
 
 <h3>Vignettes</h3>
 <figure class="shot" data-shot="home-tiles" data-marks="views filters hide rename order refresh"><figcaption>Écran d’accueil &gt; Vignettes</figcaption></figure>
@@ -309,26 +312,30 @@ ouvert et fermé un jeu, ou redémarré la PS5.</div>
 <li><span class="ui">Utiliser</span> fait d’une vidéo l’arrière-plan.</li>
 <li><span class="ui">Ajouter un MP4</span> : H.264 ou HEVC, jusqu’à 4K et 8 Go. Ou faites glisser des fichiers sur la page.</li>
 </ol>
-<p>Les vidéos placées dans un dossier <code>liveshell</code> sur une clé USB apparaissent aussi. Le fond animé provient de LiveShell (ZiZc3),
-intégré à Home Hider. Il est indépendant du fond d’écran vidéo d’un thème.</p>
+<p>Les vidéos placées dans un dossier <code>liveshell</code> sur une clé USB apparaissent aussi. Le fond animé provient de LiveShell 1.5.2 (ZiZc3).
+LiveShell est inclus dans la payload PS5 Theme Studio, qui le lance tant que le fond animé est activé.
+Le fond animé est indépendant du fond d’écran vidéo d’un thème.</p>
 </div>
 </div>
 
-<h3>Home Hider sur la PS5</h3>
+<h3>Home Screen Manager et fond animé sur la PS5</h3>
 <div class="ps5"><div class="scr">
 <div class="col"><div class="h">PS5 Theme Studio</div><div class="it">🎨 Thèmes <span class="chev">›</span></div><div class="it">⚡ Paramètres rapides <span class="chev">›</span></div><div class="it">⬇ Mises à jour <span class="chev">›</span></div><div class="it sel">🛠 Outils <span class="chev">›</span></div><div class="it">ℹ À propos <span class="chev">›</span></div></div>
-<div class="col wide"><div class="h">Outils</div><div class="it">Éditeur : http://{{ip}}:4444</div><div class="it sel">Home Hider : http://{{ip}}:8090</div><div class="it">Lancer Home Hider avec PS5 Theme Studio : <span class="val">Activé</span></div><div class="it">Recharger le thème</div><div class="it">Vider le cache des images</div><div class="it">Copier les journaux sur la clé USB</div></div>
+<div class="col wide"><div class="h">Outils</div><div class="it">Éditeur : http://{{ip}}:4444</div><div class="it sel">Home Screen Manager : http://{{ip}}:9797</div><div class="it">Lancer Home Screen Manager avec PS5 Theme Studio : <span class="val">Activé</span></div><div class="it">Fond d’écran animé (LiveShell) : <span class="val">Désactivé</span></div><div class="it">Recharger le thème</div><div class="it">Vider le cache des images</div><div class="it">Copier les journaux sur la clé USB</div></div>
 </div><div class="cap">Options &gt; PS5 Theme Studio &gt; Outils (simplifié)</div></div>
 <ul>
-<li><span class="ui">Home Hider : http://…:8090</span> ouvre le menu de Home Hider dans le navigateur de la PS5. Si Home Hider n’est
-pas lancé, l’élément s’intitule <span class="ui">Home Hider : lancer maintenant</span>.</li>
-<li><span class="ui">Lancer Home Hider avec PS5 Theme Studio</span> détermine si la payload lance aussi Home Hider. Le désactiver
-n’arrête pas un Home Hider déjà lancé ; il continue de fonctionner jusqu’au prochain redémarrage.</li>
-<li>La première fois, Home Hider démarre discrètement en arrière-plan après un redémarrage (son mode autoload) au lieu d’ouvrir son
-menu. Les réglages que vous avez faits dans Home Hider restent inchangés.</li>
+<li><span class="ui">Home Screen Manager : http://…:9797</span> ouvre le menu de Home Screen Manager dans le navigateur de la PS5. Si Home Screen Manager n’est
+pas lancé, l’élément s’intitule <span class="ui">Home Screen Manager : lancer maintenant</span>.</li>
+<li><span class="ui">Lancer Home Screen Manager avec PS5 Theme Studio</span> détermine si la payload lance aussi Home Screen Manager. Le désactiver
+n’arrête pas un Home Screen Manager déjà lancé ; il continue de fonctionner jusqu’au prochain redémarrage.</li>
+<li><span class="ui">Fond d’écran animé (LiveShell)</span> active ou désactive le fond animé, comme l’interrupteur du Studio. Vous choisissez les vidéos dans le Studio.</li>
+<li>La première fois, Home Screen Manager démarre discrètement en arrière-plan après un redémarrage (son mode autoload) au lieu d’ouvrir son
+menu. Les réglages que vous avez faits dans Home Screen Manager, ou auparavant dans Home Hider, restent inchangés.</li>
+<li>Comme police système, ce Home Screen Manager propose Black Ops One, Shojumaru et Firecat. PS5 Theme Studio le compile lui-même à partir du code source et n’inclut que
+les polices sous licence libre ; vous pouvez ajouter vos propres polices dans son menu.</li>
 </ul>
-<div class="box warn"><span class="t">Port 8090</span>Si une autre app utilise déjà le port 8090, Home Hider n’est pas lancé et la PS5
-le signale. Si vous chargez Home Hider vous-même (via l’autoload, par exemple), désactivez son lancement dans <span class="menu">Outils</span>,
+<div class="box warn"><span class="t">Port 9797</span>Si une autre app utilise déjà le port 9797, Home Screen Manager n’est pas lancé et la PS5
+le signale. Si vous chargez Home Screen Manager vous-même (via l’autoload, par exemple), désactivez son lancement dans <span class="menu">Outils</span>,
 afin qu’il ne soit pas lancé deux fois.</div>
 </section>
 
@@ -367,8 +374,9 @@ afin qu’il ne soit pas lancé deux fois.</div>
 <table class="wide1">
 <tr><th>Élément</th><th>Ce qu’il fait</th></tr>
 <tr><td>Éditeur : http://…:4444</td><td>Ouvre l’éditeur intégré de la payload dans le navigateur de la PS5. La même adresse fonctionne sur un PC ou un téléphone.</td></tr>
-<tr><td>Home Hider : http://…:8090</td><td>Ouvre le menu de Home Hider (ou le lance s’il ne tourne pas).</td></tr>
-<tr><td>Lancer Home Hider avec PS5 Theme Studio</td><td>Activé ou Désactivé, voir le chapitre Écran d’accueil avec Home Hider.</td></tr>
+<tr><td>Home Screen Manager : http://…:9797</td><td>Ouvre le menu de Home Screen Manager (ou le lance s’il ne tourne pas).</td></tr>
+<tr><td>Lancer Home Screen Manager avec PS5 Theme Studio</td><td>Activé ou Désactivé, voir le chapitre Écran d’accueil avec Home Screen Manager.</td></tr>
+<tr><td>Fond d’écran animé (LiveShell)</td><td>Activé ou Désactivé, voir le chapitre Écran d’accueil avec Home Screen Manager.</td></tr>
 <tr><td>Recharger le thème</td><td>Recharge le thème actif, par exemple après une modification dans l’éditeur.</td></tr>
 <tr><td>Vider le cache des images</td><td>Supprime les images mises en cache. L’écran d’accueil recrée ce dont il a besoin.</td></tr>
 <tr><td>Copier les journaux sur la clé USB</td><td>Pour les rapports de bug ; le message indique le dossier sur la clé.</td></tr>
@@ -417,9 +425,11 @@ Le Studio et la payload d’une même release fonctionnent le mieux ensemble.</p
 <tr><td>« Quelque chose a répondu, mais ce n’est pas PS5 Theme Studio. »</td><td>Autre chose tourne sur le port 4444 de la PS5. Envoyez la payload PS5 Theme Studio.</td></tr>
 <tr><td>« PS5 Theme Studio ne peut pas fonctionner avec … »</td><td>Un autre HEN est lancé. Redémarrez la PS5 et ne chargez que kstuff, un chargeur ELF et PS5 Theme Studio.</td></tr>
 <tr><td>« PS5 Theme Studio s’est désactivé : … a été chargé. »</td><td>Un autre HEN a été chargé ensuite. Redémarrez la PS5.</td></tr>
-<tr><td>« Home Hider n’a pas été lancé : une autre app utilise son port 8090. »</td><td>Déplacez l’autre app vers un port libre (à partir de 8190, par exemple). S’il s’agit de votre propre Home Hider, désactivez son lancement dans Outils.</td></tr>
-<tr><td>« Impossible de lancer Home Hider (aucun chargeur ELF sur le port 9021). »</td><td>Le chargeur ELF de votre jailbreak n’est pas lancé. Rechargez le jailbreak.</td></tr>
-<tr><td>La page Écran d’accueil indique « Home Hider n’est pas lancé ».</td><td>Chargez la payload actuelle ; vérifiez dans Outils que son lancement est activé, ou utilisez <span class="ui">Home Hider : lancer maintenant</span>.</td></tr>
+<tr><td>« Home Screen Manager n’a pas été lancé : une autre app utilise son port 9797. »</td><td>Déplacez l’autre app vers un port libre.</td></tr>
+<tr><td>« Home Screen Manager n’a pas été lancé : Home Hider est encore actif. Redémarrez la PS5. »</td><td>Un ancien Home Hider ne s’est pas arrêté. Redémarrez la PS5, retirez Home Hider de l’autoload, puis chargez la payload.</td></tr>
+<tr><td>« Impossible de lancer Home Screen Manager (aucun chargeur ELF sur le port 9021). » ou le même message pour LiveShell</td><td>Le chargeur ELF de votre jailbreak n’est pas lancé. Rechargez le jailbreak.</td></tr>
+<tr><td>La page Écran d’accueil indique « Home Screen Manager n’est pas lancé ».</td><td>Chargez la payload actuelle ; vérifiez dans Outils que son lancement est activé, ou utilisez <span class="ui">Home Screen Manager : lancer maintenant</span>.</td></tr>
+<tr><td>La page Fond animé indique « La payload de votre PS5 est trop ancienne ».</td><td>La payload lance le fond animé à partir de la version 1.0.10. Chargez la payload actuelle.</td></tr>
 <tr><td>Le fond animé ne démarre pas.</td><td>Vérifiez que le chargeur ELF est lancé, puis désactivez et réactivez le fond animé.</td></tr>
 <tr><td>Les vignettes masquées sont toujours là.</td><td>Ouvrez et fermez un jeu, ou redémarrez la PS5.</td></tr>
 <tr><td>Les jaquettes ne s’affichent pas.</td><td>Sur la page Jaquettes, activez <span class="ui">Vignettes personnalisées</span>, <span class="ui">Arrière-plans</span> ou <span class="ui">Logos</span> et cliquez sur <span class="ui">Appliquer à la PS5</span>.</td></tr>
@@ -437,8 +447,10 @@ les thèmes restent désactivés. Retirez la clé et choisissez un thème qui fo
 <tr><th>Port</th><th>Usage</th></tr>
 <tr><td>4444 sur le PC</td><td>Le Studio. Seul votre PC peut y accéder. Si le port est occupé, le Studio en utilise un autre.</td></tr>
 <tr><td>4444 sur la PS5</td><td>La payload : elle reçoit les thèmes et affiche son éditeur intégré dans le navigateur.</td></tr>
-<tr><td>8090 sur la PS5</td><td>Home Hider. N’y mettez pas d’autre app ; utilisez des ports libres pour les autres apps, à partir de 8190 par exemple.</td></tr>
-<tr><td>9021 sur la PS5</td><td>Le chargeur ELF de votre jailbreak. La payload lance aussi Home Hider par son intermédiaire.</td></tr>
+<tr><td>9797 sur la PS5</td><td>Home Screen Manager. N’y mettez pas d’autre app.</td></tr>
+<tr><td>9050 sur la PS5</td><td>LiveShell, tant que le fond animé est activé.</td></tr>
+<tr><td>8090 sur la PS5</td><td>Auparavant Home Hider, désormais libre. La payload demande seulement à un ancien Home Hider qui s’y trouve de s’arrêter ; elle ne touche pas à une autre app.</td></tr>
+<tr><td>9021 sur la PS5</td><td>Le chargeur ELF de votre jailbreak. La payload lance aussi Home Screen Manager et LiveShell par son intermédiaire.</td></tr>
 </table>
 
 <h3>Journaux et rapports de bug</h3>
@@ -460,7 +472,7 @@ L’éditeur classique peut aussi rechercher des fonds d’écran sur motionbgs.
 Elle n’accepte que les mises à jour signées.</li>
 <li>La payload n’accepte les modifications via son éditeur (port 4444) que depuis la page de l’éditeur et depuis le Studio ; les autres pages web ouvertes dans un navigateur de votre réseau ne peuvent rien modifier sur la PS5.</li>
 <li>Les thèmes ne contiennent que des valeurs et des fichiers, pas de code. Les thèmes de la galerie sont vérifiés avant d’être chargés.</li>
-<li>La payload contient le <code>HomeHider.elf</code> 2.1 officiel, inchangé ; son code source est fourni avec chaque release.</li>
+<li>La payload contient Home Screen Manager 2.4, compilé par PS5 Theme Studio à partir du code source avec seulement les trois polices sous licence libre, et le <code>liveshell.elf</code> 1.5.2 inchangé. Le code source des deux est fourni avec chaque release.</li>
 <li>Les polices, images et vidéos des thèmes appartiennent à leurs auteurs. Ne partagez que ce que vous avez le droit de partager.</li>
 </ul>
 <div class="box warn"><span class="t">À vos propres risques</span>PS5 Theme Studio est un projet amateur sans lien avec Sony

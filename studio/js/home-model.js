@@ -67,7 +67,7 @@ export function move(ids, from, to) {
   return a;
 }
 
-/** what Home Hider saves: the ids of every tab, one tab after the other */
+/** what Home Screen Manager saves: the ids of every tab, one tab after the other */
 export const orderItems = lists => TABS.flatMap(tab => (lists[tab] || []).map(e => e.id));
 
 /** true when a pending order differs from the home screen's */

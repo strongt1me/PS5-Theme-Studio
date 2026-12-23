@@ -60,7 +60,7 @@ from studiolib.net import CountedInput, CountedOutput, fetch  # noqa: E402
 from studiolib.ps5 import Ps5Api  # noqa: E402
 from studiolib.demo import games_json, measures  # noqa: E402
 from studiolib.covers import CoversApi, MAX_REFUSED_BODY  # noqa: E402
-from studiolib.home import HH_PORT, HomeApi  # noqa: E402
+from studiolib.home import HH_PORT, LIVE_PORT, HomeApi  # noqa: E402
 from studiolib.sgdb import LANG_FILE, MBG_SITE, SgdbApi, sgdb_grids_url, sgdb_img_check, sgdb_search_url  # noqa: E402
 from studiolib.gallery import GALLERY_BASE, GalleryApi  # noqa: E402
 from studiolib.library import LibraryApi, STORE_ERRORS  # noqa: E402
@@ -1172,10 +1172,13 @@ class Server(http.server.ThreadingHTTPServer):
 
 
 def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
-                scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE, update_url=STUDIO_UPDATE_URL):
+                scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE, update_url=STUDIO_UPDATE_URL,
+                live_port=LIVE_PORT, live_ctl_port=0):
     """A server on 127.0.0.1 (port 0 = any free one); .backend has the store and the log."""
     backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base, update_url)
     backend.hh_port = hh_port
+    backend.live_port = live_port
+    backend.live_ctl_port = live_ctl_port
     httpd = Server(('127.0.0.1', port), Handler)
     httpd.backend = backend
     return httpd
@@ -1211,8 +1214,12 @@ def main(argv=None):
     ap.add_argument('--studio', default=os.path.join(APP_DIR, '..', 'studio'), help='folder of the Studio web app')
     ap.add_argument('--allow-loopback-ps5', action='store_true',
                     help='let the PS5 link talk to this PC itself (for tests); normally only hosts of the own network')
-    ap.add_argument('--home-hider-port', type=int, default=HH_PORT,
-                    help='port of Home Hider on the PS5 (default %d; another one only for stand-ins)' % HH_PORT)
+    ap.add_argument('--hsm-port', type=int, default=HH_PORT,
+                    help='port of Home Screen Manager on the PS5 (default %d; another one only for stand-ins)' % HH_PORT)
+    ap.add_argument('--live-port', type=int, default=LIVE_PORT,
+                    help='port of LiveShell on the PS5 (default %d; another one only for stand-ins)' % LIVE_PORT)
+    ap.add_argument('--live-ctl-port', type=int, default=0,
+                    help="port of the payload's /live on the PS5 (default: the saved port of the PS5; stand-ins)")
     ap.add_argument('--no-update-check', action='store_true',
                     help='never look for a newer version of the Studio (tests, stand-ins, screenshots)')
     ap.add_argument('--open', nargs='?', const='', default=None, metavar='BROWSER',
@@ -1226,7 +1233,7 @@ def main(argv=None):
     for i, want in enumerate(ports):
         try:
             httpd = make_server(args.data, want, studio_dir=args.studio, allow_loopback_ps5=args.allow_loopback_ps5,
-                                hh_port=args.home_hider_port,
+                                hh_port=args.hsm_port, live_port=args.live_port, live_ctl_port=args.live_ctl_port,
                                 update_url='' if args.no_update_check else STUDIO_UPDATE_URL)
             break
         except OSError as e:

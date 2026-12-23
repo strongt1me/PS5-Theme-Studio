@@ -57,21 +57,32 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    sceSystemServiceLaunchWebBrowser is looked up with the module's other system
                    calls and called in a thread of its own; when it fails, a notification gives
                    the address to open on a PC or phone.
-11. main.cpp, zt_tools.cpp
-                   Home Hider (Euphoric-Dev, GPL-3.0) comes with the payload: the official
-                   HomeHider.elf, unchanged (build/homehider_bundle.py writes zt_homehider_elf.hpp).
-                   After the theme is in, the payload hands it to the ELF loader (port 9021) unless
-                   it is running already (its status on port 8090 names its ELF; at the start it
-                   waits up to 6 s for one from an autoload list) or Options > PS5
-                   Theme Studio > Tools turned it off (ZhiThemes/homehider_off). When another app
-                   holds port 8090, Home Hider is not started (it would ask that app to quit) and
-                   the PS5 says so. Home Hider opens its menu
-                   in the PS5 browser at every start unless its settings say otherwise: when it has
-                   none yet, the payload writes open_browser=2 (quiet on the first start after a
-                   boot, Home Hider's Autoload mode); settings made in Home Hider are never changed.
-                   The Tools menu gets "Home Hider: <address>" (opens its menu in the PS5 browser)
-                   and an on/off item; turning it on asks the payload (ZhiThemes/homehider_start)
-                   to start it within 3 s.
+11. main.cpp, zt_tools.cpp, theme_web.cpp
+                   Home Screen Manager (lazyboy6791, GPL-3.0, the successor of Home Hider) and
+                   LiveShell (ZiZc3, GPL-3.0) come with the payload (build/homescreen_bundle.py
+                   builds the first from its source with only the fonts that have a free license,
+                   takes the second unchanged, and writes zt_homescreen_elf.hpp).
+                   After the theme is in, the payload hands Home Screen Manager to the ELF loader
+                   (port 9021) unless it is running already (its status on port 9797 names its ELF;
+                   at the start it waits up to 6 s for one from an autoload list) or Options > PS5
+                   Theme Studio > Tools turned it off (ZhiThemes/homehider_off, the name from when
+                   it was Home Hider). When another app holds port 9797, it is not started (it
+                   would ask that app to quit) and the PS5 says so. A Home Hider, or a Home Screen
+                   Manager from before 2.3, that answers on the old port 8090 is asked to quit
+                   first, as a new one asks an old one (two of them must not change the home
+                   screen at once); anything else on port 8090 is left alone. Home Screen Manager
+                   opens its menu in the PS5 browser at every start unless its settings say
+                   otherwise: when it has none yet, the payload writes open_browser=2 (quiet on the
+                   first start after a boot, its Autoload mode); settings made in it are never
+                   changed. The Tools menu gets "Home Screen Manager: <address>" (opens its menu in
+                   the PS5 browser) and an on/off item; turning it on asks the payload
+                   (ZhiThemes/homehider_start) to start it within 3 s.
+                   LiveShell (the live wallpaper) is started the same way while
+                   ZhiThemes/liveshell_on is there and nothing listens on its port 9050. Home Hider
+                   kept that choice in its settings (live=1): it is taken over once
+                   (ZhiThemes/liveshell_seen). Tools gets "Live wallpaper (LiveShell): on/off", and
+                   the editor's server GET /live and POST /live/power?on=0|1 for the Studio; off
+                   also asks LiveShell to shut down.
 12. theme_web.cpp  POST /browser/close: the O button held in the PS5 browser (editor) closes the
                    browser. The page cannot do that itself (window.close() and history.back() do
                    nothing there), so the module brings the Home to the front as the PS button does
@@ -93,6 +104,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import creator_notify_texts  # noqa: E402
+import homescreen_bundle as hsb  # noqa: E402
 import studio_release  # noqa: E402
 
 
@@ -298,13 +310,17 @@ bool zt_wait_watching_hens(int ms) {
 """
 
 
-# 11. Home Hider comes with the payload (main.cpp, before main(), after the HEN watcher's functions)
+# 11. Home Screen Manager and LiveShell come with the payload (main.cpp, before main(), after the HEN watcher's
+#     functions)
 HH_FUNCS = r"""
-/* PS5 Theme Creator edition: Home Hider (Euphoric-Dev, GPL-3.0) comes with this
-   payload, unchanged (zt_homehider_elf.hpp). It is a payload of its own: once the
-   theme is in, it is handed to the ELF loader like an update, unless it runs
-   already (its status on its port names its ELF) or Options > PS5 Theme Studio >
-   Tools turned it off (homehider_off in our folder). */
+/* PS5 Theme Creator edition: Home Screen Manager (lazyboy6791, GPL-3.0, the
+   successor of Home Hider) and LiveShell (ZiZc3, GPL-3.0) come with this payload
+   (zt_homescreen_elf.hpp). Each is a payload of its own: once the theme is in,
+   it is handed to the ELF loader like an update. Home Screen Manager: unless it
+   runs already (its status on its port names its ELF) or Options > PS5 Theme
+   Studio > Tools turned it off (homehider_off in our folder, the name from when
+   it was Home Hider). LiveShell: while liveshell_on is in our folder and nothing
+   listens on its port. */
 #include <fcntl.h>
 #include <poll.h>
 #ifndef MSG_NOSIGNAL
@@ -341,46 +357,58 @@ int zt_hh_connect(int fd, int port, int ms) {
   return err;
 }
 
-/* Who answers on Home Hider's port: 0 nobody, 1 Home Hider (its status names
-   its ELF), 2 another app, 3 unknown (the check itself failed). A starting Home
-   Hider asks whatever holds the port to quit, so it is only started on 0. */
-int zt_hh_probe() {
+/* one request to 127.0.0.1:port; the answer's first bytes go into buf (always
+   ended with 0). 0, or the errno of the connect; *got = bytes of the answer */
+int zt_hh_ask(int port, const char *request, char *buf, size_t size, size_t *got) {
+  *got = 0;
+  buf[0] = '\0';
   const int fd = socket(AF_INET, SOCK_STREAM, 0);
-  if (fd < 0) {
-    logf("homehider: no socket to check port %d: %s", ZT_HH_PORT, strerror(errno));
-    return 3;
-  }
+  if (fd < 0)
+    return errno ? errno : EMFILE;
   timeval tv = {3, 0};
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-  const int err = zt_hh_connect(fd, ZT_HH_PORT, 2000);
+  const int err = zt_hh_connect(fd, port, 2000);
   if (err) {
     close(fd);
-    if (err == ECONNREFUSED)
-      return 0;
-    logf("homehider: port %d could not be checked: %s", ZT_HH_PORT, strerror(err));
-    return 3;
+    return err;
   }
-  static const char kAsk[] = "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
-  char buf[4096];
-  size_t got = 0;
-  if (send(fd, kAsk, sizeof(kAsk) - 1, MSG_NOSIGNAL) == (ssize_t)(sizeof(kAsk) - 1)) {
-    while (got < sizeof(buf) - 1) {
-      const ssize_t n = recv(fd, buf + got, sizeof(buf) - 1 - got, 0);
+  const size_t len = strlen(request);
+  if (send(fd, request, len, MSG_NOSIGNAL) == (ssize_t)len) {
+    while (*got < size - 1) {
+      const ssize_t n = recv(fd, buf + *got, size - 1 - *got, 0);
       if (n < 0 && errno == EINTR)
         continue;
       if (n <= 0)
         break;
-      got += (size_t)n;
+      *got += (size_t)n;
     }
   }
   close(fd);
-  buf[got] = '\0';
-  if (got == 0) { /* connected, but no answer (busy): taken for Home Hider, like before */
-    logf("homehider: port %d answers nothing (busy?), taken for Home Hider", ZT_HH_PORT);
-    return 1;
+  buf[*got] = '\0';
+  return 0;
+}
+
+/* Who answers on a port of Home Screen Manager: 0 nobody, 1 Home Screen
+   Manager or Home Hider (its status names its ELF), 2 another app, 3 unknown
+   (the check itself failed), 4 something that is connected but says nothing.
+   A starting Home Screen Manager asks whatever holds its port to quit, so it
+   is only started on 0. */
+int zt_hh_probe(int port) {
+  static const char kAsk[] = "GET /api/status HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n";
+  static char buf[16384]; /* the marker comes late in the status; only the payload's main thread asks */
+  size_t got = 0;
+  const int err = zt_hh_ask(port, kAsk, buf, sizeof(buf), &got);
+  if (err == ECONNREFUSED)
+    return 0;
+  if (err) {
+    logf("homescreen: port %d could not be checked: %s", port, strerror(err));
+    return 3;
   }
-  return strstr(buf, "HOMEHIDER-ELF-VERSION=") != nullptr ? 1 : 2;
+  if (got == 0)
+    return 4;
+  return (strstr(buf, "HOMESCREENMANAGER-ELF-VERSION=") != nullptr || strstr(buf, "HOMEHIDER-ELF-VERSION=") != nullptr)
+             ? 1 : 2;
 }
 
 bool zt_hh_wanted() {
@@ -388,31 +416,68 @@ bool zt_hh_wanted() {
   return stat((std::string(kDir) + "/homehider_off").c_str(), &st) != 0;
 }
 
-/* Home Hider opens its menu in the PS5 browser at every start unless its
-   settings say otherwise. When it has none yet: quiet on the first start after
-   a boot (its own Autoload mode, open_browser=2). Settings made in Home Hider
-   are never changed. */
-void zt_hh_first_settings() {
-  static const char kDirHH[] = "/user/data/homehider";
-  const std::string file = std::string(kDirHH) + "/settings.txt";
-  struct stat st = {};
-  if (stat(file.c_str(), &st) == 0)
-    return;
-  mkdir(kDirHH, 0777);
-  const bool ok = write_text(file, "open_browser=2\n");
-  logf("homehider: no settings yet, quiet start after a boot (open_browser=2): %s", ok ? "ok" : strerror(errno));
+/* Home Hider, and Home Screen Manager before 2.3, answer on another port
+   (ZT_HH_OLD_PORT). Two of them must not change the home screen at once, and
+   the new one only asks its own port: an old one is asked to quit here, the
+   way a new one asks an old one. Only what names itself in its status is
+   asked; another app on that port, or one that says nothing, is left alone.
+   false when an old one is still there afterwards. */
+bool zt_hh_retire_old() {
+  if (zt_hh_probe(ZT_HH_OLD_PORT) != 1)
+    return true;
+  static const char kQuit[] = "POST /api/quit HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Length: 0\r\n"
+                              "Connection: close\r\n\r\n";
+  char sink[256];
+  size_t got = 0;
+  zt_hh_ask(ZT_HH_OLD_PORT, kQuit, sink, sizeof(sink), &got);
+  for (int i = 0; i < 25; ++i) { /* up to 5 s */
+    usleep(200000);
+    const int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0)
+      break;
+    const int err = zt_hh_connect(fd, ZT_HH_OLD_PORT, 500);
+    close(fd);
+    if (err == ECONNREFUSED) {
+      logf("homescreen: the Home Hider on port %d has quit, Home Screen Manager takes over", ZT_HH_OLD_PORT);
+      return true;
+    }
+  }
+  logf("homescreen: the Home Hider on port %d was asked to quit, but still answers", ZT_HH_OLD_PORT);
+  return false;
 }
 
-/* the embedded ELF to the ELF loader on this console (as send_to_loader) */
-bool zt_hh_send() {
-  const size_t size = (size_t)(zt_hh_elf_end - zt_hh_elf);
-  if (size != ZT_HH_SIZE || memcmp(zt_hh_elf, "\x7f" "ELF", 4) != 0) {
-    logf("homehider: the embedded ELF is damaged (%zu bytes)", size);
+/* Home Screen Manager opens its menu in the PS5 browser at every start unless
+   its settings say otherwise. When it has none yet: quiet on the first start
+   after a boot (its own Autoload mode, open_browser=2). Settings made in it
+   are never changed. Home Hider's folder is moved to the new place by Home
+   Screen Manager itself at its first start, and only while the new one is not
+   there: so the line goes where the data is. */
+void zt_hh_first_settings() {
+  static const char kDirNew[] = "/user/data/homescreenmanager";
+  static const char kDirOld[] = "/user/data/homehider";
+  struct stat st = {};
+  const char *dir = stat(kDirNew, &st) == 0 ? kDirNew : stat(kDirOld, &st) == 0 ? kDirOld : nullptr;
+  if (!dir) {
+    mkdir(kDirNew, 0777);
+    dir = kDirNew;
+  }
+  const std::string file = std::string(dir) + "/settings.txt";
+  if (stat(file.c_str(), &st) == 0)
+    return;
+  const bool ok = write_text(file, "open_browser=2\n");
+  logf("homescreen: no settings yet, quiet start after a boot (open_browser=2 in %s): %s", dir,
+       ok ? "ok" : strerror(errno));
+}
+
+/* an embedded ELF to the ELF loader on this console (as send_to_loader) */
+bool zt_send_elf(const char *what, const unsigned char *elf, size_t size, size_t want) {
+  if (size != want || memcmp(elf, "\x7f" "ELF", 4) != 0) {
+    logf("homescreen: the embedded ELF of %s is damaged (%zu bytes)", what, size);
     return false;
   }
   const int fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0) {
-    logf("homehider: no socket for the ELF loader: %s", strerror(errno));
+    logf("homescreen: no socket for the ELF loader: %s", strerror(errno));
     return false;
   }
   timeval tv = {10, 0};
@@ -420,7 +485,7 @@ bool zt_hh_send() {
   int err = zt_hh_connect(fd, kLoaderPort, 3000);
   size_t at = 0;
   while (!err && at < size) {
-    const ssize_t n = send(fd, zt_hh_elf + at, size - at, MSG_NOSIGNAL);
+    const ssize_t n = send(fd, elf + at, size - at, MSG_NOSIGNAL);
     if (n < 0 && errno == EINTR)
       continue;
     if (n < 0)
@@ -433,43 +498,105 @@ bool zt_hh_send() {
   shutdown(fd, SHUT_WR);
   close(fd);
   if (err)
-    logf("homehider: Home Hider %s to the ELF loader (:%d): %s after %zu of %zu bytes", ZT_HH_VERSION,
-         kLoaderPort, strerror(err), at, size);
+    logf("homescreen: %s to the ELF loader (:%d): %s after %zu of %zu bytes", what, kLoaderPort, strerror(err), at,
+         size);
   else
-    logf("homehider: Home Hider %s sent to the ELF loader (:%d): ok", ZT_HH_VERSION, kLoaderPort);
+    logf("homescreen: %s sent to the ELF loader (:%d): ok", what, kLoaderPort);
   return !err;
 }
 
-void zt_hh_start(const char *why) {
+/* true when Home Screen Manager was handed to the ELF loader */
+bool zt_hh_start(const char *why) {
   if (!zt_hh_wanted()) {
-    logf("homehider (%s): off in Options > PS5 Theme Studio > Tools", why);
-    return;
+    logf("homescreen (%s): Home Screen Manager is off in Options > PS5 Theme Studio > Tools", why);
+    return false;
   }
-  int there = zt_hh_probe();
-  /* at the payload's start, a Home Hider from an autoload list may be on its
-     way: a moment for it, so that it is not started twice (the second start
-     would not count as the first after the boot and open the browser) */
+  int there = zt_hh_probe(ZT_HH_PORT);
+  /* at the payload's start, a Home Screen Manager from an autoload list may be
+     on its way: a moment for it, so that it is not started twice (the second
+     start would not count as the first after the boot and open the browser) */
   for (int i = 0; there == 0 && i < 3 && strcmp(why, "start") == 0; ++i) {
     sleep(2);
-    there = zt_hh_probe();
+    there = zt_hh_probe(ZT_HH_PORT);
   }
-  if (there == 1) {
-    logf("homehider (%s): already running (:%d), not started again", why, ZT_HH_PORT);
-    return;
+  if (there == 1 || there == 4) { /* 4: connected, but no answer (busy): taken for it, like before */
+    logf("homescreen (%s): Home Screen Manager is running already (:%d%s), not started again", why, ZT_HH_PORT,
+         there == 4 ? ", busy" : "");
+    return false;
   }
   if (there == 2) {
-    logf("homehider (%s): another app uses port %d, Home Hider not started", why, ZT_HH_PORT);
-    notify("ZhiThemes: Home Hider was not started: another app uses its port %d. "
+    logf("homescreen (%s): another app uses port %d, Home Screen Manager not started", why, ZT_HH_PORT);
+    notify("ZhiThemes: Home Screen Manager was not started: another app uses its port %d. "
            "Its start can be turned off under Options > PS5 Theme Studio > Tools.", ZT_HH_PORT);
-    return;
+    return false;
   }
   if (there != 0) { /* the port could not be checked (logged): not started over an unknown app */
-    logf("homehider (%s): port %d unclear, Home Hider not started", why, ZT_HH_PORT);
-    return;
+    logf("homescreen (%s): port %d unclear, Home Screen Manager not started", why, ZT_HH_PORT);
+    return false;
+  }
+  if (!zt_hh_retire_old()) {
+    notify("ZhiThemes: Home Screen Manager was not started: Home Hider is still running. Restart the PS5.");
+    return false;
   }
   zt_hh_first_settings();
-  if (!zt_hh_send())
-    notify("ZhiThemes: Home Hider could not be started (no ELF loader on port %d).", kLoaderPort);
+  if (!zt_send_elf("Home Screen Manager " ZT_HH_VERSION, zt_hh_elf, (size_t)(zt_hh_elf_end - zt_hh_elf), ZT_HH_SIZE)) {
+    notify("ZhiThemes: Home Screen Manager could not be started (no ELF loader on port %d).", kLoaderPort);
+    return false;
+  }
+  return true;
+}
+
+/* LiveShell (the live wallpaper): wanted while liveshell_on is in our folder
+   (Options > PS5 Theme Studio > Tools, or the Studio) */
+bool zt_ls_wanted() {
+  struct stat st = {};
+  return stat((std::string(kDir) + "/liveshell_on").c_str(), &st) == 0;
+}
+
+/* Home Hider started its built-in LiveShell when its setting "live" was on.
+   Home Screen Manager has no such setting, so the choice is taken over once
+   (before Home Screen Manager writes its settings again). */
+void zt_ls_adopt() {
+  const std::string seen = std::string(kDir) + "/liveshell_seen";
+  struct stat st = {};
+  if (stat(seen.c_str(), &st) == 0)
+    return;
+  static const char *const kFiles[] = {"/user/data/homescreenmanager/settings.txt",
+                                       "/user/data/homehider/settings.txt"};
+  bool on = false;
+  for (const char *file : kFiles) {
+    FILE *f = fopen(file, "r");
+    if (!f)
+      continue;
+    char line[512];
+    while (fgets(line, sizeof(line), f))
+      if (strncmp(line, "live=1", 6) == 0 && (line[6] == '\n' || line[6] == '\r' || line[6] == '\0'))
+        on = true;
+    fclose(f);
+  }
+  if (on && !zt_ls_wanted())
+    write_text(std::string(kDir) + "/liveshell_on", "1\n");
+  write_text(seen, "1\n");
+  logf("homescreen: live wallpaper of Home Hider: %s", on ? "was on, LiveShell stays on" : "was not on");
+}
+
+void zt_ls_start(const char *why) {
+  if (!zt_ls_wanted())
+    return;
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0) {
+    logf("homescreen (%s): no socket to check LiveShell: %s", why, strerror(errno));
+    return;
+  }
+  const int err = zt_hh_connect(fd, ZT_LS_PORT, 1500);
+  close(fd);
+  if (err != ECONNREFUSED) { /* it answers, or the port is unclear: not started twice */
+    logf("homescreen (%s): LiveShell %s (:%d), not started", why, err ? "could not be checked" : "is running already",
+         ZT_LS_PORT);
+    return;
+  }
+  if (!zt_send_elf("LiveShell " ZT_LS_VERSION, zt_ls_elf, (size_t)(zt_ls_elf_end - zt_ls_elf), ZT_LS_SIZE))
+    notify("ZhiThemes: LiveShell could not be started (no ELF loader on port %d).", kLoaderPort);
 }
 """
 
@@ -757,49 +884,59 @@ def main():
           b'  }\n' % rel.HOMEPAGE.encode(),
           done=b'static std::string zt_open_browser(')
 
-    # 11. Home Hider comes with the payload (build/homehider_bundle.py writes the header)
+    # 11. Home Screen Manager and LiveShell come with the payload (build/homescreen_bundle.py writes the header)
     patch(main_cpp,
           b'#include "../../shellui/include/zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n',
           b'#include "../../shellui/include/zt_notify_i18n.hpp" /* PS5 Theme Creator edition */\n'
-          b'#include "zt_homehider_elf.hpp" /* PS5 Theme Creator edition: Home Hider, unchanged */\n',
-          done=b'#include "zt_homehider_elf.hpp"')
+          b'#include "zt_homescreen_elf.hpp" /* PS5 Theme Creator edition: Home Screen Manager, LiveShell */\n',
+          done=b'#include "zt_homescreen_elf.hpp"')
     patch(main_cpp,
           b'\nint main() {\n',
           HH_FUNCS.encode('utf-8') + b'\nint main() {\n',
-          done=b'void zt_hh_start(const char *why) {')
+          done=b'bool zt_hh_start(const char *why) {')
     patch(main_cpp,
           b'  /* ShellUI restarts (rest mode, crashes): inject again into the new one.',
-          b'  /* PS5 Theme Creator edition: Home Hider, once the theme is in (it opens the\n'
-          b'     browser on some starts, and the injection waits while the browser is open) */\n'
-          b'  zt_hh_start("start");\n'
+          b'  /* PS5 Theme Creator edition: Home Screen Manager, once the theme is in (it opens\n'
+          b'     the browser on some starts, and the injection waits while the browser is open),\n'
+          b'     then LiveShell; the ELF loader gets a moment between the two */\n'
+          b'  zt_ls_adopt();\n'
+          b'  if (zt_hh_start("start") && zt_ls_wanted())\n'
+          b'    sleep(2);\n'
+          b'  zt_ls_start("start");\n'
           b'\n'
           b'  /* ShellUI restarts (rest mode, crashes): inject again into the new one.',
-          done=b'  zt_hh_start("start");\n')
+          done=b'  if (zt_hh_start("start") && zt_ls_wanted())\n')
     patch(main_cpp,
           b'    if (zt_wait_watching_hens(3000))\n'
           b'      return 0;\n',
           b'    if (zt_wait_watching_hens(3000))\n'
           b'      return 0;\n'
-          b'    { /* PS5 Theme Creator edition: Options > Tools turned Home Hider on */\n'
-          b'      const std::string ask = std::string(kDir) + "/homehider_start";\n'
+          b'    /* PS5 Theme Creator edition: Options > Tools (or the Studio) turned Home Screen\n'
+          b'       Manager or the live wallpaper on */\n'
+          b'    for (int which = 0; which < 2; ++which) {\n'
+          b'      const std::string ask = std::string(kDir) + (which ? "/liveshell_start" : "/homehider_start");\n'
           b'      struct stat sb = {};\n'
           b'      if (stat(ask.c_str(), &sb) == 0) {\n'
           b'        static bool told = false; /* removed first: one answer per request */\n'
-          b'        if (unlink(ask.c_str()) == 0)\n'
-          b'          zt_hh_start("menu");\n'
-          b'        else if (!told) {\n'
+          b'        if (unlink(ask.c_str()) == 0) {\n'
+          b'          if (which)\n'
+          b'            zt_ls_start("menu");\n'
+          b'          else\n'
+          b'            zt_hh_start("menu");\n'
+          b'        } else if (!told) {\n'
           b'          told = true;\n'
-          b'          logf("homehider: cannot remove %s: %s", ask.c_str(), strerror(errno));\n'
+          b'          logf("homescreen: cannot remove %s: %s", ask.c_str(), strerror(errno));\n'
           b'        }\n'
           b'      }\n'
           b'    }\n',
-          done=b'          zt_hh_start("menu");\n')
+          done=b'            zt_hh_start("menu");\n')
 
-    # the menu: Tools > "Home Hider: <address>" and "Start Home Hider too: on/off" (app/theme.js)
+    # the menu: Tools > "Home Screen Manager: <address>", "Start Home Screen Manager too: on/off" and
+    # "Live wallpaper (LiveShell): on/off" (app/theme.js)
     patch(tools,
           b'#include <vector>\n',
           b'#include <vector>\n'
-          b'#include <arpa/inet.h> /* PS5 Theme Creator edition: is Home Hider running? */\n'
+          b'#include <arpa/inet.h> /* PS5 Theme Creator edition: is Home Screen Manager running? */\n'
           b'#include <netinet/in.h>\n'
           b'#include <poll.h>\n'
           b'#include <sys/socket.h>\n'
@@ -807,15 +944,16 @@ def main():
           done=b'#include <arpa/inet.h> /* PS5 Theme Creator edition')
     patch(tools,
           b'std::string zt_tools_json() {\n',
-          b'/* PS5 Theme Creator edition: Home Hider (Euphoric-Dev) comes with the payload;\n'
-          b'   it answers on port 8090 while it runs, and its status names its ELF. Who\n'
-          b'   answers there: 0 nobody, 1 Home Hider, 2 another app, 3 unknown (the check\n'
-          b'   failed). Asked on the Home\'s thread when the Options menu opens: short waits\n'
-          b'   only, the connect included. */\n'
+          b'/* PS5 Theme Creator edition: Home Screen Manager (lazyboy6791, the successor of\n'
+          b'   Home Hider) and LiveShell (ZiZc3) come with the payload. Asked on the Home\'s\n'
+          b'   thread when the Options menu opens: short waits only, the connect included. */\n'
           b'#ifndef MSG_NOSIGNAL\n'
           b'#define MSG_NOSIGNAL 0x20000 /* FreeBSD: no SIGPIPE when the other side has gone */\n'
           b'#endif\n'
-          b'static int zt_hh_probe() {\n'
+          b'/* one request to 127.0.0.1:port: 0 nobody listens, 1 connected (the answer\'s\n'
+          b'   first bytes in out), 3 unknown (the check failed) */\n'
+          b'static int zt_local_ask(int port, const char *request, std::string &out) {\n'
+          b'  out.clear();\n'
           b'  const int fd = socket(AF_INET, SOCK_STREAM, 0);\n'
           b'  if (fd < 0)\n'
           b'    return 3;\n'
@@ -824,7 +962,7 @@ def main():
           b'  setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));\n'
           b'  sockaddr_in addr = {};\n'
           b'  addr.sin_family = AF_INET;\n'
-          b'  addr.sin_port = htons(8090);\n'
+          b'  addr.sin_port = htons(port);\n'
           b'  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);\n'
           b'  const int flags = fcntl(fd, F_GETFL, 0);\n'
           b'  int err = (flags < 0 || fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0) ? EINVAL : 0;\n'
@@ -848,24 +986,31 @@ def main():
           b'    close(fd);\n'
           b'    return err == ECONNREFUSED ? 0 : 3;\n'
           b'  }\n'
-          b'  static const char kAsk[] = "GET /api/status HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\n"\n'
-          b'                             "Connection: close\\r\\n\\r\\n";\n'
-          b'  char buf[4096];\n'
-          b'  size_t got = 0;\n'
-          b'  if (send(fd, kAsk, sizeof(kAsk) - 1, MSG_NOSIGNAL) == (ssize_t)(sizeof(kAsk) - 1)) {\n'
-          b'    while (got < sizeof(buf) - 1) {\n'
-          b'      const ssize_t n = recv(fd, buf + got, sizeof(buf) - 1 - got, 0);\n'
+          b'  const size_t len = request ? strlen(request) : 0;\n'
+          b'  if (len && send(fd, request, len, MSG_NOSIGNAL) == (ssize_t)len) {\n'
+          b'    char buf[2048];\n'
+          b'    while (out.size() < 16384) { /* the marker comes late in the status */\n'
+          b'      const ssize_t n = recv(fd, buf, sizeof(buf), 0);\n'
           b'      if (n < 0 && errno == EINTR)\n'
           b'        continue;\n'
           b'      if (n <= 0)\n'
           b'        break;\n'
-          b'      got += (size_t)n;\n'
+          b'      out.append(buf, (size_t)n);\n'
           b'    }\n'
           b'  }\n'
           b'  close(fd);\n'
-          b'  buf[got] = \'\\0\';\n'
-          b'  /* no answer at all (busy): taken for Home Hider */\n'
-          b'  return (got == 0 || strstr(buf, "HOMEHIDER-ELF-VERSION=") != nullptr) ? 1 : 2;\n'
+          b'  return 1;\n'
+          b'}\n'
+          b'/* Who answers on Home Screen Manager\'s port %(port)d (its status names its ELF):\n'
+          b'   0 nobody, 1 Home Screen Manager, 2 another app, 3 unknown (the check failed). */\n'
+          b'static int zt_hh_probe() {\n'
+          b'  std::string got;\n'
+          b'  const int r = zt_local_ask(%(port)d, "GET /api/status HTTP/1.1\\r\\nHost: 127.0.0.1\\r\\n"\n'
+          b'                                   "Connection: close\\r\\n\\r\\n", got);\n'
+          b'  if (r != 1)\n'
+          b'    return r;\n'
+          b'  /* no answer at all (busy): taken for Home Screen Manager */\n'
+          b'  return (got.empty() || got.find("HOMESCREENMANAGER-ELF-VERSION=") != std::string::npos) ? 1 : 2;\n'
           b'}\n'
           b'static bool zt_hh_running() { return zt_hh_probe() == 1; }\n'
           b'static bool zt_hh_on() { return access(ZT_DIR "/homehider_off", F_OK) != 0; }\n'
@@ -876,59 +1021,130 @@ def main():
           b'  close(fd);\n'
           b'  return true;\n'
           b'}\n'
+          b'/* LiveShell, the live wallpaper: on while liveshell_on is in our folder (the\n'
+          b'   payload starts it then); it listens on port %(lsport)d while it runs */\n'
+          b'static bool zt_ls_on() { return access(ZT_DIR "/liveshell_on", F_OK) == 0; }\n'
+          b'static bool zt_ls_running() {\n'
+          b'  std::string got;\n'
+          b'  return zt_local_ask(%(lsport)d, nullptr, got) == 1;\n'
+          b'}\n'
+          b'std::string zt_live_json() {\n'
+          b'  return std::string("{\\"ok\\":true,\\"on\\":") + (zt_ls_on() ? "true" : "false") + ",\\"running\\":" +\n'
+          b'         (zt_ls_running() ? "true" : "false") + ",\\"version\\":\\"%(lsv)s\\",\\"port\\":%(lsport)d}";\n'
+          b'}\n'
+          b'/* on: the payload starts LiveShell within 3 s (it looks for liveshell_start).\n'
+          b'   off: LiveShell is asked to shut down. "" or what went wrong. */\n'
+          b'std::string zt_live_set(bool on) {\n'
+          b'  zt_touch(ZT_DIR "/liveshell_seen"); /* the choice is made here now, not taken from Home Hider */\n'
+          b'  if (on) {\n'
+          b'    if (!zt_touch(ZT_DIR "/liveshell_on"))\n'
+          b'      return "cannot write to the ZhiThemes folder";\n'
+          b'    if (!zt_ls_running() && !zt_touch(ZT_DIR "/liveshell_start"))\n'
+          b'      return "cannot write to the ZhiThemes folder";\n'
+          b'    return "";\n'
+          b'  }\n'
+          b'  unlink(ZT_DIR "/liveshell_start");\n'
+          b'  if (unlink(ZT_DIR "/liveshell_on") != 0 && errno != ENOENT)\n'
+          b'    return "cannot write to the ZhiThemes folder";\n'
+          b'  std::string got;\n'
+          b'  zt_local_ask(%(lsport)d, "GET /api/shutdown HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n", got);\n'
+          b'  return "";\n'
+          b'}\n'
           b'\n'
-          b'std::string zt_tools_json() {\n',
+          b'std::string zt_tools_json() {\n' % {b'port': hsb.PORT, b'lsport': hsb.LS_PORT, b'lsv': hsb.LS_VERSION.encode()},
           done=b'static bool zt_hh_running() {')
     patch(tools,
           b'  out += ",\\"busy\\":" + jstr(busy) + "}";\n',
-          b'  out += ",\\"hh\\":{\\"on\\":"; /* PS5 Theme Creator edition: Home Hider */\n'
+          b'  out += ",\\"hh\\":{\\"on\\":"; /* PS5 Theme Creator edition: Home Screen Manager */\n'
           b'  out += zt_hh_on() ? "true" : "false";\n'
           b'  out += ",\\"running\\":";\n'
           b'  out += zt_hh_running() ? "true" : "false";\n'
           b'  out += "}";\n'
-          b'  out += ",\\"busy\\":" + jstr(busy) + "}";\n')
+          b'  out += ",\\"ls\\":{\\"on\\":"; /* PS5 Theme Creator edition: LiveShell */\n'
+          b'  out += zt_ls_on() ? "true" : "false";\n'
+          b'  out += ",\\"running\\":";\n'
+          b'  out += zt_ls_running() ? "true" : "false";\n'
+          b'  out += "}";\n'
+          b'  out += ",\\"busy\\":" + jstr(busy) + "}";\n',
+          done=b'  out += ",\\"ls\\":{\\"on\\":";')
     patch(tools,
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n',
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n'
-          b'  if (tool == "openhh") { /* PS5 Theme Creator edition: Tools > Home Hider */\n'
+          b'  if (tool == "openhh") { /* PS5 Theme Creator edition: Tools > Home Screen Manager */\n'
           b'    if (!zt_hh_running()) /* it quit since the menu was opened */\n'
-          b'      return "Home Hider is not running";\n'
+          b'      return "Home Screen Manager is not running";\n'
           b'    char ip[ONION_NET_IP_ADDRESS_SIZE] = {};\n'
           b'    const bool net = onion_net_get_ip_address(ip, sizeof(ip)) == ONION_NET_IP_OK;\n'
-          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":8090");\n'
+          b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":%(port)d");\n'
           b'  }\n'
           b'  if (tool == "hhon") {\n'
           b'    if (unlink(ZT_DIR "/homehider_off") != 0 && errno != ENOENT)\n'
           b'      return "cannot write to the ZhiThemes folder";\n'
           b'    const int there = zt_hh_probe();\n'
           b'    if (there == 1) {\n'
-          b'      zt_menu_notify("Home Hider starts with PS5 Theme Studio again.");\n'
+          b'      zt_menu_notify("Home Screen Manager starts with PS5 Theme Studio again.");\n'
           b'      return "";\n'
           b'    }\n'
           b'    if (there == 2) { /* the payload would not start it either */\n'
-          b'      zt_menu_notify("Home Hider is on, but it cannot start: another app uses its port 8090.");\n'
+          b'      zt_menu_notify("Home Screen Manager is on, but it cannot start: another app uses its port %(port)d.");\n'
           b'      return "";\n'
           b'    }\n'
           b'    if (!zt_touch(ZT_DIR "/homehider_start"))\n'
           b'      return "cannot write to the ZhiThemes folder";\n'
-          b'    zt_menu_notify("Home Hider is on: it starts in a few seconds.");\n'
+          b'    zt_menu_notify("Home Screen Manager is on: it starts in a few seconds.");\n'
           b'    return "";\n'
           b'  }\n'
           b'  if (tool == "hhoff") {\n'
           b'    unlink(ZT_DIR "/homehider_start");\n'
           b'    if (!zt_touch(ZT_DIR "/homehider_off"))\n'
           b'      return "cannot write to the ZhiThemes folder";\n'
-          b'    zt_menu_notify(zt_hh_running() ? "Home Hider no longer starts with PS5 Theme Studio. "\n'
+          b'    zt_menu_notify(zt_hh_running() ? "Home Screen Manager no longer starts with PS5 Theme Studio. "\n'
           b'                                     "It keeps running until the PS5 restarts."\n'
-          b'                                   : "Home Hider no longer starts with PS5 Theme Studio.");\n'
+          b'                                   : "Home Screen Manager no longer starts with PS5 Theme Studio.");\n'
           b'    return "";\n'
-          b'  }\n',
+          b'  }\n'
+          b'  if (tool == "lson" || tool == "lsoff") { /* PS5 Theme Creator edition: Tools > Live wallpaper */\n'
+          b'    const bool on = tool == "lson", was = zt_ls_running();\n'
+          b'    const std::string err = zt_live_set(on);\n'
+          b'    if (!err.empty())\n'
+          b'      return err;\n'
+          b'    zt_menu_notify(!on ? "The live wallpaper is off."\n'
+          b'                   : was ? "The live wallpaper is on."\n'
+          b'                         : "The live wallpaper is on: LiveShell starts in a few seconds.");\n'
+          b'    return "";\n'
+          b'  }\n' % {b'port': hsb.PORT},
           done=b'  if (tool == "openhh") {')
 
-    # 12. the O button held in the PS5 browser closes the browser (the editor asks, the module does it)
+    # the Studio: is the live wallpaper on, and on/off (the editor's server; patch 13 keeps web pages out)
     web = os.path.join(src, "shellui", "src", "theme_web.cpp")
+    patch(web,
+          b'  if (method == "POST" && path == "/log/clear") {\n',
+          b'  /* PS5 Theme Studio: the live wallpaper (LiveShell comes with the payload) */\n'
+          b'  if (method == "GET" && path == "/live")\n'
+          b'    return reply(fd, 200, "OK", "application/json", zt_live_json());\n'
+          b'  if (method == "POST" && path == "/live/power") {\n'
+          b'    const std::string on = query_value(query, "on");\n'
+          b'    if (on != "0" && on != "1")\n'
+          b'      return reply(fd, 400, "Bad Request", "text/plain", "on=0 or on=1");\n'
+          b'    const std::string err = zt_live_set(on == "1");\n'
+          b'    zt_logl(\'A\', "web: live wallpaper %s%s%s", on == "1" ? "on" : "off", err.empty() ? "" : ": ", err.c_str());\n'
+          b'    if (!err.empty())\n'
+          b'      return reply(fd, 500, "Internal Server Error", "text/plain", err);\n'
+          b'    return reply(fd, 200, "OK", "application/json", zt_live_json());\n'
+          b'  }\n'
+          b'  if (method == "POST" && path == "/log/clear") {\n',
+          done=b'path == "/live/power"')
+    # declared outside the file's unnamed namespace: they live in zt_tools.cpp
+    patch(web,
+          b' * (shellui_poll_home_reload), as for the reload after injection.\n */\n\nnamespace {\n',
+          b' * (shellui_poll_home_reload), as for the reload after injection.\n */\n\n'
+          b'std::string zt_live_json();        /* PS5 Theme Studio: zt_tools.cpp */\n'
+          b'std::string zt_live_set(bool on);\n\nnamespace {\n',
+          done=b'std::string zt_live_set(bool on);')
+
+    # 12. the O button held in the PS5 browser closes the browser (the editor asks, the module does it)
     patch(web,
           b'  if (method == "POST" && path == "/log/clear") {\n',
           b'  /* PS5 Theme Studio: the O button held in the console\'s browser (editor).\n'

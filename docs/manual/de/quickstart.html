@@ -2,7 +2,7 @@
 <h2>Bevor du startest</h2>
 <p class="lead">PS5 Theme Studio besteht aus zwei Teilen: dem <b>Studio</b> auf deinem PC, in dem du dein Theme mit Live-Vorschau
 gestaltest, und der <b>Payload</b> auf der PS5, die das Theme auf den Startbildschirm bringt. In der Payload steckt auch
-<b>Home Hider</b>, mit dem du Kacheln ausblendest, umbenennst und sortierst.</p>
+<b>Home Screen Manager</b>, mit dem du Kacheln ausblendest, umbenennst und sortierst.</p>
 
 <div class="need">
 <div>
@@ -16,7 +16,7 @@ gestaltest, und der <b>Payload</b> auf der PS5, die das Theme auf den Startbilds
 <div>
 <h4>Auf der PS5</h4>
 <ul>
-<li>Ein Jailbreak, der ELF-Payloads lädt (kstuff und ein ELF-Loader, Port 9021), Firmware 1.00 bis 14.22.</li>
+<li>Ein Jailbreak, der ELF-Payloads lädt (kstuff und ein ELF-Loader, Port 9021), Firmware 1.00 bis 14.40.</li>
 <li>PS5 und PC im selben Netzwerk (WLAN oder Kabel).</li>
 <li>Ein USB-Stick ist praktisch, aber nicht nötig.</li>
 </ul>
@@ -42,7 +42,7 @@ Server des Studios: <b>offen lassen</b>, solange du arbeitest. Beim ersten Start
 <div class="step"><div class="n">2</div><div class="body">
 <h3>Payload auf der PS5 starten</h3>
 <p>Starte den Jailbreak und sende <code>{{elf}}</code> an den ELF-Loader der PS5 (Port 9021) oder lade sie mit deinem
-Payload Manager. Nach ein paar Sekunden begrüßt dich die PS5 mit ihrer Adresse. <b>Home Hider startet automatisch mit</b>,
+Payload Manager. Nach ein paar Sekunden begrüßt dich die PS5 mit ihrer Adresse. <b>Home Screen Manager startet automatisch mit</b>,
 du musst nichts extra laden.</p>
 <div class="ps5"><div class="scr">
 <div class="tiles"><i></i><i class="f"></i><i></i><i></i><i></i></div>
@@ -127,8 +127,9 @@ auf einen USB-Stick in den Ordner <code>ZhiThemes/Themes/</code> und installiere
 </div></div>
 
 <div class="step"><div class="n">8</div><div class="body">
-<h3>Startbildschirm mit Home Hider aufräumen</h3>
-<p>Klicke im Studio oben auf <span class="ui">Startbildschirm</span>. Die Seite spricht mit Home Hider auf deiner PS5.</p>
+<h3>Startbildschirm mit Home Screen Manager aufräumen</h3>
+<p>Klicke im Studio oben auf <span class="ui">Startbildschirm</span>. Die Seite spricht mit Home Screen Manager auf deiner PS5, dem Nachfolger von Home Hider.
+Deine Daten aus Home Hider übernimmt er beim ersten Start.</p>
 <figure class="shot" data-shot="home-tiles" data-marks="views hide rename order refresh"><figcaption>Startbildschirm &gt; Kacheln</figcaption></figure>
 <ol class="legend">
 <li><span class="ui">Kacheln</span> oder <span class="ui">Live-Hintergrund</span> (ein Video hinter dem Startbildschirm).</li>
@@ -138,11 +139,11 @@ auf einen USB-Stick in den Ordner <code>ZhiThemes/Themes/</code> und installiere
 <li><span class="ui">Startbildschirm aktualisieren</span> zeigt neue Namen sofort.</li>
 </ol>
 <p>Ausgeblendete oder verschobene Kacheln ändern sich, nachdem du ein Spiel geöffnet und geschlossen oder die PS5 neu
-gestartet hast. Auf der PS5 findest du Home Hider unter <span class="menu">Optionen &gt; PS5 Theme Studio &gt; Werkzeuge</span>:</p>
+gestartet hast. Auf der PS5 findest du Home Screen Manager unter <span class="menu">Optionen &gt; PS5 Theme Studio &gt; Werkzeuge</span>:</p>
 <div class="ps5"><div class="scr">
 <div class="col"><div class="h">PS5 Theme Studio</div><div class="it">🎨 Themes <span class="chev">›</span></div><div class="it">⚡ Schnelleinstellungen <span class="chev">›</span></div><div class="it">⬇ Updates <span class="chev">›</span></div><div class="it sel">🛠 Werkzeuge <span class="chev">›</span></div><div class="it">ℹ Info <span class="chev">›</span></div></div>
-<div class="col wide"><div class="h">Werkzeuge</div><div class="it">Editor: http://{{ip}}:4444</div><div class="it sel">Home Hider: http://{{ip}}:8090</div><div class="it">Home Hider mit PS5 Theme Studio starten: <span class="val">Ein</span></div><div class="it">Theme neu laden</div><div class="it">Bildercache leeren</div><div class="it">Logs auf USB kopieren</div></div>
-</div><div class="cap"><b>Home Hider: …</b> öffnet das Menü von Home Hider im PS5-Browser. <b>… starten: Ein/Aus</b> legt fest, ob die Payload Home Hider mitstartet.</div></div>
+<div class="col wide"><div class="h">Werkzeuge</div><div class="it">Editor: http://{{ip}}:4444</div><div class="it sel">Home Screen Manager: http://{{ip}}:9797</div><div class="it">Home Screen Manager mit PS5 Theme Studio starten: <span class="val">Ein</span></div><div class="it">Live-Hintergrund (LiveShell): <span class="val">Aus</span></div><div class="it">Theme neu laden</div><div class="it">Bildercache leeren</div><div class="it">Logs auf USB kopieren</div></div>
+</div><div class="cap"><b>Home Screen Manager: …</b> öffnet das Menü von Home Screen Manager im PS5-Browser. <b>… starten: Ein/Aus</b> legt fest, ob die Payload ihn mitstartet. <b>Live-Hintergrund (LiveShell)</b> schaltet das Video hinter dem Startbildschirm ein oder aus.</div></div>
 </div></div>
 </section>
 
@@ -153,14 +154,14 @@ gestartet hast. Auf der PS5 findest du Home Hider unter <span class="menu">Optio
 <ul>
 <li>Das schwarze Fenster des Studios offen lassen.</li>
 <li>Nach jedem Neustart der PS5 die Payload neu laden (oder per Autoload).</li>
-<li>Lädst du Home Hider selbst, zum Beispiel per Autoload: unter <span class="menu">Werkzeuge</span> das Mitstarten ausschalten.</li>
+<li>Lädst du Home Screen Manager selbst, zum Beispiel per Autoload: unter <span class="menu">Werkzeuge</span> das Mitstarten ausschalten. Ein altes Home Hider aus dem Autoload nehmen.</li>
 <li>Meldet die PS5 nach einem Update „neu starten“: PS5 neu starten.</li>
 <li>Deine Themes liegen im Ordner <code>data</code> des Studios. Bei einer neuen Version diesen Ordner mitnehmen.</li>
 </ul></div>
 <div class="dont"><h4>Lieber nicht</h4>
 <ul>
 <li>etaHEN, OnionHEN oder AniketosHEN zusammen mit PS5 Theme Studio laden.</li>
-<li>Eine andere App auf Port 8090 legen: Der gehört Home Hider. Andere Apps besser auf freie Ports, etwa ab 8190.</li>
+<li>Eine andere App auf Port 9797 legen: Der gehört Home Screen Manager.</li>
 <li>Die Payload mehrmals hintereinander ohne Neustart laden.</li>
 <li>Die ZIP nur teilweise entpacken oder das Studio direkt aus der ZIP starten.</li>
 </ul></div>

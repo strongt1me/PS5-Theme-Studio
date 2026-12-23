@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.50.
+# Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.52.
 #
 #   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--diag] [--jobs N]
 #                [--sdk DIR] [--work DIR] [--epoch N]
@@ -10,8 +10,8 @@
 #   --editor    the editor page that gets embedded (default: ../app/editor.html)
 #   --themejs   the theme script that gets embedded (default: ../app/theme.js)
 #   --out       where the ELF is written (default: ../release/ZhiThemes-Creator.elf)
-#   --homehider the official HomeHider.elf that gets embedded (default: ~/.ps5-theme-studio/homehider/<v>/,
-#               see build/homehider_bundle.py; checked against its SHA-256)
+#   --hsm DIR   the folder with the fetched source of Home Screen Manager (and LiveShell), which are built and
+#               embedded (default: ~/.ps5-theme-studio/homescreenmanager/<v>/, see build/homescreen_bundle.py)
 #   --clean     start from an empty CMake build folder
 #   --baseline  build the UNMODIFIED upstream tree (no patches, upstream editor/theme.js)
 #               to compare against a known ELF; output defaults to release/baseline-ZhiThemes.elf
@@ -42,7 +42,7 @@ BASELINE=0
 DIAG=0
 EDITOR_HTML="${PROJ}/app/editor.html"
 THEME_JS="${PROJ}/app/theme.js"
-HOMEHIDER=""
+HSM_DIR=""
 OUT=""
 
 log() { printf '\n==> %s\n' "$*"; }
@@ -52,7 +52,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --editor)   EDITOR_HTML="$2"; shift 2 ;;
     --themejs)  THEME_JS="$2"; shift 2 ;;
-    --homehider) HOMEHIDER="$2"; shift 2 ;;
+    --hsm)      HSM_DIR="$2"; shift 2 ;;
     --out)      OUT="$2"; shift 2 ;;
     --clean)    CLEAN=1; shift ;;
     --baseline) BASELINE=1; shift ;;
@@ -94,9 +94,10 @@ else
   fi
   [[ -f "${EDITOR_HTML}" ]] || die "editor page not found: ${EDITOR_HTML}"
   [[ -f "${THEME_JS}" ]]    || die "theme script not found: ${THEME_JS}"
-  HH_VERSION="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homehider_bundle as h; print(h.VERSION)")"
-  HOMEHIDER="${HOMEHIDER:-${HOME}/.ps5-theme-studio/homehider/${HH_VERSION}/HomeHider.elf}"
-  [[ -f "${HOMEHIDER}" ]] || die "HomeHider.elf not found: ${HOMEHIDER} (python build/homehider_bundle.py fetch)"
+  HSM_VERSION="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homescreen_bundle as h; print(h.VERSION)")"
+  HSM_TAR="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homescreen_bundle as h; print(h.UPSTREAM_TAR)")"
+  HSM_DIR="${HSM_DIR:-${HOME}/.ps5-theme-studio/homescreenmanager/${HSM_VERSION}}"
+  [[ -f "${HSM_DIR}/${HSM_TAR}" ]] || die "the source of Home Screen Manager is not in ${HSM_DIR} (python build/homescreen_bundle.py fetch)"
 fi
 
 # ---------------------------------------------------------------- preconditions
@@ -204,10 +205,12 @@ python3 "${THEME}/gen_theme_header.py" "${THEME}/theme_factory.js" "${SRC}/sourc
 python3 "${THEME}/gen_theme_header.py" "${THEME}/editor.html" "${SRC}/source/shellui/include/theme_web_page.hpp" kThemeWebPage
 python3 "${THEME}/gen_particles_header.py" "${THEME}/particles" "${SRC}/source/shellui/include/zt_particle_textures.hpp"
 if [[ "${FLAVOR}" == "creator" ]]; then
-  # Home Hider (Euphoric-Dev, GPL-3.0), unchanged: the payload starts it (apply_creator_patches.py, patch 11)
-  python3 "${HERE}/homehider_bundle.py" header "${HOMEHIDER}" "${SRC}/source/zhithemes/source/zt_homehider_elf.hpp"
-  # its source goes with every release (GPL-3.0 section 6): it has to be there, next to the ELF
-  python3 "${HERE}/homehider_bundle.py" check-source "$(dirname "${HOMEHIDER}")"
+  # Home Screen Manager (lazyboy6791, GPL-3.0), built here from its source with only the fonts that have a free
+  # license, and LiveShell (ZiZc3, GPL-3.0), unchanged: the payload starts both (apply_creator_patches.py, patch 11)
+  python3 "${HERE}/homescreen_bundle.py" build "${WORK}/hsm" "${HSM_DIR}" "${PS5_PAYLOAD_SDK}"
+  python3 "${HERE}/homescreen_bundle.py" header "${WORK}/hsm" "${SRC}/source/zhithemes/source/zt_homescreen_elf.hpp"
+  # their source goes with every release (GPL-3.0 section 6): it has to be there
+  python3 "${HERE}/homescreen_bundle.py" check-source "${HSM_DIR}"
 fi
 
 # ---------------------------------------------------------------- configure + build
@@ -270,15 +273,17 @@ if [[ "${FLAVOR}" == "creator" ]]; then
   LEAKS="$(strings -a "${OUT}" | grep -F -e "${WORK}" -e "${HOME}/" -e "${PS5_PAYLOAD_SDK}" | sort -u || true)"
   [[ -z "${LEAKS}" ]] || { printf '%s\n' "${LEAKS}" | head -5; die "the ELF contains paths of the build machine"; }
   echo "none"
-  echo "-- Home Hider inside (started by the payload) --"
-  sed -n 's/^#define ZT_HH_\(VERSION\|SHA256\) /\1 /p' "${SRC}/source/zhithemes/source/zt_homehider_elf.hpp"
-  python3 - "${OUT}" "${HOMEHIDER}" <<'EOF' || die "Home Hider is not inside the ELF"
+  echo "-- Home Screen Manager and LiveShell inside (started by the payload) --"
+  sed -n 's/^#define ZT_\(HH\|LS\)_\(VERSION\|SHA256\) /\1 \2 /p' "${SRC}/source/zhithemes/source/zt_homescreen_elf.hpp"
+  python3 - "${OUT}" "${WORK}/hsm/out/HomeScreenManager.elf" "${WORK}/hsm/out/liveshell.elf" <<'EOF' || die "Home Screen Manager or LiveShell is not inside the ELF"
 import sys
-out, hh = (open(p, "rb").read() for p in sys.argv[1:3])
-at = out.find(hh)
-if at < 0:
-    sys.exit(1)
-print("found at offset 0x%x (%d bytes, unchanged)" % (at, len(hh)))
+out = open(sys.argv[1], "rb").read()
+for path in sys.argv[2:]:
+    part = open(path, "rb").read()
+    at = out.find(part)
+    if at < 0:
+        sys.exit(1)
+    print("%s: found at offset 0x%x (%d bytes)" % (path.rsplit("/", 1)[-1], at, len(part)))
 EOF
 fi
 echo "done."

@@ -6,7 +6,7 @@
 //                               [--shots <dir>] [--out report.json] [--views <regexp>] [--edge "C:\...\msedge.exe"]
 //
 // Everything runs on this PC, as for tools/docs_shots.mjs: the Studio with demo themes made through its New theme
-// dialog, a PS5 stand-in (a second local server), the Home Hider / LiveShell stand-in of tests/ and a gallery
+// dialog, a PS5 stand-in (a second local server), the Home Screen Manager / LiveShell stand-in of tests/ and a gallery
 // stand-in (a local folder served like the gallery repository). No console and no web site is asked, and nothing
 // is written into the repository. With --shots it keeps a picture of each view. Exit code 1 when something was found.
 //
@@ -31,7 +31,7 @@ const ONLY = new RegExp(opt('--views', '.'));
 const EDGE = opt('--edge', ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/microsoft-edge', '/usr/bin/google-chrome'].find(p => existsSync(p)));
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
-const PORTS = { studio: 4481, ps5: 4482, gallery: 4483, hh: 18291, live: 19251, cdp: 9381 };
+const PORTS = { studio: 4481, ps5: 4482, gallery: 4483, hh: 18291, live: 19251, ctl: 19252, cdp: 9381 };
 const LOCALE = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
 const THEMES = ['Nova', 'Vega', 'Orion']; /* names that are no text of the Studio (the English check) */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -60,7 +60,7 @@ async function waitHttp(url, what) {
 const LAUNCHER = String.raw`
 import hashlib, http.server, json, os, struct, sys, threading, zlib
 app_dir, data, port, ps5_hh, gal = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]), sys.argv[5]
-gal_port = int(sys.argv[6])
+gal_port, live_port, ctl_port = int(sys.argv[6]), int(sys.argv[7]), int(sys.argv[8])
 sys.path.insert(0, app_dir)
 import server
 
@@ -99,7 +99,8 @@ class H(http.server.SimpleHTTPRequestHandler):
 g = http.server.ThreadingHTTPServer(('127.0.0.1', gal_port), H)
 threading.Thread(target=g.serve_forever, daemon=True).start()
 httpd = server.make_server(data, port, studio_dir=os.path.join(app_dir, '..', 'studio'), allow_loopback_ps5=True,
-                           hh_port=ps5_hh, gallery_base='http://127.0.0.1:%d/' % gal_port, update_url='')
+                           hh_port=ps5_hh, gallery_base='http://127.0.0.1:%d/' % gal_port, update_url='',
+                           live_port=live_port, live_ctl_port=ctl_port)
 httpd.serve_forever()
 `;
 
@@ -225,10 +226,11 @@ async function auditLanguage(lang, tmp, found) {
   writeFileSync(join(studioData, 'prefs.json'), JSON.stringify({ lang, appearance: LOOKS[0], reduceMotion: true }));
   writeFileSync(join(dir, 'launch.py'), LAUNCHER);
   run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.ps5), '--data', ps5Data], 'PS5 stand-in');
-  run(PYTHON, ['-I', join(ROOT, 'tests', 'homehider_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live)], 'Home Hider stand-in');
-  run(PYTHON, ['-I', join(dir, 'launch.py'), join(ROOT, 'app'), studioData, String(PORTS.studio), String(PORTS.hh), gal, String(PORTS.gallery)], 'Studio');
+  run(PYTHON, ['-I', join(ROOT, 'tests', 'homescreen_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live),
+    '--ctl-port', String(PORTS.ctl)], 'Home Screen Manager stand-in');
+  run(PYTHON, ['-I', join(dir, 'launch.py'), join(ROOT, 'app'), studioData, String(PORTS.studio), String(PORTS.hh), gal, String(PORTS.gallery), String(PORTS.live), String(PORTS.ctl)], 'Studio');
   await waitHttp(`http://127.0.0.1:${PORTS.ps5}/sysinfo`, 'PS5 stand-in');
-  await waitHttp(`http://127.0.0.1:${PORTS.hh}/api/status`, 'Home Hider stand-in');
+  await waitHttp(`http://127.0.0.1:${PORTS.hh}/api/status`, 'Home Screen Manager stand-in');
   await waitHttp(`http://127.0.0.1:${PORTS.studio}/`, 'Studio');
   const base = `http://127.0.0.1:${PORTS.studio}/`;
   const b = await browser(lang, join(dir, 'edge'));

@@ -1,7 +1,7 @@
 // Screenshots for the user guides: docs/manual/img/<lang>/<shot>.webp and docs/manual/img/marks.json
 // (where the numbered marks of each picture go). Everything runs on this PC: the Studio with demo
 // themes, a PS5 stand-in (a second Studio server, which answers like the payload in offline mode)
-// and the Home Hider / LiveShell stand-in from tests/. No console is asked.
+// and the Home Screen Manager / LiveShell stand-in from tests/. No console is asked.
 //
 //   node tools/docs_shots.mjs [--lang de,fr] [--edge "C:\...\msedge.exe"] [--keep]
 //
@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'manual', 'img');
-const PORTS = { studio: 4461, ps5: 4462, hh: 18090, live: 19050, cdp: 9341 };
+const PORTS = { studio: 4461, ps5: 4462, hh: 18090, live: 19050, ctl: 19051, cdp: 9341 };
 const W = 1600, H = 1000;
 const EXAMPLE_IP = '192.168.0.50';
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'studio', 'brand.json'), 'utf8')).version;
@@ -193,11 +193,12 @@ async function shootLanguage(lang, tmp) {
   writeFileSync(join(studioData, 'prefs.json'), JSON.stringify({ lang, appearance: 'dark', reduceMotion: true }));
 
   run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.ps5), '--data', ps5Data, '--no-update-check'], 'PS5 stand-in');
-  run(PYTHON, ['-I', join(ROOT, 'tests', 'homehider_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live)], 'Home Hider stand-in');
+  run(PYTHON, ['-I', join(ROOT, 'tests', 'homescreen_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live),
+    '--ctl-port', String(PORTS.ctl)], 'Home Screen Manager stand-in');
   run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.studio), '--data', studioData, '--no-update-check',
-    '--allow-loopback-ps5', '--home-hider-port', String(PORTS.hh)], 'Studio');
+    '--allow-loopback-ps5', '--hsm-port', String(PORTS.hh), '--live-port', String(PORTS.live), '--live-ctl-port', String(PORTS.ctl)], 'Studio');
   await waitHttp(`http://127.0.0.1:${PORTS.ps5}/sysinfo`, 'PS5 stand-in');
-  await waitHttp(`http://127.0.0.1:${PORTS.hh}/api/status`, 'Home Hider stand-in');
+  await waitHttp(`http://127.0.0.1:${PORTS.hh}/api/status`, 'Home Screen Manager stand-in');
   await waitHttp(`http://127.0.0.1:${PORTS.studio}/`, 'Studio');
 
   const b = await browser(lang, join(tmp, lang, 'edge'));

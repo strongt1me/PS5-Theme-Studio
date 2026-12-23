@@ -23,19 +23,30 @@ source of the binary is.
 - A Covers view for the per-game pictures the engine already supports (square, vertical, Steam, background, logo): lists the
   console's games and pictures, adds pictures from the PC (cropper) or SteamGridDB, and writes the choice into the active
   theme with the same `GET`/`POST /theme.js` and `/reload` calls the original editor uses. The payload is unchanged.
-- A Home screen view that works through the HTTP interface of Home Hider (Euphoric-Dev, GPL-3.0) on the PS5: hide and show
+- A Home screen view that works through the HTTP interface of Home Screen Manager (lazyboy6791, GPL-3.0; up to 1.0.9:
+  Home Hider by Euphoric-Dev) on the PS5: hide and show
   tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
-  live wallpaper of LiveShell (ZiZc3, GPL-3.0), which comes with Home Hider: on/off, choose, upload and delete videos.
-  The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them.
-- Home Hider comes with the PS5 payload (patch 11 of `build/apply_creator_patches.py`): the official `HomeHider.elf`
-  of Home Hider 2.1 (Euphoric-Dev, GPL-3.0), unchanged and checked against its SHA-256 (`build/homehider_bundle.py`),
-  is embedded in the payload. After the theme is in, the payload hands it to the ELF loader on port 9021, unless it
-  is running already (its status on port 8090 names its ELF) or *Options > PS5 Theme Studio > Tools* turned it off
-  (`ZhiThemes/homehider_off`). When another app holds port 8090, Home Hider is not started (a starting Home Hider
-  asks whatever holds its port to quit) and the PS5 says so.
-  When Home Hider has no settings yet, the payload writes `open_browser=2` to `/data/homehider/settings.txt` (quiet
-  on the first start after a boot); existing settings are never changed. The Tools menu gets *Home Hider: <address>*
-  (its menu in the PS5 browser), *start now* and the on/off item. Home Hider's source is attached to every release.
+  live wallpaper of LiveShell (ZiZc3, GPL-3.0): on/off through the payload, choose, upload and delete videos through
+  LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them.
+- Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
+  `build/homescreen_bundle.py`). Home Screen Manager 2.4 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
+  from its pinned commit with one change, dated 2026-12-23: seven of its ten built-in fonts, whose files state no free
+  license, are left out (`STUDIO-CHANGES.md` in its source says so); the result is checked against its SHA-256.
+  LiveShell 1.5.2 (ZiZc3, GPL-3.0) is the unchanged `liveshell.elf` of that source tree, checked against its SHA-256.
+  Both are embedded in the payload. After the theme is in, the payload hands Home Screen Manager to the ELF loader on
+  port 9021, unless it is running already (its status on port 9797 names its ELF) or *Options > PS5 Theme Studio >
+  Tools* turned it off (`ZhiThemes/homehider_off`, the name from when it was Home Hider). When another app holds port
+  9797, Home Screen Manager is not started (a starting one asks whatever holds its port to quit) and the PS5 says so.
+  A Home Hider that still runs on port 8090 (its status names its ELF) is asked to quit first, so that two programs do
+  not change the Home Screen at once; another app on that port is left alone.
+  When there are no settings yet, the payload writes `open_browser=2` to `settings.txt` in `/data/homescreenmanager`
+  (or in `/data/homehider`, while only that folder is there: Home Screen Manager moves it at its first start), quiet on
+  the first start after a boot; existing settings are never changed.
+  LiveShell is handed to the ELF loader while the live wallpaper is on (`ZhiThemes/liveshell_on`) and nothing listens
+  on its port 9050; a live wallpaper that was on in Home Hider (`live=1` in its settings) is taken over once. The
+  payload's web server gets `GET /live` and `POST /live/power?on=0|1` for the Studio.
+  The Tools menu gets *Home Screen Manager: <address>* (its menu in the PS5 browser), *start now*, the on/off item and
+  *Live wallpaper (LiveShell)* on/off. The source of both is attached to every release.
 - "Music & sound" in the simple view: the engine's existing Home music and video sound fields. The music is made
   into an MP4 with AAC sound in the browser before the upload, because the PS5 plays the Home music only in that
   form. This is the classic editor's conversion (`musicMp4`, `mp4ProgressiveAll`), ported to `studio/js/music.js`.
@@ -68,7 +79,7 @@ source of the binary is.
   `zt_install.cpp`. Listens on 127.0.0.1 only, checks Host and Origin, limits ZIP entries and sizes.
 - Serves the Studio at `/`, the original ZhiThemes editor at `/classic`, and a REST API under `/api/v1`.
 - Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_covers.py`, `tests/test_gallery.py`, `tests/test_home.py` (against
-  `tests/homehider_standin.py`), `tests/studio/`.
+  `tests/homescreen_standin.py`), `tests/studio/`.
 
 **Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)
 - Multilingual interface (language layer `app/src/i18n.js`, packs in `lang/`); "Modified version" badge;

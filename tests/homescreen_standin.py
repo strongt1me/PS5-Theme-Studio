@@ -1,7 +1,8 @@
-"""A stand-in for Home Hider (its HTTP API, v2.1) and LiveShell's upload, for tests and for trying the Studio
-without a console. Only the answers are imitated; none of Home Hider's or LiveShell's code is used.
+"""A stand-in for Home Screen Manager (its HTTP API, v2.4), for LiveShell (its HTTP API, v1.5.2) and for the two
+live-wallpaper routes of the PS5 Theme Studio payload (GET /live, POST /live/power), for tests and for trying the
+Studio without a console. Only the answers are imitated; none of Home Screen Manager's or LiveShell's code is used.
 
-    python homehider_standin.py [--hh-port 8090] [--live-port 9050]
+    python homescreen_standin.py [--hh-port 9797] [--live-port 9050] [--ctl-port 4445]
 """
 import argparse
 import http.server
@@ -56,10 +57,11 @@ def default_tiles():
     return out
 
 
-class HomeHider:
-    """Home Hider on hh_port and LiveShell on live_port (0 = any free one), both on 127.0.0.1."""
+class HomeScreen:
+    """Home Screen Manager on hh_port, LiveShell on live_port and the payload's /live on ctl_port (0 = any free
+    one), all on 127.0.0.1. LiveShell answers only while the live wallpaper is on and it has "started"."""
 
-    def __init__(self, hh_port=0, live_port=0, host='127.0.0.1'):
+    def __init__(self, hh_port=0, live_port=0, ctl_port=0, host='127.0.0.1'):
         self.lock = threading.Lock()
         self.tiles = default_tiles()
         self.folders = [{'id': 'HHFD00001', 'name': 'Tools', 'tab': 'games', 'recent': 5, 'items': ['PPSA99360'],
@@ -83,8 +85,10 @@ class HomeHider:
         self.refuse = {}            # path -> (status, body) answered instead (tests)
         self.hh = self._serve(host, hh_port, self.hh_route, 'hh')
         self.ls = self._serve(host, live_port, self.live_route, 'live')
+        self.ctl = self._serve(host, ctl_port, self.ctl_route, 'ctl')
         self.hh_port = self.hh.server_address[1]
         self.live_port = self.ls.server_address[1]
+        self.ctl_port = self.ctl.server_address[1]
 
     # -- plumbing
     def _serve(self, host, port, route, label):
@@ -104,6 +108,9 @@ class HomeHider:
                     return self.answer(403, {'ok': False, 'error': 'Cross-site request refused'})
                 u = urllib.parse.urlsplit(self.path)
                 q = dict(urllib.parse.parse_qsl(u.query, keep_blank_values=True))
+                if label == 'live' and not outer.live['running']:
+                    self.rfile.read(n)
+                    return outer.gone(self)
                 if label == 'live' and u.path == '/api/upload':
                     return outer.upload(self, q, n)
                 body = self.rfile.read(n) if n else b''
@@ -143,9 +150,14 @@ class HomeHider:
         return httpd
 
     def close(self):
-        for s in (self.hh, self.ls):
+        for s in (self.hh, self.ls, self.ctl):
             s.shutdown()
             s.server_close()
+
+    def live_on(self):
+        """The live wallpaper on and LiveShell running, as after a start that is over."""
+        with self.lock:
+            self.live.update(enabled=True, running=True, starting=2)
 
     def find(self, tid):
         return next((t for t in self.tiles if t['id'] == tid), None)
@@ -158,12 +170,13 @@ class HomeHider:
     def no(error, status=200):
         return status, {'ok': False, 'error': error}
 
-    # -- Home Hider
+    # -- Home Screen Manager
     def hh_route(self, method, path, q, body):
         get = method == 'GET'
         if get and path == '/api/status':
-            return self.ok(version='2.1.0', ip='127.0.0.1', port=self.hh_port, backup=True, db=self.db,
-                           settings={'open_browser': 1, 'reapply': True, 'auto_check': False, 'repo': ''})
+            return self.ok(version='2.4', port=self.hh_port, ip='127.0.0.1', backup=True, db=self.db,
+                           settings={'open_browser': 2, 'reapply': True, 'auto_check': False},
+                           marker='HOMESCREENMANAGER-ELF-VERSION=2.4;')
         if get and path == '/api/list':
             if not self.db['ok']:
                 return self.no(self.db['error'])
@@ -185,19 +198,6 @@ class HomeHider:
         if get and path == '/api/icon':
             t = self.find(q.get('id', ''))
             return (200, png(colour(t['id'])), 'image/png') if t else (404, b'', 'text/plain')
-        if get and path == '/api/live':
-            if self.live['enabled'] and not self.live['running']:
-                self.live['starting'] += 1
-                if self.live['starting'] >= 2:
-                    self.live['running'] = True
-            keys = ('path', 'name', 'where', 'res', 'snd', 'why')
-            return self.ok(enabled=self.live['enabled'], running=self.live['running'], version='1.6.2',
-                           port=self.live_port,
-                           state={'videos': [{k: v[k] for k in keys} for v in self.videos],
-                                  'current': self.live['current'], 'status': self.live['status'], 'ip': '127.0.0.1'})
-        if get and path == '/api/live/thumb':
-            v = next((v for v in self.videos if v['path'] == q.get('path') and v['thumb']), None)
-            return (200, png(colour(v['name']), 96), 'image/png') if v else (404, b'', 'text/plain')
         if get:
             return None
         # POST
@@ -220,7 +220,7 @@ class HomeHider:
             if not t:
                 return self.no('No such tile')
             if not t['can_rename']:
-                return self.no('This tile\'s name isn\'t stored where Home Hider can change it.')
+                return self.no('This tile\'s name isn\'t stored where Home Screen Manager can change it.')
             form = dict(urllib.parse.parse_qsl(body.decode('utf-8'), keep_blank_values=True))
             name = form.get('name', '').strip()
             if q.get('reset') == '1' or not name:
@@ -267,19 +267,48 @@ class HomeHider:
         if path == '/api/reload_shell':
             self.reloads += 1
             return self.ok(note='Home screen refreshed')
-        if path == '/api/live/power':
-            on = q.get('on') == '1'
-            self.live.update(enabled=on, running=False, starting=0)
+        return None
+
+    # -- the payload's switch for the live wallpaper
+    def ctl_route(self, method, path, q, body):
+        if method == 'GET' and path == '/live':
+            # LiveShell takes a moment to start: it runs from the second look on
+            if self.live['enabled'] and not self.live['running']:
+                self.live['starting'] += 1
+                if self.live['starting'] >= 2:
+                    self.live['running'] = True
+        elif method == 'POST' and path == '/live/power' and q.get('on') in ('0', '1'):
+            on = q['on'] == '1'
+            if on != self.live['enabled']:
+                self.live.update(enabled=on, running=False, starting=0)
             if not on:
                 self.live['current'] = ''
-            return self.ok(note='Live wallpaper is %s' % ('on' if on else 'off'))
-        if path in ('/api/live/select', '/api/live/delete'):
-            if not self.live['running']:
-                return self.no('LiveShell is not running')
-            v = next((v for v in self.videos if v['path'] == q.get('path')), None)
-            if not v:
-                return self.no('No such video')
-            if path.endswith('select'):
+        else:
+            return None
+        return self.ok(on=self.live['enabled'], running=self.live['running'], version='1.5.2', port=self.live_port)
+
+    # -- LiveShell (a video is named by its place in the list)
+    @staticmethod
+    def gone(handler):
+        """What a closed port looks like, as near as a listening stand-in gets: the connection ends at once."""
+        handler.close_connection = True
+        handler.connection.close()
+
+    def live_route(self, method, path, q, body):
+        if method != 'GET':
+            return None
+        if path == '/api/state':
+            keys = ('path', 'name', 'where', 'res', 'snd', 'why')
+            return 200, {'enabled': True, 'status': self.live['status'], 'current': self.live['current'],
+                         'ip': '127.0.0.1', 'videos': [{k: v[k] for k in keys} for v in self.videos]}
+        if path in ('/api/select', '/api/delete', '/thumb'):
+            try:
+                v = self.videos[int(q.get('i', ''))]
+            except (ValueError, IndexError):
+                return (404, b'', 'text/plain') if path == '/thumb' else self.no('No such video')
+            if path == '/thumb':
+                return (200, png(colour(v['name']), 96), 'image/png') if v['thumb'] else (404, b'', 'text/plain')
+            if path == '/api/select':
                 self.live['current'], self.live['status'] = v['path'], 'playing'
             else:
                 if v['where'] != 'Internal':
@@ -288,13 +317,6 @@ class HomeHider:
                 if self.live['current'] == v['path']:
                     self.live['current'] = ''
             return self.ok()
-        return None
-
-    # -- LiveShell
-    def live_route(self, method, path, q, body):
-        if method == 'GET' and path == '/api/state':
-            return self.ok(enabled=self.live['enabled'], status=self.live['status'], current=self.live['current'],
-                           videos=self.videos)
         return None
 
     def upload(self, handler, q, n):
@@ -323,12 +345,14 @@ class HomeHider:
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Home Hider + LiveShell stand-in (127.0.0.1)')
-    ap.add_argument('--hh-port', type=int, default=8090)
+    ap = argparse.ArgumentParser(description='Home Screen Manager + LiveShell stand-in (127.0.0.1)')
+    ap.add_argument('--hh-port', type=int, default=9797)
     ap.add_argument('--live-port', type=int, default=9050)
+    ap.add_argument('--ctl-port', type=int, default=4445, help="the payload's /live and /live/power")
     args = ap.parse_args()
-    s = HomeHider(args.hh_port, args.live_port)
-    print('Home Hider stand-in on 127.0.0.1:%d, LiveShell on 127.0.0.1:%d' % (s.hh_port, s.live_port), flush=True)
+    s = HomeScreen(args.hh_port, args.live_port, args.ctl_port)
+    print('Home Screen Manager stand-in on 127.0.0.1:%d, LiveShell on 127.0.0.1:%d, the payload\'s /live on '
+          '127.0.0.1:%d' % (s.hh_port, s.live_port, s.ctl_port), flush=True)
     try:
         threading.Event().wait()
     except KeyboardInterrupt:

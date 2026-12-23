@@ -41,7 +41,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "build"))
 sys.path.insert(0, HERE)
 import studio_release as rel  # noqa: E402
-import homehider_bundle as hh  # noqa: E402
+import homescreen_bundle as hh  # noqa: E402
 
 # every place besides build/studio_release.py that names the version: (file, pattern of the version
 # as group "v"); each pattern has to match exactly once
@@ -243,7 +243,7 @@ def release_notes(version=None, root=ROOT):
     version = version or rel.VERSION
     meta = json.loads(read(path(MANUAL_META.replace(os.sep, "/"), root)))
     blob = "https://github.com/%s/blob/%s/" % (rel.REPO, rel.BRANCH)
-    hh_release = "https://github.com/%s/releases/tag/%s" % (hh.REPO, hh.TAG)
+    hh_release = "https://github.com/%s/tree/%s" % (hh.REPO, hh.COMMIT)
     zh = "https://github.com/itsRealZhi/ZhiThemes"
     onion = "https://github.com/aydencharles/onionHEN"
     asset = rel.ASSET % version
@@ -274,8 +274,8 @@ def release_notes(version=None, root=ROOT):
 | File | What it is |
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | The Studio for Windows, with Python included. Unzip it completely, double-click `Start-Studio.bat`. Nothing to install. |
-| `{asset}` | The PS5 payload (modified ZhiThemes, with Home Hider {hh.VERSION} inside). Load it with your payload loader or payload manager. It updates itself from this repository (*Options > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | The source of Home Hider {hh.VERSION} (with LiveShell), unchanged from [its release]({hh_release}). It is here because the ELF passes Home Hider on (GPL-3.0). |
+| `{asset}` | The PS5 payload (modified ZhiThemes, with Home Screen Manager {hh.VERSION} and LiveShell {hh.LS_VERSION} inside). Load it with your payload loader or payload manager. It updates itself from this repository (*Options > PS5 Theme Studio > Updates*). |
+| `{hh.SOURCE_NAME}` | The source of the Home Screen Manager {hh.VERSION} inside the payload: [the original]({hh_release}) with one change by PS5 Theme Studio (only the three fonts with a free license, see `STUDIO-CHANGES.md` in it), and with the unchanged LiveShell {hh.LS_VERSION} and its source in `third_party/liveshell`. It is here because the ELF passes both on (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | The guides in five languages (see below). |
 | `{SUMS}`, `{SIG}` | Checksums of all files of this release, signed with the key the consoles check updates with. To check a download: `python tools/verify_release.py <folder>` (from this repository). |
 
@@ -291,11 +291,11 @@ A quick start guide, a user manual and an FAQ with screenshots, as PDF in every 
 
 - Theme engine, payload and `.ztheme` format: **ZhiThemes by Zhi** (GPL-3.0, with the attribution term in [NOTICE]({blob}NOTICE)). Support Zhi: [ko-fi.com/zhi](https://ko-fi.com/zhi).
 - Built on **OnionHEN** (GPL-3.0).
-- **Home Hider** by Euphoric-Dev (GPL-3.0), inside the payload unchanged, with **LiveShell** by ZiZc3 (GPL-3.0) inside it.
+- **Home Screen Manager** by lazyboy6791 (GPL-3.0, the successor of **Home Hider** by Euphoric-Dev), inside the payload, built from its source with only the freely licensed fonts, and **LiveShell** by ZiZc3 (GPL-3.0), inside the payload unchanged.
 - The ZIP includes **Python** for Windows (Python Software Foundation License, `python/LICENSE.txt`).
 - Everything else: see [CREDITS.md]({blob}CREDITS.md).
 
-PS5 Theme Studio is released under the GPL-3.0. The complete source of this payload is this repository plus the unchanged ZhiThemes {rel.BASE_VERSION} source (see MODIFICATIONS.md) and, for the Home Hider it carries, `{hh.SOURCE_NAME}`. Built again from the tag `v{version}`, the payload is the same file, byte for byte (build/build_elf.ps1).
+PS5 Theme Studio is released under the GPL-3.0. The complete source of this payload is this repository plus the unchanged ZhiThemes {rel.BASE_VERSION} source (see MODIFICATIONS.md) and, for the Home Screen Manager and the LiveShell it carries, `{hh.SOURCE_NAME}`. Built again from the tag `v{version}`, the payload is the same file, byte for byte (build/build_elf.ps1).
 
 ---
 """
@@ -316,8 +316,8 @@ PS5 Theme Studio is released under the GPL-3.0. The complete source of this payl
 | Datei | Was es ist |
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | Das Studio für Windows, mit Python. Komplett entpacken, `Start-Studio.bat` doppelklicken. Nichts zu installieren. |
-| `{asset}` | Die PS5-Payload (geänderte ZhiThemes, mit Home Hider {hh.VERSION}). Mit deinem Payload-Loader oder Payload Manager laden. Sie aktualisiert sich selbst aus diesem Repository (*Optionen > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | Der Quelltext von Home Hider {hh.VERSION} (mit LiveShell), unverändert aus [dessen Release]({hh_release}). Er liegt hier, weil die ELF Home Hider weitergibt (GPL-3.0). |
+| `{asset}` | Die PS5-Payload (geänderte ZhiThemes, mit Home Screen Manager {hh.VERSION} und LiveShell {hh.LS_VERSION}). Mit deinem Payload-Loader oder Payload Manager laden. Sie aktualisiert sich selbst aus diesem Repository (*Optionen > PS5 Theme Studio > Updates*). |
+| `{hh.SOURCE_NAME}` | Der Quelltext des Home Screen Manager {hh.VERSION} in der Payload: [das Original]({hh_release}) mit einer Änderung von PS5 Theme Studio (nur die drei frei lizenzierten Schriften, siehe `STUDIO-CHANGES.md` darin), dazu das unveränderte LiveShell {hh.LS_VERSION} mit Quelltext in `third_party/liveshell`. Er liegt hier, weil die ELF beide weitergibt (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | Die Anleitungen in fünf Sprachen (siehe unten). |
 | `{SUMS}`, `{SIG}` | Prüfsummen aller Dateien dieses Releases, signiert mit dem Schlüssel, mit dem die Konsolen Updates prüfen. Download prüfen: `python tools/verify_release.py <Ordner>` (aus diesem Repository). |
 
@@ -333,11 +333,11 @@ Eine Kurzanleitung, ein Benutzerhandbuch und eine FAQ mit Screenshots, als PDF i
 
 - Theme-Engine, Payload und `.ztheme`-Format: **ZhiThemes von Zhi** (GPL-3.0, mit der Namensnennungs-Klausel in [NOTICE]({blob}NOTICE)). Zhi unterstützen: [ko-fi.com/zhi](https://ko-fi.com/zhi).
 - Baut auf **OnionHEN** auf (GPL-3.0).
-- **Home Hider** von Euphoric-Dev (GPL-3.0), unverändert in der Payload, darin **LiveShell** von ZiZc3 (GPL-3.0).
+- **Home Screen Manager** von lazyboy6791 (GPL-3.0, Nachfolger von **Home Hider** von Euphoric-Dev), in der Payload, aus dem Quelltext gebaut und nur mit den frei lizenzierten Schriften, und **LiveShell** von ZiZc3 (GPL-3.0), unverändert in der Payload.
 - Die ZIP enthält **Python** für Windows (Python Software Foundation License, `python/LICENSE.txt`).
 - Alles Weitere: siehe [CREDITS.md]({blob}CREDITS.md).
 
-PS5 Theme Studio steht unter der GPL-3.0. Der vollständige Quelltext dieser Payload ist dieses Repository plus der unveränderte Quelltext von ZhiThemes {rel.BASE_VERSION} (siehe MODIFICATIONS.md) und, für das mitgelieferte Home Hider, `{hh.SOURCE_NAME}`. Aus dem Tag `v{version}` neu gebaut, ist die Payload dieselbe Datei, Byte für Byte (build/build_elf.ps1).
+PS5 Theme Studio steht unter der GPL-3.0. Der vollständige Quelltext dieser Payload ist dieses Repository plus der unveränderte Quelltext von ZhiThemes {rel.BASE_VERSION} (siehe MODIFICATIONS.md) und, für den mitgelieferten Home Screen Manager und LiveShell, `{hh.SOURCE_NAME}`. Aus dem Tag `v{version}` neu gebaut, ist die Payload dieselbe Datei, Byte für Byte (build/build_elf.ps1).
 
 </details>
 """

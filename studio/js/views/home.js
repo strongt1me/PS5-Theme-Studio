@@ -1,4 +1,4 @@
-// Home screen view: the tiles of the PS5 home screen through Home Hider (hide, rename, move to another tab, order)
+// Home screen view: the tiles of the PS5 home screen through Home Screen Manager (hide, rename, move to another tab, order)
 // and the live wallpaper of LiveShell. Every change is made on the console right away; nothing goes into a theme.
 
 import { h, cx, mount, formatBytes } from '../util.js';
@@ -10,7 +10,8 @@ import { btn, toast, confirmDialog, openDialog, menu } from '../ui/kit.js';
 import { openSettings, pickFiles } from './dialogs.js';
 import * as M from '../home-model.js';
 
-const HH_URL = 'https://github.com/Euphoric-Dev/HomeHider';
+const HH_URL = 'https://github.com/lazyboy6791/PS5HomeScreenManager';
+const LIVE_SINCE = '1.0.10';     // the first payload of PS5 Theme Studio that starts LiveShell (GET /live)
 const LS_URL = 'https://github.com/ZiZc3/LiveShell';
 const OFFLINE = new Set(['unreachable', 'timeout', 'connection-lost']);
 
@@ -23,7 +24,7 @@ class Fail extends Error {
 const failFrom = r => new Fail((r && r.reason) || 'failed', r && r.message, r);
 const check = r => { if (r && r.ok === false) throw failFrom(r); return r; };
 function describe(e) {
-  if (e && e.reason === 'rejected' && e.message) return e.message;          // Home Hider's own words
+  if (e && e.reason === 'rejected' && e.message) return e.message;          // Home Screen Manager's own words
   const why = String((e && (e.reason || e.code)) || '').replace(/^ps5-/, '');
   if (why && has(`ps5.err.${why}`)) return t(`ps5.err.${why}`);
   if (e && e.code === 'offline') return t('covers.offline.server');
@@ -214,7 +215,7 @@ export function renderHome(root, startTab = 'tiles') {
   const retryBtn = () => btn(t('covers.retry'), { kind: 'primary', icon: 'refresh', onClick: () => load(true) });
 
   function failCard(e) {
-    const host = e.host || (app.ps5.cfg && app.ps5.cfg.host) || '?', port = e.port || 8090;
+    const host = e.host || (app.ps5.cfg && app.ps5.cfg.host) || '?', port = e.port || 9797;
     if (OFFLINE.has(e.reason)) {
       return stateCard('warn', t('home.off.title'), t('home.off.text', { host, port }), retryBtn(),
         h('a', { class: 'btn', href: HH_URL, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), h('span', null, t('home.off.get'))),
@@ -222,6 +223,15 @@ export function renderHome(root, startTab = 'tiles') {
     }
     if (e.reason === 'not-homehider' || e.reason === 'bad-response') return stateCard('warn', t('home.other.title'), t('home.other.text', { port }), retryBtn());
     return stateCard('warn', t('home.error.title'), describe(e), retryBtn(), btn(t('covers.connect'), { icon: 'wifi', kind: 'ghost', onClick: () => openSettings('ps5') }));
+  }
+
+  // the live wallpaper needs PS5 Theme Studio's payload (it starts LiveShell), not Home Screen Manager
+  function liveFailCard(e) {
+    const cfg = app.ps5.cfg || {}, host = e.host || cfg.host || '?', port = e.port || cfg.port || 4444;
+    const connect = btn(t('covers.connect'), { icon: 'wifi', kind: 'ghost', onClick: () => openSettings('ps5') });
+    if (OFFLINE.has(e.reason)) return stateCard('warn', t('live.payload.title'), t('live.payload.text', { host, port }), retryBtn(), connect);
+    if (e.reason === 'old-payload' || e.reason === 'bad-response') return stateCard('warn', t('live.old.title'), t('live.old.text', { version: LIVE_SINCE }), retryBtn());
+    return stateCard('warn', t('live.payload.title'), describe(e), retryBtn(), connect);
   }
 
   function drawBody() {
@@ -261,7 +271,7 @@ export function renderHome(root, startTab = 'tiles') {
       btn(t('home.order.edit'), { icon: 'sliders', size: 'sm', cls: 'hm-ord', onClick: startOrder }),
       btn(t('home.refresh'), { icon: 'refresh', size: 'sm', kind: 'primary', cls: S.busy.has('*refresh') ? 'busy' : '', disabled: S.busy.has('*refresh'), onClick: refreshHome }),
     ].filter(Boolean));
-    tilesPane.lastChild.replaceChildren(icon('info', 14), h('span', null, t('home.credit', { version: S.home.version || '' }), ' ', link(HH_URL, 'github.com/Euphoric-Dev/HomeHider')));
+    tilesPane.lastChild.replaceChildren(icon('info', 14), h('span', null, t('home.credit', { version: S.home.version || '' }), ' ', link(HH_URL, 'github.com/lazyboy6791/PS5HomeScreenManager')));
     drawList();
   }
 
@@ -549,7 +559,7 @@ export function renderHome(root, startTab = 'tiles') {
 
   // ---------------------------------------------------------------- live wallpaper
   function drawLive() {
-    if (S.liveFail) return [failCard(S.liveFail)];
+    if (S.liveFail) return [liveFailCard(S.liveFail)];
     const l = S.live;
     if (!l) return [h('div', { class: 'hm-skel', 'aria-hidden': 'true' }, h('div', { class: 'skeleton hero' }), h('div', { class: 'hm-vids' }, Array.from({ length: 3 }, () => h('div', { class: 'skeleton vid' }))))];
     const current = l.videos.find(v => v.path === l.current);

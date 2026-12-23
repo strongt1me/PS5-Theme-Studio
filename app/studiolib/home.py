@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""The home screen through Home Hider and the live wallpaper through LiveShell (/api/v1/ps5/home, /live).
+"""The home screen through Home Screen Manager and the live wallpaper through LiveShell (/api/v1/ps5/home, /live).
 
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
 import io
@@ -13,12 +13,14 @@ from .net import BodyReader
 from .covers import image_kind
 
 # ---------------------------------------------------------------------------
-# the home screen: Home Hider (Euphoric-Dev, GPL-3.0) and the live wallpaper of LiveShell (ZiZc3, GPL-3.0) on the
-# console. Only their HTTP interfaces are used; none of their code is part of this program.
+# the home screen: Home Screen Manager (lazyboy6791, GPL-3.0, the successor of Home Hider by Euphoric-Dev) and the
+# live wallpaper of LiveShell (ZiZc3, GPL-3.0) on the console. Only their HTTP interfaces are used; none of their
+# code is part of this program. Both come with the PS5 payload of PS5 Theme Studio, which starts them; whether the
+# live wallpaper is on is the payload's to say (GET /live, POST /live/power on its own port).
 # ---------------------------------------------------------------------------
 
-HH_PORT = 8090              # Home Hider's menu and API
-LIVE_PORT = 9050            # LiveShell's own page (uploads), when Home Hider does not say another one
+HH_PORT = 9797              # Home Screen Manager's menu and API
+LIVE_PORT = 9050            # LiveShell's own page and API
 HOME_ID = re.compile(r'^[A-Za-z0-9_-]{1,40}$')
 HOME_TABS = ('games', 'media', 'none')
 LIVE_NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,115}\.mp4$', re.I)
@@ -49,7 +51,7 @@ def live_path_ok(p):
 
 
 def home_tile(t):
-    """One entry of Home Hider's /api/list in the Studio's form, or None."""
+    """One entry of Home Screen Manager's /api/list in the Studio's form, or None."""
     if not isinstance(t, dict) or not home_id_ok(t.get('id')):
         return None
     recent = t.get('recent')
@@ -83,8 +85,8 @@ def live_video(v):
             'why': clean_text(v.get('why'), 300), 'internal': where == 'Internal'}
 
 
-def hh_answer(status, data, what='Home Hider'):
-    """The JSON answer {ok, ...} of Home Hider or LiveShell: the object, or Ps5Error."""
+def hh_answer(status, data, what='Home Screen Manager'):
+    """The JSON answer {ok, ...} of Home Screen Manager or LiveShell: the object, or Ps5Error."""
     try:
         obj = json.loads(data.decode('utf-8', 'replace'))
     except (ValueError, RecursionError):
@@ -101,7 +103,7 @@ def hh_answer(status, data, what='Home Hider'):
 class HomeApi:
     """Tiles, folders and live wallpapers of the saved PS5."""
 
-    # -- the home screen through Home Hider and the live wallpaper through LiveShell (both on the saved PS5)
+    # -- the home screen through Home Screen Manager and the live wallpaper through LiveShell (both on the saved PS5)
     def _api_home(self, method, parts, only, q):
         sub, rest = parts[1], parts[2:]
         if len(rest) > 1:
@@ -156,14 +158,13 @@ class HomeApi:
         if sub == 'live':
             if not act:
                 only('GET')
-                return self._hm_run(self._lv_state)
+                return self._lv_run(self._lv_state)
             if act == 'thumb':
                 only('GET')
                 p = q.get('path', '')
                 if not live_path_ok(p):
                     raise ApiError(400, 'bad-path', 'not a video of LiveShell')
-                return self._hm_image('/api/live/thumb?path=' + urllib.parse.quote(p, safe=''),
-                                      'no picture of this video yet', 600)
+                return self._lv_thumb(p)
             if act == 'upload':
                 only('POST')
                 return self._lv_upload(q)
@@ -172,17 +173,17 @@ class HomeApi:
                 on = self._json_body().get('on')
                 if not isinstance(on, bool):
                     raise ApiError(400, 'bad-field', 'on must be true or false')
-                return self._hm_run(lambda link: self._hm_done(link, '/api/live/power?on=%d' % on, timeout=30))
+                return self._lv_run(lambda host: self._lv_power(host, on))
             if act in ('use', 'delete'):
                 only('POST')
                 p = self._json_body().get('path')
                 if not live_path_ok(p):
                     raise ApiError(400, 'bad-path', 'path: a video of the list')
-                return self._hm_run(lambda link: self._lv_act(link, act, p))
+                return self._lv_run(lambda host: self._lv_act(host, act, p))
         raise ApiError(404, 'not-found', 'no such API route')
 
     def _hm_run(self, fn):
-        """fn(link to Home Hider) -> the answer; problems with the console become {ok: false, reason, message}."""
+        """fn(link to Home Screen Manager) -> the answer; problems with the console become {ok: false, reason, message}."""
         be = self.be
         host, _ = be.ps5_target({})
         port = be.hh_port
@@ -202,7 +203,7 @@ class HomeApi:
         return hh_answer(status, data)
 
     def _hm_extra(self, link, path, key, default):
-        """A part of the state that older Home Hider versions do not have: its value, or default."""
+        """A part of the state that older versions do not have: its value, or default."""
         try:
             obj = self._hm_call(link, 'GET', path)
         except Ps5Error as e:
@@ -214,7 +215,7 @@ class HomeApi:
 
     def _hm_done(self, link, path, form=None, timeout=30):
         obj = self._hm_call(link, 'POST', path, form, timeout=timeout)
-        self.be.log.add('api: home hider %s' % path.split('?')[0])
+        self.be.log.add('api: home screen manager %s' % path.split('?')[0])
         return {'ok': True, 'note': clean_text(obj.get('note'), 300)}
 
     @staticmethod
@@ -229,7 +230,7 @@ class HomeApi:
         st = self._hm_call(link, 'GET', '/api/status', limit=1 << 20)
         db = st.get('db')
         if not isinstance(st.get('version'), str) or not isinstance(db, dict):
-            raise Ps5Error('not-homehider', 'this is not Home Hider')
+            raise Ps5Error('not-homehider', 'this is not Home Screen Manager')
         out = {'ok': True, 'version': clean_text(st['version'], 40),
                'db': {'ok': db.get('ok') is True, 'error': clean_text(db.get('error'), 300)},
                'arrange': {'on': False}, 'tiles': [], 'folders': [], 'moved': {}}
@@ -237,7 +238,7 @@ class HomeApi:
             return out
         lst = self._hm_call(link, 'GET', '/api/list', limit=16 << 20)
         if not isinstance(lst.get('tiles'), list):
-            raise Ps5Error('bad-response', 'that is not an answer of Home Hider')
+            raise Ps5Error('bad-response', 'that is not an answer of Home Screen Manager')
         seen = set()
         for t in map(home_tile, lst['tiles'][:MAX_HOME_ITEMS]):
             if t and t['id'] not in seen:
@@ -257,7 +258,7 @@ class HomeApi:
     def _hm_tile(self, link, gid):
         it = self._hm_call(link, 'GET', '/api/custom?id=' + gid).get('item')
         if not isinstance(it, dict):
-            raise Ps5Error('bad-response', 'that is not an answer of Home Hider')
+            raise Ps5Error('bad-response', 'that is not an answer of Home Screen Manager')
         return {'ok': True, 'id': gid, 'name': clean_text(it.get('name'), 200),
                 'origName': clean_text(it.get('orig_name'), 200), 'renamed': it.get('renamed') is True,
                 'canRename': it.get('can_rename') is True}
@@ -273,39 +274,120 @@ class HomeApi:
         if status == 404 or (status == 200 and data[:1] == b'{'):
             raise ApiError(404, 'not-found', missing)
         if status != 200:
-            raise ApiError(502, 'ps5-rejected', 'Home Hider refused (HTTP %d)' % status)
+            raise ApiError(502, 'ps5-rejected', 'Home Screen Manager refused (HTTP %d)' % status)
         if kind not in ('png', 'jpg'):
             raise ApiError(502, 'ps5-bad-response', 'that is not a picture')
         self._cv_image(data, age)
 
-    def _lv_state(self, link):
-        j = self._hm_call(link, 'GET', '/api/live')
-        st = j.get('state') if isinstance(j.get('state'), dict) else {}
-        port = j.get('port')
-        if isinstance(port, bool) or not isinstance(port, int) or not 1024 <= port <= 65535:
-            port = LIVE_PORT
+    # -- the live wallpaper: the payload says whether it is on and starts LiveShell, LiveShell does the rest
+    def _lv_run(self, fn):
+        """fn(host) -> the answer; problems with the console become {ok: false, reason, message, host, port}."""
+        be = self.be
+        host, port = be.ps5_target({})
+        try:
+            out = fn(host)
+        except Ps5Error as e:
+            return self._ps5_fail(e, host=host, port=getattr(e, 'port', None) or be.live_ctl_port or port)
+        self._api_send(out)
+
+    def _lv_payload(self, host, method, path, timeout=30):
+        """GET /live or POST /live/power of the PS5 Theme Studio payload: its answer {ok, on, running, version}."""
+        be = self.be
+        port = be.live_ctl_port or be.ps5_target({})[1]
+        status, data = be.ps5_link(host, port).request(method, path, size=0, limit=1 << 16, read_timeout=timeout)
+        if status == 404:
+            raise Ps5Error('old-payload', 'the payload on the PS5 does not start the live wallpaper yet: '
+                                          'PS5 Theme Studio 1.0.10 or newer is needed there')
+        try:
+            obj = json.loads(data.decode('utf-8', 'replace'))
+        except (ValueError, RecursionError):
+            obj = None
+        if status != 200 or not isinstance(obj, dict) or obj.get('ok') is not True or not isinstance(obj.get('on'), bool):
+            raise Ps5Error('bad-response', 'that is not an answer of the PS5 Theme Studio payload')
+        return obj
+
+    def _lv_shell(self, host):
+        """LiveShell's state (its /api/state), or None while it is not running."""
+        try:
+            status, data = self.be.ps5_link(host, self.be.live_port).request('GET', '/api/state', limit=8 << 20,
+                                                                              read_timeout=20)
+            obj = json.loads(data.decode('utf-8', 'replace')) if status == 200 else None
+        except Ps5Error as e:
+            if e.reason in ('unreachable', 'timeout', 'connection-lost'):
+                return None
+            raise
+        except (ValueError, RecursionError):
+            return None
+        return obj if isinstance(obj, dict) and isinstance(obj.get('videos'), list) else None
+
+    @staticmethod
+    def _lv_index(st, path):
+        """The place of a video in LiveShell's list (its requests name a video by that), or -1."""
+        for i, v in enumerate(st['videos']):
+            if isinstance(v, dict) and v.get('path') == path:
+                return i
+        return -1
+
+    def _lv_state(self, host):
+        ctl = self._lv_payload(host, 'GET', '/live')
+        st = self._lv_shell(host)
         videos, seen = [], set()
-        raw = st.get('videos') if isinstance(st.get('videos'), list) else []
-        for v in map(live_video, raw[:MAX_LIVE_VIDEOS]):
+        for v in map(live_video, (st['videos'] if st else [])[:MAX_LIVE_VIDEOS]):
             if v and v['path'] not in seen:
                 seen.add(v['path'])
                 videos.append(v)
-        cur = st.get('current')
-        return {'ok': True, 'enabled': j.get('enabled') is True, 'running': j.get('running') is True,
-                'version': clean_text(j.get('version'), 40), 'port': port,
-                'current': cur if live_path_ok(cur) else '', 'status': clean_text(st.get('status'), 200),
+        cur = st.get('current') if st else ''
+        # LiveShell started by hand (Payload Manager) runs without the payload's switch: it counts as on
+        return {'ok': True, 'enabled': ctl['on'] or st is not None, 'running': st is not None,
+                'version': clean_text(ctl.get('version'), 40), 'port': self.be.live_port,
+                'current': cur if live_path_ok(cur) else '', 'status': clean_text(st.get('status'), 200) if st else '',
                 'videos': videos}
 
-    def _lv_act(self, link, act, path):
-        v = next((x for x in self._lv_state(link)['videos'] if x['path'] == path), None)
+    def _lv_power(self, host, on):
+        self._lv_payload(host, 'POST', '/live/power?on=%d' % on)
+        self.be.log.add('api: live wallpaper %s' % ('on' if on else 'off'))
+        return {'ok': True}
+
+    def _lv_gone(self):
+        e = Ps5Error('rejected', 'LiveShell is not running. Turn the live wallpaper on first.')
+        e.port = self.be.live_port
+        return e
+
+    def _lv_act(self, host, act, path):
+        st = self._lv_shell(host)
+        if st is None:
+            raise self._lv_gone()
+        i = self._lv_index(st, path)
+        v = live_video(st['videos'][i]) if i >= 0 else None
         if v is None:
             raise ApiError(404, 'not-found', 'LiveShell has no such video')
         if act == 'delete' and not v['internal']:
             raise ApiError(400, 'not-internal', 'only videos on the PS5 itself can be deleted (not on a USB drive)')
-        self._hm_call(link, 'POST', '/api/live/%s?path=%s' % ('select' if act == 'use' else 'delete',
-                                                             urllib.parse.quote(path, safe='')))
+        try:
+            status, data = self.be.ps5_link(host, self.be.live_port).request(
+                'GET', '/api/%s?i=%d' % ('select' if act == 'use' else 'delete', i), limit=1 << 16, read_timeout=30)
+            hh_answer(status, data, 'LiveShell')
+        except Ps5Error as e:
+            e.port = self.be.live_port
+            raise
         self.be.log.add('api: live wallpaper %s %s' % (act, v['name']))
         return {'ok': True}
+
+    def _lv_thumb(self, path):
+        be = self.be
+        host, _ = be.ps5_target({})
+        try:
+            st = self._lv_shell(host)
+            i = self._lv_index(st, path) if st else -1
+            if i < 0:
+                raise ApiError(404, 'not-found', 'no picture of this video yet')
+            status, data = be.ps5_link(host, be.live_port).request('GET', '/thumb?i=%d' % i, limit=8 << 20,
+                                                                   read_timeout=20)
+        except Ps5Error as e:
+            raise ApiError(502, 'ps5-' + e.reason, e.message)
+        if status != 200 or image_kind(data) not in ('png', 'jpg'):
+            raise ApiError(404, 'not-found', 'no picture of this video yet')
+        self._cv_image(data, 600)
 
     def _lv_upload(self, q):
         """A video to LiveShell's own upload (its /api/upload), passed on while it arrives: never whole in memory."""
@@ -328,13 +410,7 @@ class HomeApi:
             raise ApiError(400, 'incomplete', 'the video did not arrive whole')
         if head[4:8] != b'ftyp':
             self._refuse_body(want - len(head), ApiError(400, 'bad-video', 'the file is not an MP4 video'))
-        port = LIVE_PORT
-        try:
-            port = self._lv_state(be.ps5_link(host, be.hh_port))['port']
-        except Ps5Error:
-            pass        # Home Hider does not answer: LiveShell may still be there on its usual port
-        except ApiError as e:
-            self._refuse_body(want - len(head), e)
+        port = be.live_port
         reader = BodyReader(self.rfile, head, want)
         try:
             status, data = be.ps5_link(host, port).request(

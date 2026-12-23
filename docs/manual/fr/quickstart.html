@@ -1,7 +1,7 @@
 <section>
 <h2>Avant de commencer</h2>
 <p class="lead">PS5 Theme Studio se compose de deux parties : le <b>Studio</b> sur votre PC, où vous concevez votre thème avec un aperçu en direct,
-et la <b>payload</b> sur la PS5, qui affiche le thème sur l’écran d’accueil. La payload apporte aussi <b>Home Hider</b>, qui
+et la <b>payload</b> sur la PS5, qui affiche le thème sur l’écran d’accueil. La payload apporte aussi <b>Home Screen Manager</b>, qui
 masque, renomme et trie vos vignettes.</p>
 
 <div class="need">
@@ -16,7 +16,7 @@ masque, renomme et trie vos vignettes.</p>
 <div>
 <h4>Sur la PS5</h4>
 <ul>
-<li>Un jailbreak qui charge des payloads ELF (kstuff et un chargeur ELF, port 9021), firmware 1.00 à 14.22.</li>
+<li>Un jailbreak qui charge des payloads ELF (kstuff et un chargeur ELF, port 9021), firmware 1.00 à 14.40.</li>
 <li>La PS5 et le PC sur le même réseau (Wi-Fi ou câble).</li>
 <li>Une clé USB est pratique, mais pas indispensable.</li>
 </ul>
@@ -42,7 +42,7 @@ d’entre eux en même temps le font planter. Ne chargez que kstuff, un chargeur
 <div class="step"><div class="n">2</div><div class="body">
 <h3>Lancer la payload sur la PS5</h3>
 <p>Lancez le jailbreak et envoyez <code>{{elf}}</code> au chargeur ELF de la PS5 (port 9021), ou chargez-la avec votre payload
-manager. Après quelques secondes, la PS5 vous accueille et affiche son adresse. <b>Home Hider démarre en même temps</b> ; il n’y a rien
+manager. Après quelques secondes, la PS5 vous accueille et affiche son adresse. <b>Home Screen Manager démarre en même temps</b> ; il n’y a rien
 d’autre à charger.</p>
 <div class="ps5"><div class="scr">
 <div class="tiles"><i></i><i class="f"></i><i></i><i></i><i></i></div>
@@ -127,8 +127,9 @@ sur une clé USB, dans le dossier <code>ZhiThemes/Themes/</code>, et installez-l
 </div></div>
 
 <div class="step"><div class="n">8</div><div class="body">
-<h3>Ranger l’écran d’accueil avec Home Hider</h3>
-<p>Dans le Studio, cliquez sur <span class="ui">Écran d’accueil</span> en haut. Cette page communique avec Home Hider sur votre PS5.</p>
+<h3>Ranger l’écran d’accueil avec Home Screen Manager</h3>
+<p>Dans le Studio, cliquez sur <span class="ui">Écran d’accueil</span> en haut. Cette page communique avec Home Screen Manager sur votre PS5, le successeur de Home Hider.
+À son premier lancement, il reprend vos données de Home Hider.</p>
 <figure class="shot" data-shot="home-tiles" data-marks="views hide rename order refresh"><figcaption>Écran d’accueil &gt; Vignettes</figcaption></figure>
 <ol class="legend">
 <li><span class="ui">Vignettes</span> ou <span class="ui">Fond animé</span> (une vidéo derrière l’écran d’accueil).</li>
@@ -137,12 +138,12 @@ sur une clé USB, dans le dossier <code>ZhiThemes/Themes/</code>, et installez-l
 <li><span class="ui">Modifier l’ordre</span> : faites glisser les vignettes ou utilisez <kbd>Alt</kbd>+<kbd>↑</kbd>/<kbd>↓</kbd>.</li>
 <li><span class="ui">Actualiser l’écran d’accueil</span> affiche aussitôt les nouveaux noms.</li>
 </ol>
-<p>Les vignettes masquées ou déplacées sont mises à jour une fois que vous avez ouvert et fermé un jeu, ou redémarré la PS5. Sur la PS5, Home Hider
+<p>Les vignettes masquées ou déplacées sont mises à jour une fois que vous avez ouvert et fermé un jeu, ou redémarré la PS5. Sur la PS5, Home Screen Manager
 se trouve dans <span class="menu">Options &gt; PS5 Theme Studio &gt; Outils</span> :</p>
 <div class="ps5"><div class="scr">
 <div class="col"><div class="h">PS5 Theme Studio</div><div class="it">🎨 Thèmes <span class="chev">›</span></div><div class="it">⚡ Paramètres rapides <span class="chev">›</span></div><div class="it">⬇ Mises à jour <span class="chev">›</span></div><div class="it sel">🛠 Outils <span class="chev">›</span></div><div class="it">ℹ À propos <span class="chev">›</span></div></div>
-<div class="col wide"><div class="h">Outils</div><div class="it">Éditeur : http://{{ip}}:4444</div><div class="it sel">Home Hider : http://{{ip}}:8090</div><div class="it">Lancer Home Hider avec PS5 Theme Studio : <span class="val">Activé</span></div><div class="it">Recharger le thème</div><div class="it">Vider le cache des images</div><div class="it">Copier les journaux sur la clé USB</div></div>
-</div><div class="cap"><b>Home Hider : …</b> ouvre le menu de Home Hider dans le navigateur de la PS5. <b>Lancer … : Activé/Désactivé</b> détermine si la payload lance aussi Home Hider.</div></div>
+<div class="col wide"><div class="h">Outils</div><div class="it">Éditeur : http://{{ip}}:4444</div><div class="it sel">Home Screen Manager : http://{{ip}}:9797</div><div class="it">Lancer Home Screen Manager avec PS5 Theme Studio : <span class="val">Activé</span></div><div class="it">Fond d’écran animé (LiveShell) : <span class="val">Désactivé</span></div><div class="it">Recharger le thème</div><div class="it">Vider le cache des images</div><div class="it">Copier les journaux sur la clé USB</div></div>
+</div><div class="cap"><b>Home Screen Manager : …</b> ouvre le menu de Home Screen Manager dans le navigateur de la PS5. <b>Lancer … : Activé/Désactivé</b> détermine si la payload le lance aussi. <b>Fond d’écran animé (LiveShell)</b> active ou désactive la vidéo derrière l’écran d’accueil.</div></div>
 </div></div>
 </section>
 
@@ -153,14 +154,14 @@ se trouve dans <span class="menu">Options &gt; PS5 Theme Studio &gt; Outils</spa
 <ul>
 <li>Laissez ouverte la fenêtre noire du Studio.</li>
 <li>Rechargez la payload après chaque redémarrage de la PS5 (ou utilisez l’autoload).</li>
-<li>Si vous chargez Home Hider vous-même, par exemple via l’autoload : désactivez son lancement dans <span class="menu">Outils</span>.</li>
+<li>Si vous chargez Home Screen Manager vous-même, par exemple via l’autoload : désactivez son lancement dans <span class="menu">Outils</span>. Retirez un ancien Home Hider de l’autoload.</li>
 <li>Si la PS5 affiche « redémarrez » après une mise à jour : redémarrez la PS5.</li>
 <li>Vos thèmes se trouvent dans le dossier <code>data</code> du Studio. Lors d’une mise à jour, copiez ce dossier dans la nouvelle version.</li>
 </ul></div>
 <div class="dont"><h4>À éviter</h4>
 <ul>
 <li>Charger etaHEN, OnionHEN ou AniketosHEN en même temps que PS5 Theme Studio.</li>
-<li>Mettre une autre app sur le port 8090 : il appartient à Home Hider. Placez plutôt les autres apps sur des ports libres, à partir de 8190 par exemple.</li>
+<li>Mettre une autre app sur le port 9797 : il appartient à Home Screen Manager.</li>
 <li>Charger la payload plusieurs fois de suite sans redémarrer.</li>
 <li>Ne décompresser qu’une partie du ZIP, ou lancer le Studio directement depuis le ZIP.</li>
 </ul></div>

@@ -3,7 +3,8 @@
 
 <div class="qa"><h3>¿Qué es PS5 Theme Studio?</h3><div>
 <p>Un programa para tu PC con el que diseñas temas para la pantalla de inicio de tu PS5, más el payload para la PS5 que muestra el tema.
-Es una versión modificada de ZhiThemes, de Zhi, y no el original. Home Hider, de Euphoric-Dev, viene incluido en el payload.</p>
+Es una versión modificada de ZhiThemes, de Zhi, y no el original. El payload incluye además
+Home Screen Manager, de lazyboy6791 (el sucesor de Home Hider, de Euphoric-Dev), y LiveShell, de ZiZc3.</p>
 </div></div>
 
 <div class="qa"><h3>¿Cuesta algo?</h3><div>
@@ -11,7 +12,7 @@ Es una versión modificada de ZhiThemes, de Zhi, y no el original. Home Hider, d
 </div></div>
 
 <div class="qa"><h3>¿Qué firmware es compatible?</h3><div>
-<p>El payload está hecho para todos los firmwares de 1.00 a 14.22 en los que un jailbreak ejecuta payloads ELF. Está probado en 12.00;
+<p>El payload está hecho para todos los firmwares de 1.00 a 14.40 en los que un jailbreak ejecuta payloads ELF. Está probado en 12.00;
 ZhiThemes se creó en 9.60 y se confirmó en 13.60. Entre 4.03 y 7.00, algunas partes de la pantalla de inicio antigua aún no siguen el tema.
 Los informes sobre otras versiones son bienvenidos.</p>
 </div></div>
@@ -150,25 +151,43 @@ la memoria esté conectada.</p>
 </section>
 
 <section>
-<h2>Home Hider</h2>
+<h2>Home Screen Manager y fondo animado</h2>
 
-<div class="qa"><h3>¿Tengo que cargar Home Hider por separado?</h3><div>
-<p>No. El payload de PS5 Theme Studio incluye Home Hider 2.1 y lo inicia en cuanto se carga el tema, salvo que ya se esté ejecutando.</p>
+<div class="qa"><h3>¿Tengo que cargar Home Screen Manager por separado?</h3><div>
+<p>No. El payload de PS5 Theme Studio incluye Home Screen Manager 2.4 y lo inicia en cuanto se carga el tema, salvo que ya se esté ejecutando.</p>
 </div></div>
 
-<div class="qa"><h3>Ya cargo Home Hider por mi cuenta, por ejemplo con autoload.</h3><div>
-<p>Entonces desactiva su inicio: <span class="menu">Opciones &gt; PS5 Theme Studio &gt; Herramientas &gt; Iniciar Home Hider con PS5 Theme Studio: Desactivado</span>.
+<div class="qa"><h3>¿Qué ha pasado con Home Hider?</h3><div>
+<p>Home Screen Manager es el sucesor de Home Hider y lo sustituye desde PS5 Theme Studio 1.0.10. En su primer inicio importa
+tus datos de Home Hider: mosaicos ocultos, nombres, orden y ajustes. Su menú está ahora en el puerto 9797, en lugar del 8090.
+Si tenías el fondo animado activado en Home Hider, sigue activado.</p>
+</div></div>
+
+<div class="qa"><h3>¿Por qué Home Screen Manager solo ofrece aquí tres fuentes?</h3><div>
+<p>PS5 Theme Studio compila Home Screen Manager a partir de su código fuente y solo incluye las tres fuentes cuya licencia permite
+claramente redistribuirlas: Black Ops One, Shojumaru y Firecat. Faltan las otras siete fuentes del original. Puedes seguir añadiendo
+tus propias fuentes en el menú de Home Screen Manager.</p>
+</div></div>
+
+<div class="qa"><h3>Ya cargo Home Hider o Home Screen Manager por mi cuenta, por ejemplo con autoload.</h3><div>
+<p>Lo mejor es que quites un Home Hider antiguo del autoload: el payload le pide a un Home Hider en marcha que se cierre antes de
+iniciar Home Screen Manager, para que no haya dos programas cambiando la pantalla de inicio a la vez. Si cargas Home Screen Manager por tu cuenta, desactiva su inicio:
+<span class="menu">Opciones &gt; PS5 Theme Studio &gt; Herramientas &gt; Iniciar Home Screen Manager con PS5 Theme Studio: Desactivado</span>.
 Así no se inicia dos veces.</p>
 </div></div>
 
-<div class="qa"><h3>«Home Hider no se ha iniciado: otra app usa su puerto 8090»</h3><div>
-<p>El puerto 8090 es de Home Hider. Mueve la otra app a un puerto libre, a partir del 8190, por ejemplo. Si la otra app es tu propio
-Home Hider, desactiva su inicio en Herramientas.</p>
+<div class="qa"><h3>«Home Screen Manager no se ha iniciado: otra app usa su puerto 9797»</h3><div>
+<p>El puerto 9797 es de Home Screen Manager. Mueve la otra app a un puerto libre. El puerto 8090, que antes ocupaba Home Hider,
+ahora está libre; el payload no toca otra app que use ese puerto.</p>
 </div></div>
 
-<div class="qa"><h3>La página Pantalla de inicio dice «Home Hider no se está ejecutando».</h3><div>
+<div class="qa"><h3>«Home Screen Manager no se ha iniciado: Home Hider sigue en marcha. Reinicia la PS5»</h3><div>
+<p>Un Home Hider antiguo no se ha cerrado. Reinicia la PS5, quita Home Hider del autoload y después carga el payload.</p>
+</div></div>
+
+<div class="qa"><h3>La página Pantalla de inicio dice «Home Screen Manager no se está ejecutando».</h3><div>
 <p>Carga el payload actual y comprueba en <span class="menu">Herramientas</span> que su inicio está activado. Ahí,
-<span class="ui">Home Hider: iniciar ahora</span> lo inicia al momento. Si la PS5 dice que no responde ningún ELF loader, vuelve a cargar el jailbreak.</p>
+<span class="ui">Home Screen Manager: iniciar ahora</span> lo inicia al momento. Si la PS5 dice que no responde ningún ELF loader, vuelve a cargar el jailbreak.</p>
 </div></div>
 
 <div class="qa"><h3>He ocultado un mosaico, pero sigue ahí.</h3><div>
@@ -176,7 +195,7 @@ Home Hider, desactiva su inicio en Herramientas.</p>
 <span class="ui">Actualizar pantalla de inicio</span> muestra los nombres nuevos al instante.</p>
 </div></div>
 
-<div class="qa"><h3>¿Cómo deshago los cambios de Home Hider?</h3><div>
+<div class="qa"><h3>¿Cómo deshago los cambios en la pantalla de inicio?</h3><div>
 <p>En la página Pantalla de inicio: <span class="ui">Mostrar todos los ocultos</span>, <span class="ui">Nombre original</span> al renombrar y
 <span class="ui">Orden automático</span>, que hace que la PS5 vuelva a ordenar por sí sola.</p>
 </div></div>
@@ -184,6 +203,12 @@ Home Hider, desactiva su inicio en Herramientas.</p>
 <div class="qa"><h3>¿Qué vídeos sirven para el fondo animado?</h3><div>
 <p>Archivos MP4 con H.264 o HEVC, hasta 4K y 8 GB. Añádelos en el Studio o cópialos en una carpeta <code>liveshell</code> de una
 memoria USB. Si el fondo animado no se inicia, desactívalo y vuelve a activarlo.</p>
+</div></div>
+
+<div class="qa"><h3>¿Dónde activo y desactivo el fondo animado?</h3><div>
+<p>En el Studio, en <span class="menu">Pantalla de inicio &gt; Fondo animado</span>, o en la PS5, en
+<span class="menu">Opciones &gt; PS5 Theme Studio &gt; Herramientas &gt; Fondo animado (LiveShell)</span>. El fondo animado lo proporciona LiveShell 1.5.2,
+de ZiZc3. Va incluido en el payload de PS5 Theme Studio, que lo inicia mientras el fondo animado está activado.</p>
 </div></div>
 </section>
 
