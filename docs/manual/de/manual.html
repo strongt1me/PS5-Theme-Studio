@@ -315,8 +315,8 @@ Spiel geöffnet und geschlossen oder die PS5 neu gestartet hast.</div>
 </ol>
 <p>Videos in einem Ordner <code>liveshell</code> auf einem USB-Stick erscheinen ebenfalls. Der Live-Hintergrund kommt von
 LiveShell 1.5.2 (ZiZc3). Es steckt in der Payload von PS5 Theme Studio, die es startet, solange der Live-Hintergrund an ist.
-Er ist unabhängig vom Hintergrundvideo eines Themes. Schaltest du ihn aus, startet der Startbildschirm der PS5 kurz neu;
-nach etwa einer halben Minute ist dein Theme wieder da.</p>
+Er ist unabhängig vom Hintergrundvideo eines Themes. Schaltest du ihn aus, verschwindet das Video nach wenigen Sekunden;
+der Startbildschirm startet dabei nicht neu. LiveShell bleibt ohne Video im Hintergrund geladen, bis die PS5 neu startet.</p>
 </div>
 </div>
 
@@ -335,6 +335,8 @@ beendet einen laufenden Home Screen Manager nicht; er läuft bis zum nächsten N
 Einstellungen, die du in Home Screen Manager oder früher in Home Hider gemacht hast, bleiben, wie sie sind.</li>
 <li>Als Systemschrift bietet dieser Home Screen Manager Black Ops One, Shojumaru und Firecat an. PS5 Theme Studio baut ihn selbst aus dem Quelltext und nimmt nur
 die Schriften mit freier Lizenz mit; eigene Schriften kannst du in seinem Menü hinzufügen.</li>
+<li>Sein Menü gibt es auf Deutsch, Englisch, Spanisch, Französisch und Italienisch. Es nimmt die Sprache des Browsers, auf der PS5 also die der Konsole;
+oben rechts im Menü wählst du eine andere. Meldungen, die Home Screen Manager auf der PS5 einblendet, bleiben englisch.</li>
 </ul>
 <div class="box warn"><span class="t">Port 9797</span>Nutzt schon eine andere App Port 9797, startet Home Screen Manager nicht, und die PS5 meldet das.
 Lädst du Home Screen Manager selbst (etwa per Autoload), schalte das Mitstarten unter <span class="menu">Werkzeuge</span> aus, damit er nicht zweimal startet.</div>
@@ -474,7 +476,7 @@ Einstellungen schaltet das ab). Der klassische Editor kann außerdem Hintergrün
 Sie nimmt nur signierte Updates an.</li>
 <li>Änderungen über den Editor der Payload (Port 4444) nimmt sie nur von dessen eigener Seite und vom Studio an; andere Webseiten, die in einem Browser in deinem Netzwerk offen sind, können auf der PS5 nichts ändern.</li>
 <li>Themes enthalten nur Werte und Dateien, keinen Code. Galerie-Themes werden vor dem Laden geprüft.</li>
-<li>Die Payload enthält Home Screen Manager 2.4, von PS5 Theme Studio aus dem Quelltext gebaut und nur mit den drei frei lizenzierten Schriften, und die unveränderte <code>liveshell.elf</code> 1.5.2. Der Quelltext von beiden liegt jedem Release bei.</li>
+<li>Die Payload enthält Home Screen Manager 2.4, von PS5 Theme Studio aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften und mit seinem Menü in fünf Sprachen, und die unveränderte <code>liveshell.elf</code> 1.5.2. Der Quelltext von beiden liegt jedem Release bei.</li>
 <li>Schriften, Bilder und Videos in Themes gehören ihren Urhebern. Teile nur, was du teilen darfst.</li>
 </ul>
 <div class="box warn"><span class="t">Auf eigene Gefahr</span>PS5 Theme Studio ist ein Hobbyprojekt und nicht mit Sony Interactive

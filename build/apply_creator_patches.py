@@ -81,10 +81,18 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    ZhiThemes/liveshell_on is there and nothing listens on its port 9050. Home Hider
                    kept that choice in its settings (live=1): it is taken over once
                    (ZhiThemes/liveshell_seen). Tools gets "Live wallpaper (LiveShell): on/off", and
-                   the editor's server GET /live and POST /live/power?on=0|1 for the Studio; off
-                   also asks LiveShell to shut down. LiveShell restarts SceShellUI then, which ends
-                   our session without a clean end: the log's next session says so instead of
-                   "previous session CRASHED" (zt_log.cpp, the mark ZhiThemes/shellui_restart).
+                   the editor's server GET /live and POST /live/power?on=0|1 for the Studio. Off
+                   takes only the video away (LiveShell's /api/off): LiveShell keeps running
+                   without a video until the PS5 restarts, and is not started again then. Its
+                   other way out (/api/shutdown) ends SceShellUI, and the screen stays black for
+                   about 20 s until the new home screen has the theme again. On tells a LiveShell
+                   that runs to show the video again (/api/on). Both are asked by the payload's
+                   own program, not from the ShellUI (ZhiThemes/liveshell_show, liveshell_hide,
+                   looked at every half second): LiveShell answers only when the Home's thread
+                   has let go of the video, and a caller that hangs up before the answer could
+                   end it (plain send(), SIGPIPE not ignored). A LiveShell that is started
+                   because the switch was turned on must not come up without a video: when its
+                   config.txt says enabled=0, that one digit is set to 1 first.
 12. theme_web.cpp  POST /browser/close: the O button held in the PS5 browser (editor) closes the
                    browser. The page cannot do that itself (window.close() and history.back() do
                    nothing there), so the module brings the Home to the front as the PS button does
@@ -325,6 +333,7 @@ HH_FUNCS = r"""
    listens on its port. */
 #include <fcntl.h>
 #include <poll.h>
+#include <time.h>
 #ifndef MSG_NOSIGNAL
 #define MSG_NOSIGNAL 0x20000 /* FreeBSD: no SIGPIPE when the other side has gone */
 #endif
@@ -360,14 +369,15 @@ int zt_hh_connect(int fd, int port, int ms) {
 }
 
 /* one request to 127.0.0.1:port; the answer's first bytes go into buf (always
-   ended with 0). 0, or the errno of the connect; *got = bytes of the answer */
-int zt_hh_ask(int port, const char *request, char *buf, size_t size, size_t *got) {
+   ended with 0). 0, or the errno of the connect; *got = bytes of the answer.
+   wait_s: how long the answer may take */
+int zt_hh_ask(int port, const char *request, char *buf, size_t size, size_t *got, int wait_s = 3) {
   *got = 0;
   buf[0] = '\0';
   const int fd = socket(AF_INET, SOCK_STREAM, 0);
   if (fd < 0)
     return errno ? errno : EMFILE;
-  timeval tv = {3, 0};
+  timeval tv = {wait_s, 0};
   setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
   const int err = zt_hh_connect(fd, port, 2000);
@@ -582,6 +592,36 @@ void zt_ls_adopt() {
   logf("homescreen: live wallpaper of Home Hider: %s", on ? "was on, LiveShell stays on" : "was not on");
 }
 
+/* LiveShell keeps in its config.txt whether the video is on. Turned off with our
+   switch it says "enabled=0" there, and a LiveShell started later would come up
+   without a video. Called before it is started because the switch was turned on:
+   that one digit is set to 1 (nothing else in the file is touched; LiveShell does
+   not run then, so nobody else writes it). */
+void zt_ls_saved_on() {
+  static const char kFile[] = "/user/data/LiveShell/config.txt";
+  static const char kOff[] = "enabled=0";
+  const int fd = open(kFile, O_RDWR);
+  if (fd < 0)
+    return; /* no config yet: LiveShell starts with the video on */
+  char text[4096];
+  const ssize_t n = pread(fd, text, sizeof(text) - 1, 0);
+  if (n > 0) {
+    text[n] = '\0';
+    for (const char *at = text; (at = strstr(at, kOff)) != nullptr; at += sizeof(kOff) - 1) {
+      const char after = at[sizeof(kOff) - 1];
+      if ((at != text && at[-1] != '\n') || (after != '\n' && after != '\r' && after != '\0'))
+        continue; /* not the line itself */
+      const bool ok = pwrite(fd, "1", 1, (off_t)(at - text) + (off_t)sizeof(kOff) - 2) == 1;
+      logf("homescreen: LiveShell had the video turned off (config.txt): %s",
+           ok ? "turned on again before its start" : strerror(errno));
+      break;
+    }
+  }
+  close(fd);
+}
+
+/* why: "start" (the payload's own start) or "menu" (the switch was turned on in
+   Options > PS5 Theme Studio > Tools or in the Studio) */
 void zt_ls_start(const char *why) {
   if (!zt_ls_wanted())
     return;
@@ -597,8 +637,57 @@ void zt_ls_start(const char *why) {
          ZT_LS_PORT);
     return;
   }
+  if (strcmp(why, "menu") == 0)
+    zt_ls_saved_on();
   if (!zt_send_elf("LiveShell " ZT_LS_VERSION, zt_ls_elf, (size_t)(zt_ls_elf_end - zt_ls_elf), ZT_LS_SIZE))
     notify("ZhiThemes: LiveShell could not be started (no ELF loader on port %d).", kLoaderPort);
+}
+
+/* The live wallpaper's switch while LiveShell runs: the ShellUI (zt_live_set in
+   zt_tools.cpp) leaves liveshell_show or liveshell_hide in our folder, and
+   LiveShell is told here: /api/on shows the video again, /api/off takes only the
+   video away. LiveShell keeps running then. Its other way out (/api/shutdown) ends
+   SceShellUI so that the system starts a clean one, and the screen stays black for
+   about 20 s until the new home screen has the theme again.
+   Asked from here and not from the ShellUI: LiveShell answers /api/off only when
+   the Home's thread has let go of the video (about 2 s, it waits up to 8 s), and a
+   caller that hangs up before the answer could end LiveShell (plain send(), SIGPIPE
+   not ignored there). So the answer is waited for, 15 s at most.
+   A request that finds nobody on LiveShell's port is kept for a while: LiveShell
+   may be starting (a "hide" right after a "show"), or just gone ("show"). */
+void zt_ls_show_tick() {
+  for (int show = 0; show < 2; ++show) {
+    const std::string ask = std::string(kDir) + (show ? "/liveshell_show" : "/liveshell_hide");
+    struct stat sb = {};
+    if (stat(ask.c_str(), &sb) != 0)
+      continue;
+    const long long age = (long long)time(nullptr) - (long long)sb.st_mtime;
+    if (age < 0 || age > 60) { /* from before a restart: no longer meant */
+      unlink(ask.c_str());
+      continue;
+    }
+    char buf[512];
+    size_t got = 0;
+    const int err = zt_hh_ask(ZT_LS_PORT, show ? "GET /api/on HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n"
+                                               : "GET /api/off HTTP/1.0\r\nHost: 127.0.0.1\r\n\r\n",
+                              buf, sizeof(buf), &got, 15);
+    if (err) {
+      if (age < 20)
+        continue; /* looked at again in half a second */
+      unlink(ask.c_str());
+      if (show || err != ECONNREFUSED) /* "hide" and no LiveShell: nothing shows, nothing to say */
+        logf("homescreen: live wallpaper %s: LiveShell did not answer on :%d (%s)", show ? "on" : "off", ZT_LS_PORT,
+             strerror(err));
+      continue;
+    }
+    unlink(ask.c_str());
+    const char *body = strstr(buf, "\r\n\r\n");
+    if (strstr(buf, "\"ok\":true"))
+      logf("homescreen: live wallpaper %s: LiveShell %s", show ? "on" : "off",
+           show ? "shows the video again" : "took the video away and keeps running without it");
+    else
+      logf("homescreen: live wallpaper %s: LiveShell said '%s'", show ? "on" : "off", body ? body + 4 : buf);
+  }
 }
 """
 
@@ -911,8 +1000,13 @@ def main():
     patch(main_cpp,
           b'    if (zt_wait_watching_hens(3000))\n'
           b'      return 0;\n',
-          b'    if (zt_wait_watching_hens(3000))\n'
-          b'      return 0;\n'
+          b'    /* PS5 Theme Creator edition: the 3 s wait in six parts, so that the live\n'
+          b'       wallpaper\'s switch is answered within half a second */\n'
+          b'    for (int zt_part = 0; zt_part < 6; ++zt_part) {\n'
+          b'      if (zt_wait_watching_hens(500))\n'
+          b'        return 0;\n'
+          b'      zt_ls_show_tick();\n'
+          b'    }\n'
           b'    /* PS5 Theme Creator edition: Options > Tools (or the Studio) turned Home Screen\n'
           b'       Manager or the live wallpaper on */\n'
           b'    for (int which = 0; which < 2; ++which) {\n'
@@ -1034,29 +1128,31 @@ def main():
           b'  return std::string("{\\"ok\\":true,\\"on\\":") + (zt_ls_on() ? "true" : "false") + ",\\"running\\":" +\n'
           b'         (zt_ls_running() ? "true" : "false") + ",\\"version\\":\\"%(lsv)s\\",\\"port\\":%(lsport)d}";\n'
           b'}\n'
-          b'/* on: the payload starts LiveShell within 3 s (it looks for liveshell_start).\n'
-          b'   off: LiveShell is asked to shut down. "" or what went wrong. */\n'
+          b'/* The switch. LiveShell itself is asked by the payload\'s own program, which looks\n'
+          b'   for the marks left here every half second (zt_ls_show_tick in main.cpp says why\n'
+          b'   not from here; this runs on the Home\'s thread when the menu is used).\n'
+          b'   on: a LiveShell that runs shows the video again (liveshell_show); one that does\n'
+          b'   not run is started within 3 s (liveshell_start).\n'
+          b'   off: a LiveShell that runs takes the video away (liveshell_hide) and keeps\n'
+          b'   running without it until the PS5 restarts; nothing restarts the home screen.\n'
+          b'   The mark is left when nothing listens too: LiveShell may just be starting.\n'
+          b'   "" or what went wrong. */\n'
           b'std::string zt_live_set(bool on) {\n'
           b'  zt_touch(ZT_DIR "/liveshell_seen"); /* the choice is made here now, not taken from Home Hider */\n'
           b'  if (on) {\n'
+          b'    unlink(ZT_DIR "/liveshell_hide");\n'
           b'    if (!zt_touch(ZT_DIR "/liveshell_on"))\n'
           b'      return "cannot write to the ZhiThemes folder";\n'
-          b'    if (!zt_ls_running() && !zt_touch(ZT_DIR "/liveshell_start"))\n'
+          b'    if (!zt_touch(zt_ls_running() ? ZT_DIR "/liveshell_show" : ZT_DIR "/liveshell_start"))\n'
           b'      return "cannot write to the ZhiThemes folder";\n'
           b'    return "";\n'
           b'  }\n'
           b'  unlink(ZT_DIR "/liveshell_start");\n'
+          b'  unlink(ZT_DIR "/liveshell_show");\n'
           b'  if (unlink(ZT_DIR "/liveshell_on") != 0 && errno != ENOENT)\n'
           b'    return "cannot write to the ZhiThemes folder";\n'
-          b'  if (zt_ls_running()) {\n'
-          b'    /* LiveShell ends SceShellUI when it shuts down, so that the system starts a\n'
-          b'       clean one (no module, no video). This session ends with it: the mark tells\n'
-          b'       the next one that it was no crash (zt_log.cpp, open_session_locked) */\n'
-          b'    zt_touch(ZT_DIR "/shellui_restart");\n'
-          b'    zt_logl(\'I\', "live wallpaper off: LiveShell shuts down and restarts the home screen, this session ends with it");\n'
-          b'  }\n'
-          b'  std::string got;\n'
-          b'  zt_local_ask(%(lsport)d, "GET /api/shutdown HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n", got);\n'
+          b'  if (!zt_touch(ZT_DIR "/liveshell_hide"))\n'
+          b'    return "cannot write to the ZhiThemes folder";\n'
           b'  return "";\n'
           b'}\n'
           b'\n'
@@ -1127,47 +1223,6 @@ def main():
           done=b'  if (tool == "openhh") {')
 
     # the Studio: is the live wallpaper on, and on/off (the editor's server; patch 13 keeps web pages out)
-    # a session that LiveShell ended (live wallpaper off: it restarts SceShellUI) is no crash: zt_live_set() leaves
-    # shellui_restart, the next session says so instead of "CRASHED" and does not paste the recorder
-    zlog = os.path.join(src, "shellui", "src", "zt_log.cpp")
-    patch(zlog,
-          b'  const bool unclosed = file_size(kOpenMark) >= 0;\n',
-          b'  const bool unclosed = file_size(kOpenMark) >= 0;\n'
-          b'  /* PS5 Theme Creator edition: the live wallpaper was turned off a moment ago, and\n'
-          b'     LiveShell restarts the ShellUI then (zt_live_set in zt_tools.cpp leaves the mark) */\n'
-          b'  struct stat zt_rs = {};\n'
-          b'  const bool zt_restart = stat(ZT_DIR "/shellui_restart", &zt_rs) == 0 &&\n'
-          b'                          (long long)g_start.tv_sec - (long long)zt_rs.st_mtime < 120;\n'
-          b'  unlink(ZT_DIR "/shellui_restart");\n'
-          b'  bool zt_no_crash = false;\n',
-          done=b'const bool zt_restart = stat(')
-    patch(zlog,
-          b'    } else {\n'
-          b'      h = line_head(line, sizeof(line), \'E\');\n'
-          b'      n = snprintf(line + h, sizeof(line) - h,\n'
-          b'                   "==== previous session CRASHED (no clean end, and the PS5 kept running: "\n'
-          b'                   "the ShellUI went down) ====\\n");\n'
-          b'    }\n'
-          b'    if (n > 0)\n'
-          b'      append_locked(line, h + (size_t)n, true);\n'
-          b'    paste_recorder_locked(last);\n',
-          b'    } else if (zt_restart) {\n'
-          b'      zt_no_crash = true;\n'
-          b'      h = line_head(line, sizeof(line), \'I\');\n'
-          b'      n = snprintf(line + h, sizeof(line) - h,\n'
-          b'                   "==== previous session ended with a restart of the home screen: the live "\n'
-          b'                   "wallpaper was turned off, and LiveShell restarts the ShellUI then ====\\n");\n'
-          b'    } else {\n'
-          b'      h = line_head(line, sizeof(line), \'E\');\n'
-          b'      n = snprintf(line + h, sizeof(line) - h,\n'
-          b'                   "==== previous session CRASHED (no clean end, and the PS5 kept running: "\n'
-          b'                   "the ShellUI went down) ====\\n");\n'
-          b'    }\n'
-          b'    if (n > 0)\n'
-          b'      append_locked(line, h + (size_t)n, true);\n'
-          b'    if (!zt_no_crash)\n'
-          b'      paste_recorder_locked(last);\n',
-          done=b'} else if (zt_restart) {')
     web = os.path.join(src, "shellui", "src", "theme_web.cpp")
     patch(web,
           b'  if (method == "POST" && path == "/log/clear") {\n',

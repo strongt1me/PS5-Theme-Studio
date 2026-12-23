@@ -16,8 +16,8 @@ from .covers import image_kind
 # ---------------------------------------------------------------------------
 # the home screen: Home Screen Manager (lazyboy6791, GPL-3.0, the successor of Home Hider by Euphoric-Dev) and the
 # live wallpaper of LiveShell (ZiZc3, GPL-3.0) on the console. Only their HTTP interfaces are used; none of their
-# code is part of this program. Both come with the PS5 payload of PS5 Theme Studio, which starts them; whether the
-# live wallpaper is on is the payload's to say (GET /live, POST /live/power on its own port).
+# code is part of this program. Both come with the PS5 payload of PS5 Theme Studio, which starts them; the live
+# wallpaper's switch is the payload's (GET /live, POST /live/power on its own port).
 # ---------------------------------------------------------------------------
 
 HH_PORT = 9797              # Home Screen Manager's menu and API
@@ -29,11 +29,13 @@ MAX_HOME_NAME = 64
 MAX_HOME_ITEMS = 2000
 MAX_LIVE_VIDEOS = 500
 MAX_LIVE_VIDEO = 8 << 30    # LiveShell's own limit
-# Turned off, LiveShell ends the home screen of the PS5 (SceShellUI) so that a clean one starts: it still answers for
-# a few seconds, then the payload's own server is away until the payload is back in the new home screen (about 20 s,
-# measured on a PS5 with firmware 12.00). Until that is over the state is "stopping", not "on" and not a failure.
-LIVE_STOP_S = 30            # ... and when the payload was never seen away, it is over after this long
-LIVE_STOP_MAX_S = 60        # never longer than this: then the console is asked as always
+# The switch is the payload's (POST /live/power: it starts LiveShell, and with the PS5 from then on), whether the video
+# shows is LiveShell's own "enabled" (its /api/state). Turned off, only the video goes: LiveShell keeps running
+# without one until the PS5 restarts (shutting it down would restart the home screen, about 20 s of black screen).
+# The console follows the switch within seconds (the payload tells LiveShell within half a second, the video is gone
+# about 2 s later, a start takes a few seconds). For that long the state is what was asked for here ("stopping", or
+# on and not running yet); then the console's own word counts again.
+LIVE_TURN_S = 30
 CONTROL = re.compile(r'[\x00-\x1f\x7f]')
 
 
@@ -334,70 +336,64 @@ class HomeApi:
                 return i
         return -1
 
-    def _lv_stopping(self, gone=False):
-        """How long ago the live wallpaper was turned off here, in seconds, or None when that is over (see
-        LIVE_STOP_S). gone: the payload did not answer just now."""
+    @staticmethod
+    def _lv_shown(st):
+        """LiveShell runs and has its video on. Turned off it keeps running without one, so that it answers is
+        not enough; started by hand (Payload Manager) it has it on without the payload's switch."""
+        return st is not None and st.get('enabled') is not False
+
+    def _lv_turning(self):
+        """What the switch was set to here a moment ago (True or False), or None when that is over (LIVE_TURN_S)."""
         be = self.be
-        stop = be.live_stop
-        if stop is None:
+        want = be.live_want
+        if want is None:
             return None
-        age = time.monotonic() - stop['at']
-        if age < 0 or age > LIVE_STOP_MAX_S:
-            be.live_stop = None
+        age = time.monotonic() - want['at']
+        if age < 0 or age > LIVE_TURN_S:
+            be.live_want = None
             return None
-        if gone:
-            stop['gone'] = True
-        return age
+        return want['on']
 
     def _lv_state(self, host):
         be = self.be
-        stopping = {'ok': True, 'enabled': False, 'running': False, 'stopping': True, 'version': '',
-                    'port': be.live_port, 'current': '', 'status': '', 'videos': []}
-        try:
-            ctl = self._lv_payload(host, 'GET', '/live')
-        except Ps5Error as e:
-            if e.reason in ('unreachable', 'timeout', 'connection-lost') and self._lv_stopping(gone=True) is not None:
-                return stopping         # the home screen is starting again, and the payload's server with it
-            raise
+        ctl = self._lv_payload(host, 'GET', '/live')
         st = self._lv_shell(host)
-        stopping['version'] = clean_text(ctl.get('version'), 40)
-        if ctl['on']:
-            be.live_stop = None         # turned on again, here or on the console
+        shown = self._lv_shown(st)
+        want = self._lv_turning()
+        if want is not None and (want == shown or (st is None and not want)):
+            want = be.live_want = None      # the console has followed
+        if want is None or st is None:
+            # LiveShell runs: its own word. It does not: on means that the payload starts it (or is starting it)
+            enabled, running, stopping = (shown if st is not None else ctl['on']), shown, False
         else:
-            age = self._lv_stopping()
-            if age is not None:
-                stop = be.live_stop
-                if st is not None or not (age >= LIVE_STOP_S or (stop and stop['gone'])):
-                    return stopping     # LiveShell is still shutting down, or the home screen has not restarted yet
-                be.live_stop = None
+            # turned on, and LiveShell has not put the video back yet; or turned off, and it still shows it
+            enabled, running, stopping = want, False, not want
+        src = st if running else {}
         videos, seen = [], set()
-        for v in map(live_video, (st['videos'] if st else [])[:MAX_LIVE_VIDEOS]):
+        for v in map(live_video, src.get('videos', [])[:MAX_LIVE_VIDEOS]):
             if v and v['path'] not in seen:
                 seen.add(v['path'])
                 videos.append(v)
-        cur = st.get('current') if st else ''
-        # LiveShell started by hand (Payload Manager) runs without the payload's switch: it counts as on
-        return {'ok': True, 'enabled': ctl['on'] or st is not None, 'running': st is not None, 'stopping': False,
-                'version': clean_text(ctl.get('version'), 40), 'port': self.be.live_port,
-                'current': cur if live_path_ok(cur) else '', 'status': clean_text(st.get('status'), 200) if st else '',
+        cur = src.get('current', '')
+        return {'ok': True, 'enabled': enabled, 'running': running, 'stopping': stopping,
+                'version': clean_text(ctl.get('version'), 40), 'port': be.live_port,
+                'current': cur if live_path_ok(cur) else '', 'status': clean_text(src.get('status'), 200),
                 'videos': videos}
 
     def _lv_power(self, host, on):
-        was = None if on else self._lv_shell(host)
         self._lv_payload(host, 'POST', '/live/power?on=%d' % on)
-        # only a LiveShell that runs ends the home screen when it is turned off
-        self.be.live_stop = None if was is None else {'at': time.monotonic(), 'gone': False}
+        self.be.live_want = {'on': on, 'at': time.monotonic()}
         self.be.log.add('api: live wallpaper %s' % ('on' if on else 'off'))
         return {'ok': True}
 
     def _lv_gone(self):
-        e = Ps5Error('rejected', 'LiveShell is not running. Turn the live wallpaper on first.')
+        e = Ps5Error('rejected', 'The live wallpaper is off. Turn it on first.')
         e.port = self.be.live_port
         return e
 
     def _lv_act(self, host, act, path):
         st = self._lv_shell(host)
-        if st is None:
+        if not self._lv_shown(st):
             raise self._lv_gone()
         i = self._lv_index(st, path)
         v = live_video(st['videos'][i]) if i >= 0 else None

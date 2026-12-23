@@ -7,10 +7,12 @@ screen's tiles, makes folders and more. The Studio's Home screen view works thro
 9797. LiveShell by ZiZc3 (GPL-3.0, https://github.com/ZiZc3/LiveShell) plays a video behind the Home
 screen; Home Hider had it built in, Home Screen Manager has not, so the payload carries it next to it.
 
-PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with one change:
-only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out. LiveShell is
-the liveshell.elf that comes in the same source tree, unchanged. The payload hands both to the PS5's
-ELF loader (apply_creator_patches.py, patch 11), so one ELF is enough.
+PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with two changes:
+only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out; and its menu
+and folder page speak German, Spanish, French and Italian besides English (build/homescreen_i18n/:
+one block of script per page, which translates what the page shows). LiveShell is the liveshell.elf
+that comes in the same source tree, unchanged. The payload hands both to the PS5's ELF loader
+(apply_creator_patches.py, patch 11), so one ELF is enough.
 
   python build/homescreen_bundle.py fetch              gets the pinned source (git, by its commit, each
                                                        file as the commit has it) into the cache and
@@ -20,6 +22,13 @@ ELF loader (apply_creator_patches.py, patch 11), so one ELF is enough.
                                                        PS5 payload SDK), checked against its SHA-256
   python3 build/homescreen_bundle.py header WORK OUT   the header the payload includes (build_elf.sh)
   python build/homescreen_bundle.py check-source [DIR] is the source ZIP in DIR (default: the cache)?
+  python build/homescreen_bundle.py pins               the tree SHA-256 of the changed source as it is now
+
+After a change to what goes into the source (build/homescreen_i18n/, KEEP_FONTS, STUDIO_CHANGES): put
+what "pins" prints into SOURCE_TREE_SHA256, build once with build/build_elf.sh and take ELF_SHA256 and
+ELF_SIZE from what it reports (build_elf.sh sets up the compiler of the releases; "build" called alone
+uses the system's clang, which can give a file that differs from run to run), then run "fetch" again
+so that the source ZIP in the cache is the new one.
 
 The files are kept outside the repository, in ~/.ps5-theme-studio/homescreenmanager/<version>/. The
 source ZIP (the changed Home Screen Manager source, with liveshell.elf and LiveShell's source in
@@ -29,6 +38,7 @@ compiler give the same HomeScreenManager.elf, byte for byte; any other result is
 """
 import hashlib
 import io
+import json
 import os
 import re
 import shutil
@@ -47,12 +57,12 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 give it (the compiler and SDK of the releases, see
 # .github/workflows/rebuild.yml); another compiler or SDK gives another file
-ELF_SHA256 = "a9dda34d2ae8c908b3a5ff66cb79be43c2c990cf45285927211d0d16581e41f9"
-ELF_SIZE = 1968688
+ELF_SHA256 = "e3c2e4dc1d259f0a3891d8a44a7a2d3ed30c08a8f51d6e7a2560fa6a97c08a55"
+ELF_SIZE = 2263600
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "9fc8c902fe8a117057b3c3873219b2221188c7e449cc74655f841d97cc42a024"
+SOURCE_TREE_SHA256 = "411e8a0f40f07b6571e1751307ab85fcd47ffd2c4656606928989e1ebe8599a0"
 CHANGED = "2026-12-23"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
@@ -103,13 +113,25 @@ STUDIO_CHANGES = """# Changes by PS5 Theme Studio
 
 This is the source of the Home Screen Manager that comes inside the PS5 payload of PS5 Theme Studio
 (https://github.com/strongt1me/PS5-Theme-Studio). It is Home Screen Manager %(v)s by lazyboy6791
-(%(home)s, commit %(commit)s, GPL-3.0) with one change, made on %(day)s:
+(%(home)s, commit %(commit)s, GPL-3.0) with two changes, made on %(day)s:
 
 - Seven of the ten built-in system fonts were left out, because their files state no free license:
   Copperplate Gothic Bold, Batman Forever Alternate, Mortal Kombat 4, Angry Birds, Distant Galaxy,
   God of War and Homoarakhn. Black Ops One, Shojumaru and Firecat stay in. For this,
   `third_party/fonts/` holds three font files, `tools/embed_fonts.py` lists three fonts,
   `src/fonts_data.h` was generated again from them, and `third_party/fonts/NOTICE.txt` says so.
+
+- The menu and the folder page speak German, Spanish, French and Italian besides English. For this,
+  `web/index.html` and `web/folder.html` got one block of script each, at the end of the page (the
+  lines of the page's own script keep their numbers), and `src/webui_html.h` and `src/folder_html.h`
+  were generated again from the two pages with `tools/embed.py`. The block is
+  `studio-i18n/runtime.js` with the texts of `studio-i18n/de.json`, `es.json`, `fr.json` and
+  `it.json` filled in (English text -> translation; the folder page carries only the entries that
+  `studio-i18n/folder.json` lists). `build/homescreen_bundle.py` of PS5 Theme Studio puts it
+  together. The block translates what the page shows, takes the language of the browser (on the
+  PS5: of the console) and adds a language switch next to the light/dark button of the menu; the
+  choice is kept in that browser. The pages' own code and the program on the console were not
+  changed: a text nobody translated stays English, and so do the pop-ups on the PS5.
 
 Nothing else was changed; the README and the tests still describe the ten fonts of the original.
 `third_party/liveshell/` (LiveShell %(ls)s by ZiZc3, GPL-3.0: `liveshell.elf` and its source) is as
@@ -221,8 +243,112 @@ def fonts_header(files):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+# ---------------------------------------------------------------- the languages of the menu
+I18N = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_i18n")
+LANGS = ("de", "es", "fr", "it")        # English is the page itself
+I18N_FILES = ("runtime.js", "folder.json") + tuple("%s.json" % code for code in LANGS)
+I18N_TREE = "studio-i18n/"              # where the source tree keeps these files
+# the page, the header that carries it, its symbol there, with the language switch?
+PAGES = (("web/index.html", "src/webui_html.h", "WEBUI_HTML", True),
+         ("web/folder.html", "src/folder_html.h", "FOLDER_HTML", False))
+I18N_DATA = "/*HSM_I18N_DATA*/{ k: [], t: {} }"
+I18N_PICKER = "/*HSM_I18N_PICKER*/false"
+
+
+def i18n_files(folder=I18N):
+    """{name: bytes} of the files of the translation block, line ends as on Linux."""
+    out = {}
+    for name in I18N_FILES:
+        with open(os.path.join(folder, name), "rb") as f:
+            out[name] = f.read().replace(b"\r\n", b"\n")
+    return out
+
+
+def i18n_tables(src):
+    """(keys, {language: {key: text}}, keys of the folder page) of the files {name: bytes}. A key is the English
+    text as the page writes it; every language has every key."""
+    def no_twice(pairs):
+        table = dict(pairs)
+        if len(table) != len(pairs):
+            sys.exit("ERROR: a text is listed twice in a file of %s" % I18N)
+        return table
+    tables = {code: json.loads(src["%s.json" % code].decode("utf-8"), object_pairs_hook=no_twice) for code in LANGS}
+    keys = list(tables[LANGS[0]])
+    for code in LANGS:
+        if set(tables[code]) != set(keys):
+            odd = sorted(set(tables[code]) ^ set(keys))
+            sys.exit("ERROR: %s.json and %s.json do not list the same texts: %r" % (LANGS[0], code, odd[:3]))
+        if not all(isinstance(v, str) and v for v in tables[code].values()):
+            sys.exit("ERROR: %s.json has an entry without a text" % code)
+    folder = json.loads(src["folder.json"].decode("utf-8"))
+    if not folder or set(folder) - set(keys):
+        sys.exit("ERROR: folder.json lists texts that %s.json does not have" % LANGS[0])
+    return keys, tables, folder
+
+
+def i18n_script(src, picker, only=None):
+    """The <script> block for one page: runtime.js with the texts filled in (only: the keys this page needs)."""
+    keys, tables, _ = i18n_tables(src)
+    if only is not None:
+        keys = [k for k in keys if k in only]
+    data = json.dumps({"k": keys, "t": {code: [tables[code][k] for k in keys] for code in LANGS}},
+                      ensure_ascii=False, separators=(",", ":"))
+    # inside a <script>: no "<" that the page's parser could take for a tag, no line ends of other scripts
+    data = data.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
+    js = src["runtime.js"].decode("utf-8")
+    for mark, value in ((I18N_DATA, data), (I18N_PICKER, "true" if picker else "false")):
+        if js.count(mark) != 1:
+            sys.exit("ERROR: runtime.js has not exactly one %s" % mark)
+        js = js.replace(mark, value)
+    if "</script" in js.lower() or "<!--" in js:
+        sys.exit("ERROR: runtime.js would end the <script> block it is put into")
+    return "<script>\n" + js + "</script>\n"
+
+
+def with_languages(html, script):
+    """The page with the block at its end: after the page's own script, whose lines keep their numbers (the page
+    names a line when its script fails), and after everything the page is written with."""
+    text = html.decode("utf-8")
+    if (text.count("<script>") != 1 or text.count("</script>") != 1 or text.count("</body>") != 1
+            or text.index("</script>") > text.index("</body>") or '<html lang="en"' not in text[:400]):
+        sys.exit("ERROR: a page of the source is not built as expected (one <script>, one </body>, <html lang=\"en\">)")
+    return text.replace("</body>", script + "</body>").encode("utf-8")
+
+
+def page_header(files, page, symbol):
+    """The header for a page as tools/embed.py of the tree writes it (run on the tree, line ends as on Linux)."""
+    tmp = tempfile.mkdtemp(prefix="hsm-page-")
+    try:
+        for name in ("tools/embed.py", page):
+            path = os.path.join(tmp, *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(files[name])
+        out = os.path.join(tmp, "page.h")
+        run([sys.executable, "-I", os.path.join(tmp, "tools", "embed.py"), os.path.join(tmp, *page.split("/")), out, symbol])
+        with open(out, "rb") as f:
+            return f.read().replace(b"\r\n", b"\n")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def add_languages(files, src=None):
+    """The second change, in place: both pages get their block, their headers are generated again, and the files
+    of the block go into the tree."""
+    src = src or i18n_files()
+    folder = set(i18n_tables(src)[2])
+    for page, header, symbol, picker in PAGES:
+        if page not in files or header not in files or "tools/embed.py" not in files:
+            sys.exit("ERROR: the source has no %s, %s or tools/embed.py" % (page, header))
+        files[page] = with_languages(files[page], i18n_script(src, picker, None if picker else folder))
+        files[header] = page_header(files, page, symbol)
+    for name, data in src.items():
+        files[I18N_TREE + name] = data
+
+
 def prepare(files):
-    """PS5 Theme Studio's change to the source tree {path: bytes}: only the fonts with a free license stay in."""
+    """PS5 Theme Studio's changes to the source tree {path: bytes}: only the fonts with a free license stay in,
+    and the menu and the folder page speak five languages."""
     files = dict(files)
     if sha256_bytes(files.get(LS_ELF, b"")) != LS_SHA256:
         sys.exit("ERROR: %s in the source is not LiveShell %s" % (LS_ELF, LS_VERSION))
@@ -239,6 +365,7 @@ def prepare(files):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
+    add_languages(files)
     notes = {"v": VERSION, "day": CHANGED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")
@@ -391,8 +518,9 @@ def header_text(hsm_path, ls_path):
         "/* generated by build/homescreen_bundle.py: do not edit.\n"
         "   %(name)s %(v)s by lazyboy6791 (GPL-3.0), built by PS5 Theme Studio from\n"
         "   %(home)s (commit %(commit)s)\n"
-        "   with only the fonts that have a free license, and LiveShell %(lsv)s by ZiZc3 (GPL-3.0),\n"
-        "   unchanged: %(lshome)s  (source of both: %(src)s) */\n"
+        "   with only the fonts that have a free license and its menu in five languages, and\n"
+        "   LiveShell %(lsv)s by ZiZc3 (GPL-3.0), unchanged: %(lshome)s\n"
+        "   (source of both: %(src)s) */\n"
         "#pragma once\n"
         "#define ZT_HH_VERSION \"%(v)s\"\n"
         "#define ZT_HH_SHA256 \"%(sha)s\"\n"

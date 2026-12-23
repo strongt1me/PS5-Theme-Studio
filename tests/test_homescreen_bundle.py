@@ -1,5 +1,6 @@
 """build/homescreen_bundle.py: Home Screen Manager goes into the payload as PS5 Theme Studio builds it from the
-pinned source (only the fonts with a free license), LiveShell as the pinned, unchanged file of that source."""
+pinned source (only the fonts with a free license, its menu in five languages: tests/test_homescreen_i18n.py),
+LiveShell as the pinned, unchanged file of that source."""
 import hashlib
 import io
 import os
@@ -20,11 +21,19 @@ EMBED = ('import sys\nFONTS = [\n' + "".join('    ("%s", "%s"),\n' % (f, f.title
          + ']\nopen(sys.argv[1], "w").write("/* %d fonts */\\n" % len(FONTS))\n')
 
 
+PAGE = (b'<!DOCTYPE html>\n<html lang="en">\n<head><title>Home Screen Manager</title></head>\n<body>\n'
+        b'<button id="themeBtn">Light mode</button>\n<script>\nvar a = 1;\n</script>\n</body>\n</html>\n')
+EMBED_PAGE = (b'import sys\ndata = open(sys.argv[1], "rb").read()\n'
+              b'open(sys.argv[2], "w").write("/* %s: %d bytes */\\n" % (sys.argv[3], len(data)))\n')
+
+
 def tree():
     """A small source tree with the parts prepare() touches."""
     files = {"Makefile": b"all:\n", "src/main.c": b"int main(void) { return 0; }\n", "src/fonts_data.h": b"/* 10 fonts */\n",
              "tools/embed_fonts.py": EMBED.encode(), hb.LS_ELF: LIVESHELL,
-             "third_party/fonts/NOTICE.txt": b"ten fonts\n"}
+             "third_party/fonts/NOTICE.txt": b"ten fonts\n",
+             "web/index.html": PAGE, "web/folder.html": PAGE.replace(b"Home Screen Manager", b"Folder"),
+             "tools/embed.py": EMBED_PAGE, "src/webui_html.h": b"/* old */\n", "src/folder_html.h": b"/* old */\n"}
     for font in hb.KEEP_FONTS + hb.DROP_FONTS:
         files["third_party/fonts/%s.ttf" % font] = b"font " + font.encode()
     return files
@@ -62,12 +71,20 @@ class Bundle(unittest.TestCase):
         self.assertEqual(after["src/fonts_data.h"], b"/* 3 fonts */\n")      # generated again, line ends of Linux
         self.assertIn(b"Black Ops One", after["third_party/fonts/NOTICE.txt"])
         changes = after["STUDIO-CHANGES.md"].decode()
-        for part in (hb.COMMIT, hb.CHANGED, "Seven of the ten", "GPL-3.0"):
+        for part in (hb.COMMIT, hb.CHANGED, "with two changes", "Seven of the ten", "German, Spanish, French and Italian",
+                     "`studio-i18n/runtime.js`", "GPL-3.0"):
             self.assertIn(part, changes)
+        # the menu and the folder page got their languages, and their headers were generated again
+        for page, header, symbol, picker in hb.PAGES:
+            self.assertIn(b"var PICKER = %s;" % (b"true" if picker else b"false"), after[page])
+            self.assertEqual(after[header], b"/* %s: %d bytes */\n" % (symbol.encode(), len(after[page])))
+        self.assertEqual(sorted(n for n in after if n.startswith(hb.I18N_TREE)), sorted(hb.I18N_TREE + n for n in hb.I18N_FILES))
         # nothing else is touched, and the tree given stays as it was
         same = [n for n in before if n in after and before[n] == after[n]]
-        self.assertEqual(sorted(same), sorted(["Makefile", "src/main.c", hb.LS_ELF] + ["third_party/fonts/%s.ttf" % f for f in hb.KEEP_FONTS]))
-        self.assertEqual(len(before), 6 + 10)
+        self.assertEqual(sorted(same), sorted(["Makefile", "src/main.c", "tools/embed.py", hb.LS_ELF]
+                                              + ["third_party/fonts/%s.ttf" % f for f in hb.KEEP_FONTS]))
+        self.assertEqual(sorted(set(after) - set(before)), sorted(["STUDIO-CHANGES.md"] + [hb.I18N_TREE + n for n in hb.I18N_FILES]))
+        self.assertEqual(before, tree())
 
     def test_a_source_that_is_not_the_expected_one_is_refused(self):
         for change in (lambda f: f.update({hb.LS_ELF: b"\x7fELF another"}),
@@ -221,6 +238,15 @@ class Bundle(unittest.TestCase):
             self.assertNotIn(b"\r\n", z.read(hb.ZIP_ROOT + "Makefile"))
             for part in (b"LICENSE", b"STUDIO-CHANGES.md", b"third_party/liveshell/"):
                 self.assertTrue(any(part in n.encode() for n in names), part)
+            # the languages: the files of the block as this repository has them, the block in both pages
+            for name, data in hb.i18n_files().items():
+                self.assertEqual(z.read(hb.ZIP_ROOT + hb.I18N_TREE + name), data, name)
+            for page, header, symbol, picker in hb.PAGES:
+                html = z.read(hb.ZIP_ROOT + page).decode("utf-8")
+                self.assertEqual(html.count("<script>"), 2, page)
+                self.assertIn("var PICKER = %s;" % ("true" if picker else "false"), html)
+                self.assertIn('<html lang="en"', html[:400])                 # the program looks for it there
+                self.assertIn(symbol.encode(), z.read(hb.ZIP_ROOT + header))
 
     real_ls = hb.LS_SHA256
 
@@ -258,18 +284,47 @@ class Patches(unittest.TestCase):
         self.assertIn("send(fd, elf + at, size - at, MSG_NOSIGNAL)", self.src)       # no SIGPIPE
         self.assertNotIn("const bool up = connect(", self.src)
 
-    def test_a_restart_by_liveshell_is_not_called_a_crash(self):
-        # turned off, LiveShell restarts SceShellUI: the mark is left before it is asked, and only while it runs
-        at = self.src.index('unlink(ZT_DIR "/liveshell_on")')
-        off = self.src[at:self.src.index('std::string zt_tools_json() {', at)]
-        self.assertLess(off.index('if (zt_ls_running()) {'), off.index('zt_touch(ZT_DIR "/shellui_restart");'))
-        self.assertLess(off.index('zt_touch(ZT_DIR "/shellui_restart");'), off.index('GET /api/shutdown'))
-        # the next session: the mark counts for two minutes, is always removed, and stands before "CRASHED"
-        log = self.src[self.src.index('zlog = os.path.join('):self.src.index('web = os.path.join(')]
-        self.assertIn('(long long)g_start.tv_sec - (long long)zt_rs.st_mtime < 120;', log)
-        self.assertIn('unlink(ZT_DIR "/shellui_restart");', log)
-        self.assertLess(log.index('} else if (zt_restart) {'), log.index('previous session CRASHED', log.index('} else if (zt_restart) {')))
-        self.assertIn("if (!zt_no_crash)\\n'\n          b'      paste_recorder_locked(last);", log)
+    def test_turning_the_live_wallpaper_off_never_restarts_the_home_screen(self):
+        # LiveShell's /api/shutdown ends SceShellUI (about 20 s of black screen): off takes only the video away
+        self.assertNotIn("GET /api/shutdown", self.src)        # named in comments only
+        self.assertNotIn("shellui_restart", self.src)
+        at = self.src.index("std::string zt_live_set(bool on) {")
+        sw = self.src[at:self.src.index("std::string zt_tools_json() {", at)]
+        # the ShellUI only leaves marks (this runs on the Home's thread): nothing is asked of LiveShell from there
+        self.assertNotIn("zt_local_ask(", sw)
+        off = sw[sw.index('unlink(ZT_DIR "/liveshell_start");'):]
+        self.assertLess(off.index('unlink(ZT_DIR "/liveshell_on")'), off.index('zt_touch(ZT_DIR "/liveshell_hide")'))
+        self.assertIn('unlink(ZT_DIR "/liveshell_show");', off)
+        on = sw[:sw.index('unlink(ZT_DIR "/liveshell_start");')]
+        self.assertIn('unlink(ZT_DIR "/liveshell_hide");', on)
+        self.assertIn('zt_ls_running() ? ZT_DIR "/liveshell_show" : ZT_DIR "/liveshell_start"', on)
+        # the payload's own program asks, waits for the answer (LiveShell has no guard against a caller that hangs
+        # up early) and forgets a request from before a restart
+        at = self.src.index("void zt_ls_show_tick() {")
+        tick = self.src[at:self.src.index("\n}\n", at)]
+        self.assertIn('"GET /api/on HTTP/1.0', tick)
+        self.assertIn('"GET /api/off HTTP/1.0', tick)
+        self.assertIn("buf, sizeof(buf), &got, 15);", tick)
+        self.assertLess(tick.index("if (age < 0 || age > 60) {"), tick.index("zt_hh_ask("))
+        self.assertIn("if (age < 20)\n        continue;", tick)
+        # looked at every half second, in the watcher's 3 s wait
+        loop = self.src[self.src.index("for (int zt_part = 0; zt_part < 6; ++zt_part) {"):]
+        self.assertLess(loop.index("if (zt_wait_watching_hens(500))"), loop.index("zt_ls_show_tick();"))
+        self.assertLess(loop.index("zt_ls_show_tick();"), loop.index('"/liveshell_start" : "/homehider_start"'))
+
+    def test_a_liveshell_started_by_the_switch_comes_up_with_the_video(self):
+        # turned off, LiveShell keeps "enabled=0" in its config: one digit is changed before a start by the switch
+        at = self.src.index("void zt_ls_saved_on() {")
+        saved = self.src[at:self.src.index("\n}\n", at)]
+        self.assertIn('"/user/data/LiveShell/config.txt"', saved)
+        self.assertIn('pwrite(fd, "1", 1, (off_t)(at - text) + (off_t)sizeof(kOff) - 2) == 1', saved)
+        self.assertIn("at[-1] != '\\n'", saved)                       # the line itself, not a part of another one
+        self.assertNotIn("O_TRUNC", saved)
+        self.assertNotIn("O_CREAT", saved)
+        at = self.src.index("void zt_ls_start(const char *why) {")
+        start = self.src[at:self.src.index("\n}\n", at)]
+        self.assertLess(start.index("if (err != ECONNREFUSED) {"), start.index('if (strcmp(why, "menu") == 0)\n    zt_ls_saved_on();'))
+        self.assertLess(start.index("zt_ls_saved_on();"), start.index("zt_send_elf("))
 
     def test_only_a_home_hider_is_asked_to_quit(self):
         at = self.src.index("bool zt_hh_retire_old() {")

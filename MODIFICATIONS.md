@@ -30,8 +30,16 @@ source of the binary is.
   LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them.
 - Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
   `build/homescreen_bundle.py`). Home Screen Manager 2.4 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
-  from its pinned commit with one change, dated 2026-12-23: seven of its ten built-in fonts, whose files state no free
-  license, are left out (`STUDIO-CHANGES.md` in its source says so); the result is checked against its SHA-256.
+  from its pinned commit with two changes, dated 2026-12-23 (`STUDIO-CHANGES.md` in its source says so); the result is
+  checked against its SHA-256. Seven of its ten built-in fonts, whose files state no free license, are left out. And
+  its menu and folder page speak German, Spanish, French and Italian besides English (`build/homescreen_i18n/`): each
+  of the two pages gets one block of script at its end (`runtime.js` with the tables `de.json`, `es.json`, `fr.json`
+  and `it.json`: English text -> translation; `folder.json` lists what the folder page needs), which translates what
+  the page shows, at the start and whenever the page changes. The page's own code and the program are not changed, so
+  a text nobody translated stays English, as do the program's pop-ups on the PS5 and every name the user gave. The
+  language is the browser's (on the PS5: the console's); a switch next to the menu's light/dark button chooses
+  another, kept in that browser (`localStorage`), and `?lang=xx` in the address asks for one. In the menu's console,
+  `hsmI18n.misses` lists the texts that were shown without a translation (for whoever raises the version).
   LiveShell 1.5.2 (ZiZc3, GPL-3.0) is the unchanged `liveshell.elf` of that source tree, checked against its SHA-256.
   Both are embedded in the payload. After the theme is in, the payload hands Home Screen Manager to the ELF loader on
   port 9021, unless it is running already (its status on port 9797 names its ELF) or *Options > PS5 Theme Studio >
@@ -44,9 +52,12 @@ source of the binary is.
   the first start after a boot; existing settings are never changed.
   LiveShell is handed to the ELF loader while the live wallpaper is on (`ZhiThemes/liveshell_on`) and nothing listens
   on its port 9050; a live wallpaper that was on in Home Hider (`live=1` in its settings) is taken over once. The
-  payload's web server gets `GET /live` and `POST /live/power?on=0|1` for the Studio. Turned off, LiveShell restarts
-  the home screen (SceShellUI); the log's next session says that instead of "previous session CRASHED"
-  (`zt_log.cpp`, the mark `ZhiThemes/shellui_restart`).
+  payload's web server gets `GET /live` and `POST /live/power?on=0|1` for the Studio. Turned off, only the video is
+  taken away (LiveShell's `/api/off`): LiveShell keeps running without a video until the PS5 restarts, and the home
+  screen is not restarted (its `/api/shutdown` ends SceShellUI, about 20 s of black screen). Turned on, a LiveShell
+  that runs shows the video again (`/api/on`). The payload's own program asks LiveShell, not the module in the home
+  screen (the marks `ZhiThemes/liveshell_show` and `liveshell_hide`, looked at every half second), and it waits for
+  the answer. Before LiveShell is started by the switch, `enabled=0` in its `config.txt` is set to `enabled=1`.
   The Tools menu gets *Home Screen Manager: <address>* (its menu in the PS5 browser), *start now*, the on/off item and
   *Live wallpaper (LiveShell)* on/off. The source of both is attached to every release.
 - "Music & sound" in the simple view: the engine's existing Home music and video sound fields. The music is made

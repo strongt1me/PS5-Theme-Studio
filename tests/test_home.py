@@ -260,59 +260,91 @@ class Live(HomeCase):
         d = self.live()
         self.assertEqual((d['enabled'], d['running'], d['videos']), (False, False, []))
 
-    def test_turning_off_restarts_the_home_screen(self):
-        # as on a PS5: LiveShell still answers for a moment, then the payload's server is away, then both are settled
+    def test_turning_off_takes_only_the_video_away(self):
+        # as on a PS5: LiveShell keeps running and follows a moment later; nothing restarts the home screen
         be = self.httpd.backend
         self.hh.live_on()
         self.assertEqual(self.act('live/power', {'on': False}), {'ok': True})
         states = [self.live() for _ in range(3)]
         self.assertEqual([(d['enabled'], d['running'], d['stopping'], d['videos']) for d in states],
-                         [(False, False, True, []), (False, False, True, []), (False, False, False, [])])
+                         [(False, False, True, []), (False, False, False, []), (False, False, False, [])])
         self.assertEqual(states[0]['version'], '1.5.2')
-        self.assertIsNone(be.live_stop)
-        # nothing of that when LiveShell did not run: it is not there to end the home screen
-        self.act('live/power', {'on': True})
-        self.act('live/power', {'on': False})
-        self.assertIsNone(be.live_stop)
-        self.assertEqual(self.live()['stopping'], False)
+        self.assertIsNone(be.live_want)
+        self.assertTrue(self.hh.live['running'])                    # LiveShell still answers, without a video
+        self.assertEqual(self.gets('/api/shutdown'), [])            # that one would restart the home screen
+        # on again: nothing has to start, the video is back a moment later
+        self.assertEqual(self.act('live/power', {'on': True}), {'ok': True})
+        states = [self.live() for _ in range(2)]
+        self.assertEqual([(d['enabled'], d['running'], d['stopping'], len(d['videos'])) for d in states],
+                         [(True, False, False, 0), (True, True, False, 3)])
+        self.assertIsNone(be.live_want)
+        self.assertEqual([h[2] for h in self.hh.hits if h[0] == 'ctl' and h[1] == 'POST'],
+                         ['/live/power?on=0', '/live/power?on=1'])
 
-    def test_turning_off_without_a_restart_is_over_after_a_while(self):
+    def test_a_console_that_does_not_follow_is_believed_after_a_while(self):
         be = self.httpd.backend
         self.hh.live_on()
         self.act('live/power', {'on': False})
         with self.hh.lock:
-            self.hh.live.update(running=False, stopping=0)      # LiveShell went, the payload stayed
-        self.assertEqual(self.live()['stopping'], True)         # the home screen may still restart
-        be.live_stop['at'] -= home_part.LIVE_STOP_S
+            self.hh.live['want'] = None                             # LiveShell never hears of it
+        self.assertEqual(self.live()['stopping'], True)
+        self.assertEqual(self.live()['stopping'], True)
+        be.live_want['at'] -= home_part.LIVE_TURN_S + 1
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping'], len(d['videos'])), (True, True, False, 3))
+        self.assertIsNone(be.live_want)
+        # the other way round: turned on, and LiveShell keeps the video off
+        with self.hh.lock:
+            self.hh.live['shown'] = False
+        self.act('live/power', {'on': True})
+        with self.hh.lock:
+            self.hh.live['want'] = None
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping']), (True, False, False))
+        be.live_want['at'] -= home_part.LIVE_TURN_S + 1
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping'], d['videos']), (False, False, False, []))
+
+    def test_turned_off_in_liveshell_itself(self):
+        # its own page has a switch too: the payload's switch stays on, the video is off
+        self.hh.live_on()
+        with self.hh.lock:
+            self.hh.live['shown'] = False
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping'], d['videos']), (False, False, False, []))
+        # no video is chosen behind an "off" (LiveShell turns itself on when one is chosen)
+        d = self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})
+        self.assertEqual((d['ok'], d['reason'], d['port']), (False, 'rejected', self.hh.live_port))
+        self.assertEqual(self.gets('/api/select'), [])
+        self.act('live/power', {'on': True})
+        self.live()
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], len(d['videos'])), (True, True, 3))
+
+    def test_turned_off_and_the_ps5_restarted(self):
+        # LiveShell is gone with the restart and is not started again; turned on, it comes up with the video
+        self.hh.live_on()
+        self.act('live/power', {'on': False})
+        self.live()
+        self.live()
+        self.hh.restart()
         d = self.live()
         self.assertEqual((d['enabled'], d['running'], d['stopping']), (False, False, False))
-        self.assertIsNone(be.live_stop)
-        # a LiveShell that keeps answering is "stopping" for a limited time only, then it counts as on again
-        self.hh.live_on()
-        self.act('live/power', {'on': False})
-        with self.hh.lock:
-            self.hh.live.update(running=True, stopping=0)
-        self.assertEqual(self.live()['stopping'], True)
-        be.live_stop['at'] -= home_part.LIVE_STOP_MAX_S + 1
-        d = self.live()
-        self.assertEqual((d['enabled'], d['running'], d['stopping']), (True, True, False))
-
-    def test_the_payload_away_right_after_turning_off_is_no_failure(self):
-        be = self.httpd.backend
-        self.hh.live_on()
-        self.act('live/power', {'on': False})
-        be.live_ctl_port = closed_port()
-        d = self.live()
-        self.assertEqual((d['ok'], d['enabled'], d['stopping']), (True, False, True))
-        be.live_stop['at'] -= home_part.LIVE_STOP_MAX_S + 1     # ... but not for ever
-        d = self.ok('GET', '/api/v1/ps5/live')
-        self.assertEqual((d['ok'], d['reason']), (False, 'unreachable'))
-        # turned on again: the time after an "off" is over at once
-        be.live_ctl_port = self.hh.ctl_port
-        self.hh.live_on()
-        self.act('live/power', {'on': False})
+        self.assertFalse(self.hh.live['running'])
         self.act('live/power', {'on': True})
-        self.assertIsNone(be.live_stop)
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running']), (True, False))       # LiveShell is starting
+        while not self.live()['running']:
+            pass
+        self.assertEqual(len(self.live()['videos']), 3)
+        # turned off before LiveShell was there: nothing to wait for
+        self.hh.restart()
+        with self.hh.lock:
+            self.hh.live['enabled'] = False
+        self.act('live/power', {'on': False})
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping']), (False, False, False))
+        self.assertIsNone(self.httpd.backend.live_want)
 
     def test_use_while_liveshell_is_not_running(self):
         d = self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})
@@ -321,7 +353,7 @@ class Live(HomeCase):
 
     def test_liveshell_started_by_hand_counts_as_on(self):
         with self.hh.lock:
-            self.hh.live['running'] = True      # LiveShell answers, the payload's switch is off
+            self.hh.live.update(running=True, shown=True)       # LiveShell plays, the payload's switch is off
         d = self.live()
         self.assertEqual((d['enabled'], d['running'], len(d['videos'])), (True, True, 3))
 

@@ -179,8 +179,8 @@ export function renderHome(root, startTab = 'tiles') {
     if (alive) poll();
   }
 
-  // a live wallpaper that was just switched on needs a few seconds to start; switched off, LiveShell restarts the
-  // home screen of the PS5, and the payload's server is away for about 20 seconds (the server says "stopping")
+  // a live wallpaper that was just switched on needs a few seconds to start; switched off, LiveShell takes the
+  // video away a few seconds later (the server says "stopping" until then)
   function poll() {
     clearTimeout(pollTimer);
     const l = S.live;

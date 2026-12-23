@@ -62,9 +62,10 @@ GONE = object()     # a route's answer: no answer, the connection just ends
 
 class HomeScreen:
     """Home Screen Manager on hh_port, LiveShell on live_port and the payload's /live on ctl_port (0 = any free
-    one), all on 127.0.0.1. LiveShell answers only while the live wallpaper is on and it has "started". Turned off
-    while it runs, it ends the home screen of the console, as on a PS5: it answers until the payload's /live is
-    looked at again, and at the look after that the payload does not answer (on a PS5 it is away for about 20 s)."""
+    one), all on 127.0.0.1. As on a PS5: LiveShell answers once the live wallpaper was turned on and it has
+    "started" (the second look at the payload's /live). Turned off, it keeps running and only takes the video away
+    ("enabled" in its /api/state); it is gone after restart() alone. It follows the payload's switch a moment late:
+    the first look at its state after the switch was used still shows the old "enabled"."""
 
     def __init__(self, hh_port=0, live_port=0, ctl_port=0, host='127.0.0.1'):
         self.lock = threading.Lock()
@@ -76,7 +77,10 @@ class HomeScreen:
         self.moved = {}
         self.reloads = 0
         self.db = {'ok': True, 'error': ''}
-        self.live = {'enabled': False, 'running': False, 'current': '', 'status': '', 'starting': 0, 'stopping': 0}
+        # enabled: the payload's switch. running: LiveShell answers. shown: LiveShell's own "enabled" (the video).
+        # want/late: what the payload asked of a running LiveShell, and how many looks at its state it is late
+        self.live = {'enabled': False, 'running': False, 'shown': False, 'current': '', 'status': '', 'starting': 0,
+                     'want': None, 'late': 0}
         self.videos = [
             {'path': VIDEO_DIR + 'ocean-waves.mp4', 'name': 'ocean-waves.mp4', 'where': 'Internal', 'res': '3840x2160',
              'snd': False, 'why': '', 'thumb': True},
@@ -164,7 +168,12 @@ class HomeScreen:
     def live_on(self):
         """The live wallpaper on and LiveShell running, as after a start that is over."""
         with self.lock:
-            self.live.update(enabled=True, running=True, starting=2)
+            self.live.update(enabled=True, running=True, shown=True, starting=2, want=None)
+
+    def restart(self):
+        """The PS5 restarts: LiveShell is gone, and the payload starts it again only while the switch is on."""
+        with self.lock:
+            self.live.update(running=False, starting=0, want=None)
 
     def find(self, tid):
         return next((t for t in self.tiles if t['id'] == tid), None)
@@ -279,23 +288,18 @@ class HomeScreen:
     # -- the payload's switch for the live wallpaper
     def ctl_route(self, method, path, q, body):
         if method == 'GET' and path == '/live':
-            if self.live['stopping']:
-                self.live['stopping'] -= 1
-                if not self.live['stopping']:       # the home screen restarts: LiveShell is gone, the payload away
-                    self.live['running'] = False
-                    return GONE
-            # LiveShell takes a moment to start: it runs from the second look on
+            # LiveShell takes a moment to start: it runs from the second look on, with the video on (the payload
+            # sees to that before a start by the switch)
             if self.live['enabled'] and not self.live['running']:
                 self.live['starting'] += 1
                 if self.live['starting'] >= 2:
-                    self.live['running'] = True
+                    self.live.update(running=True, shown=True)
         elif method == 'POST' and path == '/live/power' and q.get('on') in ('0', '1'):
             on = q['on'] == '1'
             if on != self.live['enabled']:
-                stop = 0 if on or not self.live['running'] else 2
-                self.live.update(enabled=on, running=stop > 0, starting=0, stopping=stop)
-            if not on:
-                self.live['current'] = ''
+                self.live.update(enabled=on, starting=0)
+            if self.live['running']:                # LiveShell is told, and follows a moment later
+                self.live.update(want=on, late=1)
         else:
             return None
         return self.ok(on=self.live['enabled'], running=self.live['running'], version='1.5.2', port=self.live_port)
@@ -310,9 +314,18 @@ class HomeScreen:
     def live_route(self, method, path, q, body):
         if method != 'GET':
             return None
+        if path in ('/api/on', '/api/off'):         # its own switch (its page, or the payload for ours)
+            self.live.update(shown=path == '/api/on', want=None)
+            return self.ok()
         if path == '/api/state':
+            if self.live['want'] is not None:
+                if self.live['late']:
+                    self.live['late'] -= 1
+                else:
+                    self.live.update(shown=self.live['want'], want=None)
             keys = ('path', 'name', 'where', 'res', 'snd', 'why')
-            return 200, {'enabled': True, 'status': self.live['status'], 'current': self.live['current'],
+            status = self.live['status'] if self.live['shown'] else 'stopped'
+            return 200, {'enabled': self.live['shown'], 'status': status, 'current': self.live['current'],
                          'ip': '127.0.0.1', 'videos': [{k: v[k] for k in keys} for v in self.videos]}
         if path in ('/api/select', '/api/delete', '/thumb'):
             try:
@@ -321,8 +334,8 @@ class HomeScreen:
                 return (404, b'', 'text/plain') if path == '/thumb' else self.no('No such video')
             if path == '/thumb':
                 return (200, png(colour(v['name']), 96), 'image/png') if v['thumb'] else (404, b'', 'text/plain')
-            if path == '/api/select':
-                self.live['current'], self.live['status'] = v['path'], 'playing'
+            if path == '/api/select':               # choosing a video turns it on, as in LiveShell
+                self.live.update(current=v['path'], status='playing', shown=True, want=None)
             else:
                 if v['where'] != 'Internal':
                     return self.no('Only internal videos can be deleted')
