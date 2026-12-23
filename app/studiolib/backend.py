@@ -49,6 +49,7 @@ class Backend:
         self.hh_port = HH_PORT                # Home Screen Manager on the PS5 (another port only for stand-ins)
         self.live_port = LIVE_PORT            # LiveShell on the PS5 (another port only for stand-ins)
         self.live_ctl_port = 0                # the payload's /live (0: the saved port of the PS5; stand-ins)
+        self.live_stop = None                 # {at, gone}: the live wallpaper was turned off here a moment ago
         self.scan_hosts = scan_hosts          # None = the PC's own /24; a list or a function (tests)
         self.scan_lock = threading.Lock()
         self.conf_lock = threading.Lock()     # prefs.json, ps5.json, steamgrid.key: one writer at a time

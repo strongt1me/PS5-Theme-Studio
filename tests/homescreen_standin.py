@@ -57,9 +57,14 @@ def default_tiles():
     return out
 
 
+GONE = object()     # a route's answer: no answer, the connection just ends
+
+
 class HomeScreen:
     """Home Screen Manager on hh_port, LiveShell on live_port and the payload's /live on ctl_port (0 = any free
-    one), all on 127.0.0.1. LiveShell answers only while the live wallpaper is on and it has "started"."""
+    one), all on 127.0.0.1. LiveShell answers only while the live wallpaper is on and it has "started". Turned off
+    while it runs, it ends the home screen of the console, as on a PS5: it answers until the payload's /live is
+    looked at again, and at the look after that the payload does not answer (on a PS5 it is away for about 20 s)."""
 
     def __init__(self, hh_port=0, live_port=0, ctl_port=0, host='127.0.0.1'):
         self.lock = threading.Lock()
@@ -71,7 +76,7 @@ class HomeScreen:
         self.moved = {}
         self.reloads = 0
         self.db = {'ok': True, 'error': ''}
-        self.live = {'enabled': False, 'running': False, 'current': '', 'status': '', 'starting': 0}
+        self.live = {'enabled': False, 'running': False, 'current': '', 'status': '', 'starting': 0, 'stopping': 0}
         self.videos = [
             {'path': VIDEO_DIR + 'ocean-waves.mp4', 'name': 'ocean-waves.mp4', 'where': 'Internal', 'res': '3840x2160',
              'snd': False, 'why': '', 'thumb': True},
@@ -122,6 +127,8 @@ class HomeScreen:
                     r = route(method, u.path, q, body)
                 if r is None:
                     return self.answer(404, b'not found', 'text/plain')
+                if r is GONE:
+                    return outer.gone(self)
                 self.answer(*r)
 
             def answer(self, status, obj, ctype='application/json'):
@@ -272,6 +279,11 @@ class HomeScreen:
     # -- the payload's switch for the live wallpaper
     def ctl_route(self, method, path, q, body):
         if method == 'GET' and path == '/live':
+            if self.live['stopping']:
+                self.live['stopping'] -= 1
+                if not self.live['stopping']:       # the home screen restarts: LiveShell is gone, the payload away
+                    self.live['running'] = False
+                    return GONE
             # LiveShell takes a moment to start: it runs from the second look on
             if self.live['enabled'] and not self.live['running']:
                 self.live['starting'] += 1
@@ -280,7 +292,8 @@ class HomeScreen:
         elif method == 'POST' and path == '/live/power' and q.get('on') in ('0', '1'):
             on = q['on'] == '1'
             if on != self.live['enabled']:
-                self.live.update(enabled=on, running=False, starting=0)
+                stop = 0 if on or not self.live['running'] else 2
+                self.live.update(enabled=on, running=stop > 0, starting=0, stopping=stop)
             if not on:
                 self.live['current'] = ''
         else:

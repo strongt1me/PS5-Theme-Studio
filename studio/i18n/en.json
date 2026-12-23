@@ -603,6 +603,7 @@
   "live.off": "Off",
   "live.text": "Play a video behind your home screen. LiveShell comes with PS5 Theme Studio's payload, which starts it.",
   "live.starting": "Your live wallpaper is starting. This takes a few seconds.",
+  "live.stopping": "Your live wallpaper is switching off. The home screen of your PS5 restarts for a moment.",
   "live.slow": "LiveShell has not started. Check that the payload manager and its ELF loader are running, then switch the live wallpaper off and on again.",
   "live.playing": "Playing {name}",
   "live.pick": "Pick a video to set your wallpaper.",

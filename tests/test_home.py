@@ -230,9 +230,10 @@ class Live(HomeCase):
 
     def test_state(self):
         d = self.live()
-        self.assertEqual(set(d), {'ok', 'enabled', 'running', 'version', 'port', 'current', 'status', 'videos'})
-        self.assertEqual((d['enabled'], d['running'], d['version'], d['port'], d['videos']),
-                         (False, False, '1.5.2', self.hh.live_port, []))
+        self.assertEqual(set(d), {'ok', 'enabled', 'running', 'stopping', 'version', 'port', 'current', 'status',
+                                  'videos'})
+        self.assertEqual((d['enabled'], d['running'], d['stopping'], d['version'], d['port'], d['videos']),
+                         (False, False, False, '1.5.2', self.hh.live_port, []))
         self.hh.live_on()
         d = self.live()
         self.assertEqual((d['enabled'], d['running']), (True, True))
@@ -258,6 +259,60 @@ class Live(HomeCase):
         self.act('live/power', {'on': False})
         d = self.live()
         self.assertEqual((d['enabled'], d['running'], d['videos']), (False, False, []))
+
+    def test_turning_off_restarts_the_home_screen(self):
+        # as on a PS5: LiveShell still answers for a moment, then the payload's server is away, then both are settled
+        be = self.httpd.backend
+        self.hh.live_on()
+        self.assertEqual(self.act('live/power', {'on': False}), {'ok': True})
+        states = [self.live() for _ in range(3)]
+        self.assertEqual([(d['enabled'], d['running'], d['stopping'], d['videos']) for d in states],
+                         [(False, False, True, []), (False, False, True, []), (False, False, False, [])])
+        self.assertEqual(states[0]['version'], '1.5.2')
+        self.assertIsNone(be.live_stop)
+        # nothing of that when LiveShell did not run: it is not there to end the home screen
+        self.act('live/power', {'on': True})
+        self.act('live/power', {'on': False})
+        self.assertIsNone(be.live_stop)
+        self.assertEqual(self.live()['stopping'], False)
+
+    def test_turning_off_without_a_restart_is_over_after_a_while(self):
+        be = self.httpd.backend
+        self.hh.live_on()
+        self.act('live/power', {'on': False})
+        with self.hh.lock:
+            self.hh.live.update(running=False, stopping=0)      # LiveShell went, the payload stayed
+        self.assertEqual(self.live()['stopping'], True)         # the home screen may still restart
+        be.live_stop['at'] -= home_part.LIVE_STOP_S
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping']), (False, False, False))
+        self.assertIsNone(be.live_stop)
+        # a LiveShell that keeps answering is "stopping" for a limited time only, then it counts as on again
+        self.hh.live_on()
+        self.act('live/power', {'on': False})
+        with self.hh.lock:
+            self.hh.live.update(running=True, stopping=0)
+        self.assertEqual(self.live()['stopping'], True)
+        be.live_stop['at'] -= home_part.LIVE_STOP_MAX_S + 1
+        d = self.live()
+        self.assertEqual((d['enabled'], d['running'], d['stopping']), (True, True, False))
+
+    def test_the_payload_away_right_after_turning_off_is_no_failure(self):
+        be = self.httpd.backend
+        self.hh.live_on()
+        self.act('live/power', {'on': False})
+        be.live_ctl_port = closed_port()
+        d = self.live()
+        self.assertEqual((d['ok'], d['enabled'], d['stopping']), (True, False, True))
+        be.live_stop['at'] -= home_part.LIVE_STOP_MAX_S + 1     # ... but not for ever
+        d = self.ok('GET', '/api/v1/ps5/live')
+        self.assertEqual((d['ok'], d['reason']), (False, 'unreachable'))
+        # turned on again: the time after an "off" is over at once
+        be.live_ctl_port = self.hh.ctl_port
+        self.hh.live_on()
+        self.act('live/power', {'on': False})
+        self.act('live/power', {'on': True})
+        self.assertIsNone(be.live_stop)
 
     def test_use_while_liveshell_is_not_running(self):
         d = self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})

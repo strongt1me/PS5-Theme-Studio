@@ -603,6 +603,7 @@
   "live.off": "Aus",
   "live.text": "Spiele ein Video hinter deinem Startbildschirm ab. LiveShell kommt mit der Payload von PS5 Theme Studio und wird von ihr gestartet.",
   "live.starting": "Dein Live-Hintergrund startet. Das dauert ein paar Sekunden.",
+  "live.stopping": "Der Live-Hintergrund wird ausgeschaltet. Der Startbildschirm deiner PS5 startet dabei kurz neu.",
   "live.slow": "LiveShell ist nicht gestartet. Prüfe, ob der Payload Manager und sein ELF-Loader laufen, und schalte den Live-Hintergrund dann aus und wieder an.",
   "live.playing": "Läuft: {name}",
   "live.pick": "Wähle ein Video als Hintergrund.",

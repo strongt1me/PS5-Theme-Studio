@@ -179,12 +179,14 @@ export function renderHome(root, startTab = 'tiles') {
     if (alive) poll();
   }
 
-  // a live wallpaper that was just switched on needs a few seconds to start
+  // a live wallpaper that was just switched on needs a few seconds to start; switched off, LiveShell restarts the
+  // home screen of the PS5, and the payload's server is away for about 20 seconds (the server says "stopping")
   function poll() {
     clearTimeout(pollTimer);
     const l = S.live;
     if (l && l.running) S.livePolls = 0;
-    if (tab !== 'live' || !l || !l.enabled || l.running || S.livePolls >= 30) return;
+    const waiting = l && (l.stopping || (l.enabled && !l.running));
+    if (tab !== 'live' || !waiting || S.livePolls >= 30) return;
     pollTimer = setTimeout(async () => { S.livePolls++; await loadLive(); if (alive && tab === 'live') drawBody(); }, 2000);
   }
 
@@ -563,12 +565,13 @@ export function renderHome(root, startTab = 'tiles') {
     const l = S.live;
     if (!l) return [h('div', { class: 'hm-skel', 'aria-hidden': 'true' }, h('div', { class: 'skeleton hero' }), h('div', { class: 'hm-vids' }, Array.from({ length: 3 }, () => h('div', { class: 'skeleton vid' }))))];
     const current = l.videos.find(v => v.path === l.current);
-    const starting = l.enabled && !l.running;
-    const status = !l.enabled ? t('live.text') : starting ? (S.livePolls >= 30 ? t('live.slow') : t('live.starting'))
+    const stopping = !!l.stopping;
+    const starting = !stopping && l.enabled && !l.running;
+    const status = stopping ? t('live.stopping') : !l.enabled ? t('live.text') : starting ? (S.livePolls >= 30 ? t('live.slow') : t('live.starting'))
       : current ? t('live.playing', { name: current.name }) : t('live.pick');
-    const sw = h('input', { type: 'checkbox', role: 'switch', checked: !!l.enabled, disabled: S.liveBusy, 'aria-label': t('live.switch'), onChange: ev => setPower(ev.target.checked) });
-    const hero = h('div', { class: cx('hm-hero', l.running && 'on'), 'data-id': '*hero' },
-      h('div', { class: 'art' }, starting && S.livePolls < 30 ? h('span', { class: 'spinner' }) : icon('video')),
+    const sw = h('input', { type: 'checkbox', role: 'switch', checked: !!l.enabled, disabled: S.liveBusy || stopping, 'aria-label': t('live.switch'), onChange: ev => setPower(ev.target.checked) });
+    const hero = h('div', { class: cx('hm-hero', l.running && 'on'), 'data-id': '*hero', 'aria-busy': String(stopping || starting) },
+      h('div', { class: 'art' }, stopping || (starting && S.livePolls < 30) ? h('span', { class: 'spinner' }) : icon('video')),
       h('div', { class: 'grow' }, h('h3', null, t('live.title')), h('p', null, status)),
       h('label', { class: 'cv-sw' }, h('span', { class: 'switch' }, sw, h('span', { class: 'track' }), h('span', { class: 'thumb' })),
         h('span', null, t(l.enabled ? 'live.on' : 'live.off'))));

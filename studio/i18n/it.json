@@ -603,6 +603,7 @@
   "live.off": "Disattivato",
   "live.text": "Riproduci un video dietro la schermata Home. LiveShell è incluso nel payload di PS5 Theme Studio, che lo avvia.",
   "live.starting": "Lo sfondo animato si sta avviando. Ci vuole qualche secondo.",
+  "live.stopping": "Lo sfondo animato si sta disattivando. La schermata Home della PS5 si riavvia per un momento.",
   "live.slow": "LiveShell non è partito. Controlla che il payload manager e il suo ELF loader siano attivi, poi spegni e riaccendi lo sfondo animato.",
   "live.playing": "In riproduzione: {name}",
   "live.pick": "Scegli un video come sfondo.",

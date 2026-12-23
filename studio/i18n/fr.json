@@ -603,6 +603,7 @@
   "live.off": "Désactivé",
   "live.text": "Lisez une vidéo derrière votre écran d’accueil. LiveShell est fourni avec la payload de PS5 Theme Studio, qui le lance.",
   "live.starting": "Votre fond animé démarre. Cela prend quelques secondes.",
+  "live.stopping": "Votre fond animé se désactive. L’écran d’accueil de votre PS5 redémarre un instant.",
   "live.slow": "LiveShell n’a pas démarré. Vérifiez que Payload Manager et son chargeur ELF fonctionnent, puis désactivez et réactivez le fond animé.",
   "live.playing": "Lecture : {name}",
   "live.pick": "Choisissez une vidéo comme fond animé.",
