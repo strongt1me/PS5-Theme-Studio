@@ -258,6 +258,19 @@ class Patches(unittest.TestCase):
         self.assertIn("send(fd, elf + at, size - at, MSG_NOSIGNAL)", self.src)       # no SIGPIPE
         self.assertNotIn("const bool up = connect(", self.src)
 
+    def test_a_restart_by_liveshell_is_not_called_a_crash(self):
+        # turned off, LiveShell restarts SceShellUI: the mark is left before it is asked, and only while it runs
+        at = self.src.index('unlink(ZT_DIR "/liveshell_on")')
+        off = self.src[at:self.src.index('std::string zt_tools_json() {', at)]
+        self.assertLess(off.index('if (zt_ls_running()) {'), off.index('zt_touch(ZT_DIR "/shellui_restart");'))
+        self.assertLess(off.index('zt_touch(ZT_DIR "/shellui_restart");'), off.index('GET /api/shutdown'))
+        # the next session: the mark counts for two minutes, is always removed, and stands before "CRASHED"
+        log = self.src[self.src.index('zlog = os.path.join('):self.src.index('web = os.path.join(')]
+        self.assertIn('(long long)g_start.tv_sec - (long long)zt_rs.st_mtime < 120;', log)
+        self.assertIn('unlink(ZT_DIR "/shellui_restart");', log)
+        self.assertLess(log.index('} else if (zt_restart) {'), log.index('previous session CRASHED', log.index('} else if (zt_restart) {')))
+        self.assertIn("if (!zt_no_crash)\\n'\n          b'      paste_recorder_locked(last);", log)
+
     def test_only_a_home_hider_is_asked_to_quit(self):
         at = self.src.index("bool zt_hh_retire_old() {")
         retire = self.src[at:self.src.index("\n}\n", at) + 3]

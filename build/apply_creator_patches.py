@@ -82,7 +82,9 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    kept that choice in its settings (live=1): it is taken over once
                    (ZhiThemes/liveshell_seen). Tools gets "Live wallpaper (LiveShell): on/off", and
                    the editor's server GET /live and POST /live/power?on=0|1 for the Studio; off
-                   also asks LiveShell to shut down.
+                   also asks LiveShell to shut down. LiveShell restarts SceShellUI then, which ends
+                   our session without a clean end: the log's next session says so instead of
+                   "previous session CRASHED" (zt_log.cpp, the mark ZhiThemes/shellui_restart).
 12. theme_web.cpp  POST /browser/close: the O button held in the PS5 browser (editor) closes the
                    browser. The page cannot do that itself (window.close() and history.back() do
                    nothing there), so the module brings the Home to the front as the PS button does
@@ -1046,6 +1048,13 @@ def main():
           b'  unlink(ZT_DIR "/liveshell_start");\n'
           b'  if (unlink(ZT_DIR "/liveshell_on") != 0 && errno != ENOENT)\n'
           b'    return "cannot write to the ZhiThemes folder";\n'
+          b'  if (zt_ls_running()) {\n'
+          b'    /* LiveShell ends SceShellUI when it shuts down, so that the system starts a\n'
+          b'       clean one (no module, no video). This session ends with it: the mark tells\n'
+          b'       the next one that it was no crash (zt_log.cpp, open_session_locked) */\n'
+          b'    zt_touch(ZT_DIR "/shellui_restart");\n'
+          b'    zt_logl(\'I\', "live wallpaper off: LiveShell shuts down and restarts the home screen, this session ends with it");\n'
+          b'  }\n'
           b'  std::string got;\n'
           b'  zt_local_ask(%(lsport)d, "GET /api/shutdown HTTP/1.0\\r\\nHost: 127.0.0.1\\r\\n\\r\\n", got);\n'
           b'  return "";\n'
@@ -1118,6 +1127,47 @@ def main():
           done=b'  if (tool == "openhh") {')
 
     # the Studio: is the live wallpaper on, and on/off (the editor's server; patch 13 keeps web pages out)
+    # a session that LiveShell ended (live wallpaper off: it restarts SceShellUI) is no crash: zt_live_set() leaves
+    # shellui_restart, the next session says so instead of "CRASHED" and does not paste the recorder
+    zlog = os.path.join(src, "shellui", "src", "zt_log.cpp")
+    patch(zlog,
+          b'  const bool unclosed = file_size(kOpenMark) >= 0;\n',
+          b'  const bool unclosed = file_size(kOpenMark) >= 0;\n'
+          b'  /* PS5 Theme Creator edition: the live wallpaper was turned off a moment ago, and\n'
+          b'     LiveShell restarts the ShellUI then (zt_live_set in zt_tools.cpp leaves the mark) */\n'
+          b'  struct stat zt_rs = {};\n'
+          b'  const bool zt_restart = stat(ZT_DIR "/shellui_restart", &zt_rs) == 0 &&\n'
+          b'                          (long long)g_start.tv_sec - (long long)zt_rs.st_mtime < 120;\n'
+          b'  unlink(ZT_DIR "/shellui_restart");\n'
+          b'  bool zt_no_crash = false;\n',
+          done=b'const bool zt_restart = stat(')
+    patch(zlog,
+          b'    } else {\n'
+          b'      h = line_head(line, sizeof(line), \'E\');\n'
+          b'      n = snprintf(line + h, sizeof(line) - h,\n'
+          b'                   "==== previous session CRASHED (no clean end, and the PS5 kept running: "\n'
+          b'                   "the ShellUI went down) ====\\n");\n'
+          b'    }\n'
+          b'    if (n > 0)\n'
+          b'      append_locked(line, h + (size_t)n, true);\n'
+          b'    paste_recorder_locked(last);\n',
+          b'    } else if (zt_restart) {\n'
+          b'      zt_no_crash = true;\n'
+          b'      h = line_head(line, sizeof(line), \'I\');\n'
+          b'      n = snprintf(line + h, sizeof(line) - h,\n'
+          b'                   "==== previous session ended with a restart of the home screen: the live "\n'
+          b'                   "wallpaper was turned off, and LiveShell restarts the ShellUI then ====\\n");\n'
+          b'    } else {\n'
+          b'      h = line_head(line, sizeof(line), \'E\');\n'
+          b'      n = snprintf(line + h, sizeof(line) - h,\n'
+          b'                   "==== previous session CRASHED (no clean end, and the PS5 kept running: "\n'
+          b'                   "the ShellUI went down) ====\\n");\n'
+          b'    }\n'
+          b'    if (n > 0)\n'
+          b'      append_locked(line, h + (size_t)n, true);\n'
+          b'    if (!zt_no_crash)\n'
+          b'      paste_recorder_locked(last);\n',
+          done=b'} else if (zt_restart) {')
     web = os.path.join(src, "shellui", "src", "theme_web.cpp")
     patch(web,
           b'  if (method == "POST" && path == "/log/clear") {\n',

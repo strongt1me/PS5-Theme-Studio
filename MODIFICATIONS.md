@@ -44,7 +44,9 @@ source of the binary is.
   the first start after a boot; existing settings are never changed.
   LiveShell is handed to the ELF loader while the live wallpaper is on (`ZhiThemes/liveshell_on`) and nothing listens
   on its port 9050; a live wallpaper that was on in Home Hider (`live=1` in its settings) is taken over once. The
-  payload's web server gets `GET /live` and `POST /live/power?on=0|1` for the Studio.
+  payload's web server gets `GET /live` and `POST /live/power?on=0|1` for the Studio. Turned off, LiveShell restarts
+  the home screen (SceShellUI); the log's next session says that instead of "previous session CRASHED"
+  (`zt_log.cpp`, the mark `ZhiThemes/shellui_restart`).
   The Tools menu gets *Home Screen Manager: <address>* (its menu in the PS5 browser), *start now*, the on/off item and
   *Live wallpaper (LiveShell)* on/off. The source of both is attached to every release.
 - "Music & sound" in the simple view: the engine's existing Home music and video sound fields. The music is made
