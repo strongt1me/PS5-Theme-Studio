@@ -28,7 +28,7 @@ APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 sys.path.insert(0, HERE)
 import server  # noqa: E402
-from studiolib import backend as backend_part, ps5 as ps5_part  # noqa: E402
+from studiolib import backend as backend_part, ps5 as ps5_part, store as store_part  # noqa: E402
 from test_server import FONT, MP4, PNG, POLL, SAMPLES, make_pack, needs_samples, theme_json  # noqa: E402
 
 JPG = b'\xff\xd8\xff\xe0' + b'\x00' * 40
@@ -826,6 +826,29 @@ class Thumbnails(ApiCase):
         self.assertEqual(os.listdir(self.thumbs), [])
         self.err('GET', '/api/v1/themes/Art/thumb', None, 404, 'not-found')
         self.assertEqual(self.ok('DELETE', '/api/v1/themes/Art/thumb'), {'hasThumb': False})   # nothing to delete: fine
+
+    def test_replacing_never_leaves_a_theme_without_its_thumbnail(self):
+        # the library asks for the picture while the editor saves a new one: it must be there at every moment
+        store = self.httpd.backend.store
+        self.call('PUT', '/api/v1/themes/Art/thumb', PNG)
+        seen = []
+        real = store_part.write_atomic
+
+        def watched(path, data):
+            seen.append(os.path.basename(store.thumb_file('Art')))      # what a GET gets right before the write ...
+            done = real(path, data)
+            seen.append(os.path.basename(store.thumb_file('Art')))      # ... and right after it
+            return done
+        with mock.patch.object(store_part, 'write_atomic', watched):
+            self.assertEqual(self.call('PUT', '/api/v1/themes/Art/thumb', WEBP)[0], 200)
+        self.assertEqual(seen, ['Art.png', 'Art.png'])                  # the old one until the new one is whole
+        self.assertEqual(os.listdir(self.thumbs), ['Art.webp'])
+        # a write that fails keeps the old picture
+        with mock.patch.object(store_part, 'write_atomic', lambda path, data: False):
+            st, _, body = self.call('PUT', '/api/v1/themes/Art/thumb', PNG)
+        self.assertEqual((st, json.loads(body)['code']), (500, 'write-failed'))
+        self.assertEqual(os.listdir(self.thumbs), ['Art.webp'])
+        self.assertEqual(self.call('GET', '/api/v1/themes/Art/thumb')[2], WEBP)
 
     def test_limits_and_types(self):
         def put(data, name='Art'):

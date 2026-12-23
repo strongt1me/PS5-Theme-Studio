@@ -718,9 +718,18 @@ class Store:
                 pass
 
     def thumb_set(self, name, ext, data):
+        """The new picture first, then one of another kind goes: a theme that has a thumbnail has one at every
+        moment (the library asks for it while the editor saves it), and keeps the old one when writing fails."""
         with self.lock:
-            self.thumb_del(name)
-            return write_atomic(os.path.join(self.thumbs_dir(), name + '.' + ext), data)
+            if not write_atomic(os.path.join(self.thumbs_dir(), name + '.' + ext), data):
+                return False
+            for other in THUMB_EXTS:
+                if other != ext:
+                    try:
+                        os.remove(os.path.join(self.thumbs_dir(), name + '.' + other))
+                    except OSError:
+                        pass
+            return True
 
     def thumb_copy(self, src, dst):
         p = self.thumb_file(src)
