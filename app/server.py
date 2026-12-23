@@ -80,7 +80,7 @@ from studiolib.gallery import (  # noqa: E402,F401
     GALLERY_READ_SEC, gallery_item, gallery_items)
 from studiolib.backend import STUDIO_REPO  # noqa: E402,F401
 
-STUDIO_VERSION = '1.0.8'
+STUDIO_VERSION = '1.0.9'
 API_PREFIX = '/api/v1'
 
 

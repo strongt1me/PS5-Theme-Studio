@@ -43,14 +43,15 @@ class Bump(unittest.TestCase):
         text = release.read(release.path("build/studio_release.py", self.root))
         self.assertIn("\nBUILD = 4321\n", text)
         self.assertIn("\nBUILD_EPOCH = 1800000000\n", text)
-        # nothing else of the files changed
-        for f, _ in release.VERSION_PLACES:
-            old = release.read(release.path(f)).replace(rel.VERSION, "X").replace(str(rel.BUILD), "B")
-            new = release.read(release.path(f, self.root)).replace("9.8.7", "X").replace("4321", "B")
-            if f == "build/studio_release.py":
-                old = re.sub(r"BUILD_EPOCH = \d+", "", old)
-                new = re.sub(r"BUILD_EPOCH = \d+", "", new)
-            self.assertEqual(old, new, f)
+        # nothing else of the files changed, also not a version in the text ("from version 1.0.9 on")
+        def rest(f, root=release.ROOT):
+            text = release.read(release.path(f, root))
+            for g, pat in release.VERSION_PLACES:
+                if g == f:
+                    text = re.sub(pat, lambda m: m.group().replace(m.group("v"), "X"), text, flags=re.M)
+            return re.sub(r"(?m)^(BUILD|BUILD_EPOCH) = \d+", r"\1 = N", text) if f == "build/studio_release.py" else text
+        for f in {f for f, _ in release.VERSION_PLACES}:
+            self.assertEqual(rest(f), rest(f, self.root), f)
 
     def test_a_place_that_is_gone_is_found(self):
         p = release.path("studio/brand.json", self.root)

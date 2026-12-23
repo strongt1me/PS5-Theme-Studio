@@ -5,7 +5,9 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.9 – 23.12.2026
+
+Neu im Studio: sechs weitere Vorlagen, eigene Themes bei der Galerie einreichen, ein Fehlerbericht und eine Rückfrage, bevor das Senden ausgeschaltete Themes wieder einschaltet. Die Payload auf der PS5 arbeitet wie in 1.0.8.
 
 - **Sechs neue Vorlagen:** OLED-Schwarz (reines Schwarz), Hoher Kontrast (dicker Rahmen, große Kacheln), Frühling, Sommer, Herbst und Winter.
 - **Eigenes Theme aus dem Studio einreichen:** *Galerie > Eigenes Theme einreichen* macht eine ZIP mit Theme, Bild und Angaben und öffnet die richtige Seite auf GitHub. Dort hängst du die Datei an; das Studio selbst sendet nichts.
@@ -14,6 +16,10 @@
 - **Schnellerer Start:** Die Seite des Studios nutzt ihre Verbindungen zum lokalen Server mehrfach, statt für jede Datei eine neue zu öffnen (etwa 1 statt 51 pro Start).
 - **Studio:** meldet, wenn eine neue Version erschienen ist. Einmal am Tag liest es die Versionsnummer der neuesten Ausgabe auf GitHub (die Datei, aus der auch die Konsolen ihre Updates holen), zeigt pro Version einmal einen kurzen Hinweis und im Bereich *Über* eine Zeile mit Link zu den Neuerungen. Über dich oder deine Themes wird nichts gesendet; *Einstellungen > Allgemein > Nach neuen Versionen suchen* schaltet es ab.
 - **Prüfbare Downloads:** Jedes Release hat ab jetzt `SHA256SUMS.txt.sig`, die Signatur der Prüfsummen mit dem Schlüssel, mit dem die Konsolen Updates prüfen. `python tools/verify_release.py <Ordner>` prüft heruntergeladene Dateien damit.
+
+Konsolen mit 1.0.0 bis 1.0.8 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.9](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.9)
 
 ## 1.0.8 – 18.12.2026
 

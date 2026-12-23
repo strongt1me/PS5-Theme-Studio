@@ -1,9 +1,9 @@
 {
- "version": "1.0.8",
- "build": 1008,
+ "version": "1.0.9",
+ "build": 1009,
  "size": 13814432,
- "sha256": "6ddcd5ca154b65b55ac1b20bb8244f8e941adf1885bc72ad513499145fa0e03f",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.8/PS5-Theme-Studio-1.0.8.elf",
- "notes": "Studio on the PC: on a slower PC its page no longer misses files while loading (the local server lets connections wait instead of turning them away). The payload on the PS5 works as in 1.0.7.",
- "sig": "VRnVANXd+OFnKLu+W8IG+JjMG9m7yxHvVsLfz93BBN4EcvrKZv28lNTI0ZRmJIbS9SDJyWWgl5oGF7JeL6vvDw=="
+ "sha256": "f098d416a7a18aebd94cfd63d09cc4a4ab9b3a59d7e2141b60198be0566b3535",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.9/PS5-Theme-Studio-1.0.9.elf",
+ "notes": "New in the Studio on the PC: six more presets, submit your theme to the gallery, a problem report, a note when a new version is out, and it asks before sending turns themes back on. The payload on the PS5 works as in 1.0.8.",
+ "sig": "w84QokplxSESn+QDUVudfygnwLzNuN1yKa726hXsx8RrbeuF0pJn8z6wLOu0geNPJFDj5nEpPXoDRYXs0yloAw=="
 }

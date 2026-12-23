@@ -5,7 +5,9 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## Unreleased
+## 1.0.9 – 2026-12-23
+
+New in the Studio: six more presets, submitting your theme to the gallery, a problem report, and a question before sending turns themes back on. The payload on the PS5 works as in 1.0.8.
 
 - **Six new presets:** OLED Black (pure black), High contrast (thick frame, large tiles), Spring, Summer, Autumn and Winter.
 - **Submit your own theme from the Studio:** *Gallery > Submit your own theme* makes one ZIP with the theme, a picture and the details, and opens the right page on GitHub. You attach the file there; the Studio sends nothing itself.
@@ -14,6 +16,10 @@
 - **Faster start:** the Studio's page uses its connections to the local server again instead of opening one for each file (about 1 instead of 51 per start).
 - **Studio:** says when a new version is out. Once a day it reads the version number of the latest release on GitHub (the file the consoles read for their updates), shows a short note once per version and a line on the About page with a link to what is new. Nothing about you or your themes is sent; *Settings > General > Look for new versions* switches it off.
 - **Downloads you can check:** each release from now on has `SHA256SUMS.txt.sig`, the signature of its checksums made with the key the consoles check updates with. `python tools/verify_release.py <folder>` checks downloaded files against it.
+
+Consoles running 1.0.0 to 1.0.8 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.9](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.9)
 
 ## 1.0.8 – 2026-12-18
 
