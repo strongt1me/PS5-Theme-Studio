@@ -1,6 +1,7 @@
 """build/apply_creator_patches.py, patch 14: the payload's second try when the module does not go into the ShellUI.
 The function is C++ (RETRY_FUNCS): it is compiled here against stand-ins for the console and run through every case.
-Needs a C++ compiler on the PATH (the Linux run of the checks has one); without one only the texts are checked."""
+Needs a C++ compiler on the PATH of a Unix (the Linux run of the checks has one; MinGW on Windows has no pread);
+without one only the texts are checked."""
 import os
 import re
 import shutil
@@ -14,7 +15,7 @@ sys.path.insert(0, os.path.join(ROOT, "build"))
 import apply_creator_patches as acp  # noqa: E402
 import creator_notify_texts as nt  # noqa: E402
 
-CXX = next((c for c in ("g++", "clang++") if shutil.which(c)), None)
+CXX = next((c for c in ("g++", "clang++") if shutil.which(c)), None) if os.name == "posix" else None
 
 HARNESS = r"""
 #include <cstdarg>
@@ -116,7 +117,7 @@ class Texts(unittest.TestCase):
         self.assertNotRegex(acp.RETRY_FUNCS, r"\bfor \(|\bdo \{")
 
 
-@unittest.skipUnless(CXX, "no C++ compiler on this PC")
+@unittest.skipUnless(CXX, "no C++ compiler for Unix code on this PC")
 class SecondTry(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
