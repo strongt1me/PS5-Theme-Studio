@@ -113,7 +113,7 @@ y salta directamente al ajuste correcto, o abre Carátulas, Pantalla de inicio y
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd></td><td>Búsqueda y comandos</td><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Guardar ahora</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Deshacer</td><td><kbd>Ctrl</kbd>+<kbd>E</kbd></td><td>Exportar como .ztheme</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Rehacer (también <kbd>Ctrl</kbd>+<kbd>Mayús</kbd>+<kbd>Z</kbd>)</td><td><kbd>Ctrl</kbd>+<kbd>Intro</kbd></td><td>Enviar a la PS5</td></tr>
-<tr><td>Mantener <kbd>V</kbd></td><td>Comparar con el original de la PS5</td><td></td><td></td></tr>
+<tr><td>Mantener pulsada <kbd>V</kbd></td><td>Comparar con el original de la PS5</td><td></td><td></td></tr>
 </table>
 
 <h3>Ajustes</h3>
@@ -152,7 +152,7 @@ es <b>experimental</b>: si la pantalla de inicio se ve mal con esta opción, vue
 
 <h3>Barra superior, texto y efectos</h3>
 <ul>
-<li><b>Barra superior:</b> pestañas, las pestañas de acceso rápido (Jugado recientemente, Favoritos, Nunca jugado), iconos y reloj.</li>
+<li><b>Barra superior:</b> pestañas, las pestañas extra (Jugado recientemente, Favoritos, Nunca jugado), iconos y reloj.</li>
 <li><b>Texto:</b> fuente, títulos de los juegos y sombra del texto. Tus propias fuentes se incluyen en el tema.</li>
 <li><b>Efectos:</b> resplandor, animaciones y el fondo del sistema.</li>
 </ul>
@@ -213,7 +213,7 @@ Si los temas están desactivados en la PS5 (<span class="menu">Predeterminado de
 <div class="side">
 <figure class="shot" data-shot="settings-ps5" data-marks="address:r save test scan"><figcaption>Ajustes &gt; PS5</figcaption></figure>
 <ol class="legend one">
-<li>La dirección IP de la PS5 (en la PS5, en <span class="menu">Ajustes &gt; Red &gt; Estado de la conexión</span>). El puerto sigue siendo 4444.</li>
+<li>La dirección IP de la PS5 (en la PS5, en <span class="menu">Ajustes &gt; Red &gt; Estado de conexión</span>). El puerto sigue siendo 4444.</li>
 <li><span class="ui">Guardar</span></li>
 <li><span class="ui">Probar conexión</span>: si el payload responde, ves su versión y su firmware.</li>
 <li><span class="ui">Buscar en la red</span> encuentra la PS5 por sí solo.</li>
@@ -428,6 +428,7 @@ El Studio y el payload de la misma versión son los que mejor funcionan juntos.<
 <tr><td>«Algo respondió, pero no es PS5 Theme Studio»</td><td>En el puerto 4444 de la PS5 se ejecuta otra cosa. Envía el payload de PS5 Theme Studio.</td></tr>
 <tr><td>«PS5 Theme Studio no puede funcionar junto con …»</td><td>Se está ejecutando otro HEN. Reinicia la PS5 y carga solo kstuff, un ELF loader y PS5 Theme Studio.</td></tr>
 <tr><td>«PS5 Theme Studio se ha desactivado: se ha cargado …»</td><td>Se cargó otro HEN después. Reinicia la PS5.</td></tr>
+<tr><td>«Falló la inyección»</td><td>El tema no llegó a la pantalla de inicio, ni siquiera en el segundo intento del payload. Vuelve a enviar el payload; si no ayuda, reinicia la PS5.</td></tr>
 <tr><td>«Home Screen Manager no se ha iniciado: otra app usa su puerto 9797»</td><td>Mueve la otra app a un puerto libre.</td></tr>
 <tr><td>«Home Screen Manager no se ha iniciado: Home Hider sigue en marcha. Reinicia la PS5»</td><td>Un Home Hider antiguo no se ha cerrado. Reinicia la PS5, quita Home Hider del autoload y carga el payload.</td></tr>
 <tr><td>«No se pudo iniciar Home Screen Manager (no hay ELF loader en el puerto 9021)», o lo mismo para LiveShell</td><td>El ELF loader de tu jailbreak no se está ejecutando. Vuelve a cargar el jailbreak.</td></tr>

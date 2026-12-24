@@ -57,13 +57,13 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 give it (the compiler and SDK of the releases, see
 # .github/workflows/rebuild.yml); another compiler or SDK gives another file
-ELF_SHA256 = "e3c2e4dc1d259f0a3891d8a44a7a2d3ed30c08a8f51d6e7a2560fa6a97c08a55"
+ELF_SHA256 = "7264d8ee4f17346a2a1a5da82da21baf31938a9d578febb41647b52e601da5a0"
 ELF_SIZE = 2263600
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "411e8a0f40f07b6571e1751307ab85fcd47ffd2c4656606928989e1ebe8599a0"
-CHANGED = "2026-12-23"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
+SOURCE_TREE_SHA256 = "b5c37c918f3cd9f02828becaaff22d29efecf1ee185450c68bd3e8677bafd985"
+CHANGED = "2026-12-24"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 

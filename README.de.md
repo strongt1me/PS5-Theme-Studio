@@ -10,7 +10,7 @@ Ein freundliches Studio für **eigene PS5-Themes**. Gestalte deine Startseite mi
 
 <p>
   <a href="#firmware"><img alt="PS5-Firmware 1.00 – 14.40" src="https://img.shields.io/badge/PS5--Firmware-1.00%20%E2%80%93%2014.40-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.9" src="https://img.shields.io/badge/Version-1.0.9-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.10" src="https://img.shields.io/badge/Version-1.0.10-2ea44f"></a>
   <a href="LICENSE"><img alt="Lizenz GPL-3.0" src="https://img.shields.io/badge/Lizenz-GPL--3.0-blue"></a>
   <img alt="Sprachen: DE, EN, ES, FR, IT" src="https://img.shields.io/badge/Sprachen-DE%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%20inklusive-555">
@@ -140,7 +140,7 @@ Die Konsolen finden das Update erst, wenn das Repository (oder zumindest `update
 - **AniketosHEN** von xS3Cx und Mitwirkenden: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** von John Törnblom: <https://github.com/ps5-payload-dev/sdk>. Die Releases werden mit dem 0.52 von [EchoStretch/sdk](https://github.com/EchoStretch/sdk) gebaut, das die Firmwares 14.23 und 14.40 ergänzt.
 - **SteamGridDB**: <https://www.steamgriddb.com/> für die optionale Artwork-Suche (dein eigener API-Schlüssel).
-- **Home Screen Manager** von lazyboy6791 (GPL-3.0): <https://github.com/lazyboy6791/PS5HomeScreenManager>. Der Nachfolger von Home Hider; die Startbildschirm-Seite arbeitet über seine HTTP-Schnittstelle auf der PS5. Die PS5-Payload enthält Version 2.4, aus dem Quelltext gebaut und nur mit den drei frei lizenzierten Schriften (eine geänderte Fassung), und startet sie; der geänderte Quelltext liegt jedem Release bei.
+- **Home Screen Manager** von lazyboy6791 (GPL-3.0): <https://github.com/lazyboy6791/PS5HomeScreenManager>. Der Nachfolger von Home Hider; die Startbildschirm-Seite arbeitet über seine HTTP-Schnittstelle auf der PS5. Die PS5-Payload enthält Version 2.4, aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften und mit seinem Menü in fünf Sprachen (eine geänderte Fassung), und startet sie; der geänderte Quelltext liegt jedem Release bei.
 - **Home Hider** von Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Home Screen Manager führt es fort. Dessen Hinweise zur Bildverarbeitung (quadratischer Zuschnitt, EXIF-Drehung, transparente PNGs, neue Dateinamen gegen den Bild-Cache des Startbildschirms) flossen in die Cover-Ansicht ein.
 - **LiveShell** von ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. Der Live-Hintergrund; die PS5-Payload enthält LiveShell 1.5.2 unverändert und startet es, und das Studio steuert es über seine Schnittstelle. Der Quelltext steckt in der beiliegenden Quelltext-ZIP.
 - Studio, Vorschau, lokaler Server und Werkzeuge von **strongt1me**.

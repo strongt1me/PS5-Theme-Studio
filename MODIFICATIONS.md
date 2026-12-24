@@ -8,7 +8,7 @@ ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-
 Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
 pages, the payload start notification, the log headers and the documentation.
 
-Modified by strongt1me, December 2026 (last change: 2026-12-08). The exact changes to the ZhiThemes sources are
+Modified by strongt1me, December 2026 (last change: 2026-12-24). The exact changes to the ZhiThemes sources are
 the patches in `build/apply_creator_patches.py`, applied to the unchanged ZhiThemes 0.1.1-alpha source. Every
 published ELF is built from that source plus this repository; both are available, so the complete corresponding
 source of the binary is.
@@ -27,7 +27,8 @@ source of the binary is.
   Home Hider by Euphoric-Dev) on the PS5: hide and show
   tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
   live wallpaper of LiveShell (ZiZc3, GPL-3.0): on/off through the payload, choose, upload and delete videos through
-  LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them.
+  LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. A video that was just
+  uploaded gets the still LiveShell keeps for each clip (`POST /thumb`) from the file on the PC (`studio/js/still.js`).
 - Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
   `build/homescreen_bundle.py`). Home Screen Manager 2.4 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
   from its pinned commit with two changes, dated 2026-12-23 (`STUDIO-CHANGES.md` in its source says so); the result is
@@ -123,8 +124,8 @@ Everything else in the engine is unchanged.
 
 **Payload** (`build/build_elf.ps1`, patches in `build/apply_creator_patches.py`)
 - Embeds the multilingual classic editor and the engine above.
-- Version `1.0.6` (build 1006) of PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha (`build/studio_release.py`); the
-  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) 1.0.6 ... by Zhi".
+- Version and build are PS5 Theme Studio's own (`build/studio_release.py`), based on ZhiThemes 0.1.1-alpha; the
+  log headers say "ZhiThemes (modified: PS5 Theme Studio, based on ZhiThemes 0.1.1-alpha) <version> ... by Zhi".
 - The start notification says "Welcome to PS5 Theme Studio!" and "Based on ZhiThemes by Zhi 0.1.1-alpha (modified
   version).", in the PS5's system language (German, Italian, Spanish, French; English for any other language).
   The attribution "ZhiThemes by Zhi" and the note that the version is modified stay in every language.
@@ -171,6 +172,13 @@ Everything else in the engine is unchanged.
   header with every POST, so a request that is not a GET is taken only without one (the Studio and other tools on
   the PC send none) or from the editor's own page (Origin `http://<Host>`), and only when Host is an IPv4 address or
   localhost, not a name a site could point at the console (DNS rebinding). Refused requests are logged.
+- A second try when the module does not go into ShellUI (patch 14). The original gave up: at the start the payload
+  ended, and after a ShellUI restart the theme stayed away until the next one. The payload now waits 3 s (10 s when
+  the module was already being started) and tries once more, only into the same ShellUI and only when nothing of the
+  first try runs there (no first line of the module in the log, no answer on port 4444). The log names the step that
+  failed and its errno. The injector's own notification ("ELF failed to inject!") is gone; "injection failed" comes
+  after the second try, now after a ShellUI restart too. Tests: `tests/test_inject_retry.py` compiles the function and
+  runs it through every case; `tests/test_creator_patches.py` runs the patcher on the ZhiThemes source twice.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start

@@ -65,7 +65,8 @@ class HomeScreen:
     one), all on 127.0.0.1. As on a PS5: LiveShell answers once the live wallpaper was turned on and it has
     "started" (the second look at the payload's /live). Turned off, it keeps running and only takes the video away
     ("enabled" in its /api/state); it is gone after restart() alone. It follows the payload's switch a moment late:
-    the first look at its state after the switch was used still shows the old "enabled"."""
+    the first look at its state after the switch was used still shows the old "enabled". After a start the video comes
+    a moment after LiveShell itself: two looks without one ("status" empty, then "starting"), then "playing <file>"."""
 
     def __init__(self, hh_port=0, live_port=0, ctl_port=0, host='127.0.0.1'):
         self.lock = threading.Lock()
@@ -80,7 +81,7 @@ class HomeScreen:
         # enabled: the payload's switch. running: LiveShell answers. shown: LiveShell's own "enabled" (the video).
         # want/late: what the payload asked of a running LiveShell, and how many looks at its state it is late
         self.live = {'enabled': False, 'running': False, 'shown': False, 'current': '', 'status': '', 'starting': 0,
-                     'want': None, 'late': 0}
+                     'want': None, 'late': 0, 'coming': 0}
         self.videos = [
             {'path': VIDEO_DIR + 'ocean-waves.mp4', 'name': 'ocean-waves.mp4', 'where': 'Internal', 'res': '3840x2160',
              'snd': False, 'why': '', 'thumb': True},
@@ -90,6 +91,7 @@ class HomeScreen:
              'snd': False, 'why': '', 'thumb': False},
         ]
         self.uploads = {}           # name -> bytes
+        self.stills = {}            # path of a video -> its picture as it came (POST /thumb)
         self.hits = []              # (port name, method, path with query, body, headers)
         self.refuse = {}            # path -> (status, body) answered instead (tests)
         self.hh = self._serve(host, hh_port, self.hh_route, 'hh')
@@ -293,7 +295,7 @@ class HomeScreen:
             if self.live['enabled'] and not self.live['running']:
                 self.live['starting'] += 1
                 if self.live['starting'] >= 2:
-                    self.live.update(running=True, shown=True)
+                    self.live.update(running=True, shown=True, status='', coming=2)
         elif method == 'POST' and path == '/live/power' and q.get('on') in ('0', '1'):
             on = q['on'] == '1'
             if on != self.live['enabled']:
@@ -312,6 +314,16 @@ class HomeScreen:
         handler.connection.close()
 
     def live_route(self, method, path, q, body):
+        if method == 'POST' and path == '/thumb':   # the picture its page grabbed, kept beside the video
+            try:
+                v = self.videos[int(q.get('i', ''))]
+            except (ValueError, IndexError):
+                return self.no('bad thumbnail')
+            if not 3000 <= len(body) <= 2 << 20:
+                return self.no('bad thumbnail')
+            v['thumb'] = True
+            self.stills[v['path']] = body
+            return self.ok()
         if method != 'GET':
             return None
         if path in ('/api/on', '/api/off'):         # its own switch (its page, or the payload for ours)
@@ -323,7 +335,12 @@ class HomeScreen:
                     self.live['late'] -= 1
                 else:
                     self.live.update(shown=self.live['want'], want=None)
-            keys = ('path', 'name', 'where', 'res', 'snd', 'why')
+            keys = ('path', 'name', 'where', 'res', 'snd', 'why', 'thumb')
+            if self.live['coming'] and self.live['current']:
+                self.live['coming'] -= 1
+                self.live['status'] = ('' if self.live['coming'] else 'starting')
+            elif self.live['current'] and self.live['status'] in ('', 'starting'):
+                self.live['status'] = 'playing ' + self.live['current']
             status = self.live['status'] if self.live['shown'] else 'stopped'
             return 200, {'enabled': self.live['shown'], 'status': status, 'current': self.live['current'],
                          'ip': '127.0.0.1', 'videos': [{k: v[k] for k in keys} for v in self.videos]}
@@ -333,9 +350,12 @@ class HomeScreen:
             except (ValueError, IndexError):
                 return (404, b'', 'text/plain') if path == '/thumb' else self.no('No such video')
             if path == '/thumb':
+                still = self.stills.get(v['path'])
+                if still:
+                    return 200, still, 'image/png' if still[:4] == b'\x89PNG' else 'image/jpeg'
                 return (200, png(colour(v['name']), 96), 'image/png') if v['thumb'] else (404, b'', 'text/plain')
             if path == '/api/select':               # choosing a video turns it on, as in LiveShell
-                self.live.update(current=v['path'], status='playing', shown=True, want=None)
+                self.live.update(current=v['path'], status='playing ' + v['path'], shown=True, want=None, coming=0)
             else:
                 if v['where'] != 'Internal':
                     return self.no('Only internal videos can be deleted')

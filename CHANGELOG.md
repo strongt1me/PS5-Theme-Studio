@@ -5,16 +5,25 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## Unreleased
+## 1.0.10 – 2026-12-24
+
+Home Screen Manager 2.4 replaces Home Hider, in five languages, and the live wallpaper now comes with the payload itself. If the theme does not get into the home screen, the payload tries a second time.
 
 - **Home Screen Manager replaces Home Hider:** the payload now brings Home Screen Manager 2.4 by lazyboy6791, the successor of Home Hider, and starts it like Home Hider before. At its first start it takes over Home Hider's data (hidden tiles, names, order, settings). Its menu is on port 9797 instead of 8090. A Home Hider that still runs is asked to quit first; take it out of your autoload list.
 - **Three system fonts:** PS5 Theme Studio builds Home Screen Manager from its source and includes only the fonts with a free license (Black Ops One, Shojumaru, Firecat). The seven other fonts of the original are left out; your own fonts can still be added in its menu.
 - **Home Screen Manager in five languages:** its menu and the pages of its folders now speak German, Spanish, French and Italian besides English. The menu takes the language of the browser (on the PS5: the console's language); a switch at the top right chooses another one, and the choice is kept in that browser. The messages Home Screen Manager shows on the PS5 stay English.
 - **Live wallpaper:** Home Screen Manager no longer contains LiveShell, so the payload brings LiveShell 1.5.2 by ZiZc3 itself, unchanged, and starts it while the live wallpaper is on. A live wallpaper that was on in Home Hider stays on. Switched off, only the video goes: the home screen does not restart, and LiveShell stays loaded without a video until the PS5 restarts. New under *Options > PS5 Theme Studio > Tools*: *Live wallpaper (LiveShell)* on/off.
 - **Studio:** the Home screen page talks to Home Screen Manager, the live wallpaper page to LiveShell and the payload. With an older payload on the PS5 the live wallpaper page says that the payload has to be updated.
+- **A second try when loading:** when the theme does not get into the home screen while the payload loads or after the home screen restarted, the payload tries once more by itself after three seconds. Until now the theme stayed away until you sent the ELF again. Only when the second try fails too does the PS5 say "injection failed", now also after a restart of the home screen.
+- **Live wallpaper in the Studio:** an uploaded video gets its preview picture at once (when your browser can play the video; many cannot play HEVC). "Playing" appears only when the video really plays on the PS5, and "Starting" until then. When LiveShell cannot show a video, the page says so.
+- **Texts reviewed:** the Spanish, French and Italian texts of the Studio, the PS5 messages, Home Screen Manager, the classic editor and the guides were read through and improved in more than 150 places, for example menu items with the wrong name and messages that could be misread. A USB stick now has the same name everywhere.
 - **Port 8090 is free:** the payload no longer uses it, and another app there is left alone.
 - **Source:** each release carries `HomeScreenManager-2.4-studio.source.zip`, the changed source of Home Screen Manager with LiveShell's source.
 - **SDK 0.52:** the payload is built with the PS5 payload SDK 0.52 of EchoStretch/sdk instead of the official 0.50. It is the 0.50 with two more firmwares in the SDK's list (14.23 and 14.40); nothing else differs. The payload is therefore made for firmware 1.00 – 14.40 now; it is still tested on 12.00 only.
+
+Consoles running 1.0.0 to 1.0.9 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.10](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.10)
 
 ## 1.0.9 – 2026-12-23
 

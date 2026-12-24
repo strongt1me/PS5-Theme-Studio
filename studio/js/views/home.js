@@ -9,6 +9,7 @@ import { app, on } from '../state.js';
 import { btn, toast, confirmDialog, openDialog, menu } from '../ui/kit.js';
 import { openSettings, pickFiles } from './dialogs.js';
 import * as M from '../home-model.js';
+import { videoStill } from '../still.js';
 
 const HH_URL = 'https://github.com/lazyboy6791/PS5HomeScreenManager';
 const LIVE_SINCE = '1.0.10';     // the first payload of PS5 Theme Studio that starts LiveShell (GET /live)
@@ -45,6 +46,7 @@ const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener nor
 // One queue for the whole Studio: an upload goes on while you are on another page, the live tab
 // shows it again (with its progress and Cancel) when you come back, and closing the window asks first.
 const uploads = { list: [], running: false, view: null };
+const stills = new Map();        // video name -> how often its picture was sent (the browser keeps the old one otherwise)
 
 function queueVideos(files) {
   for (const f of files) {
@@ -69,6 +71,7 @@ async function runUploads() {
     const u = uploads.list[0];
     u.started = true;
     if (uploads.view) uploads.view.changed();
+    const still = videoStill(u.file);                  // meanwhile: its picture for the list
     try {
       check(await api.liveUpload(u.name, u.file, p => {
         u.p = p;
@@ -76,6 +79,7 @@ async function runUploads() {
         if (u.pct) u.pct.textContent = `${Math.round(p * 100)} %`;
       }, u.ctl.signal));
       toast(t('live.sent', { name: u.name }), { kind: 'ok' });
+      await sendStill(u.name, still);
     } catch (e) {
       if (e.code !== 'aborted') toast(t('live.upload.fail', { name: u.name, message: describe(e) }), { kind: 'err', timeout: 8000 });
     }
@@ -84,6 +88,17 @@ async function runUploads() {
     if (uploads.view) await uploads.view.uploaded();
   }
   uploads.running = false;
+}
+
+// The picture of a video that just arrived. Without one the list shows its film symbol, as before: no reason to complain.
+async function sendStill(name, still) {
+  try {
+    // mostly ready long before the video has arrived; the next upload does not wait for a slow one
+    const blob = await Promise.race([still, new Promise(done => setTimeout(done, 10000))]);
+    if (!blob) return;
+    check(await api.liveThumb(name, blob));
+    stills.set(name, (stills.get(name) || 0) + 1);
+  } catch { /* the video itself is there */ }
 }
 
 addEventListener('beforeunload', e => { if (uploads.list.length) { e.preventDefault(); e.returnValue = ''; } });
@@ -179,13 +194,13 @@ export function renderHome(root, startTab = 'tiles') {
     if (alive) poll();
   }
 
-  // a live wallpaper that was just switched on needs a few seconds to start; switched off, LiveShell takes the
-  // video away a few seconds later (the server says "stopping" until then)
+  // a live wallpaper that was just switched on needs a few seconds to start, and its video a few more until it plays
+  // (the server says "starting"); switched off, LiveShell takes the video away a few seconds later ("stopping")
   function poll() {
     clearTimeout(pollTimer);
     const l = S.live;
-    if (l && l.running) S.livePolls = 0;
-    const waiting = l && (l.stopping || (l.enabled && !l.running));
+    if (l && l.running && !l.starting) S.livePolls = 0;
+    const waiting = l && (l.stopping || l.starting || (l.enabled && !l.running));
     if (tab !== 'live' || !waiting || S.livePolls >= 30) return;
     pollTimer = setTimeout(async () => { S.livePolls++; await loadLive(); if (alive && tab === 'live') drawBody(); }, 2000);
   }
@@ -565,13 +580,15 @@ export function renderHome(root, startTab = 'tiles') {
     const l = S.live;
     if (!l) return [h('div', { class: 'hm-skel', 'aria-hidden': 'true' }, h('div', { class: 'skeleton hero' }), h('div', { class: 'hm-vids' }, Array.from({ length: 3 }, () => h('div', { class: 'skeleton vid' }))))];
     const current = l.videos.find(v => v.path === l.current);
-    const stopping = !!l.stopping;
-    const starting = !stopping && l.enabled && !l.running;
-    const status = stopping ? t('live.stopping') : !l.enabled ? t('live.text') : starting ? (S.livePolls >= 30 ? t('live.slow') : t('live.starting'))
-      : current ? t('live.playing', { name: current.name }) : t('live.pick');
+    const stopping = !!l.stopping, waited = S.livePolls >= 30;
+    const coming = !stopping && l.running && l.starting;         // LiveShell runs, its video is not there yet
+    const stuck = !stopping && l.running && (l.failed || (coming && waited));
+    const starting = !stopping && l.enabled && (!l.running || (coming && !stuck));
+    const status = stopping ? t('live.stopping') : !l.enabled ? t('live.text') : starting ? (waited ? t('live.slow') : t('live.starting'))
+      : !current ? t('live.pick') : stuck ? t('live.failed', { name: current.name }) : t('live.playing', { name: current.name });
     const sw = h('input', { type: 'checkbox', role: 'switch', checked: !!l.enabled, disabled: S.liveBusy || stopping, 'aria-label': t('live.switch'), onChange: ev => setPower(ev.target.checked) });
-    const hero = h('div', { class: cx('hm-hero', l.running && 'on'), 'data-id': '*hero', 'aria-busy': String(stopping || starting) },
-      h('div', { class: 'art' }, stopping || (starting && S.livePolls < 30) ? h('span', { class: 'spinner' }) : icon('video')),
+    const hero = h('div', { class: cx('hm-hero', l.running && !starting && !stuck && 'on'), 'data-id': '*hero', 'aria-busy': String(stopping || starting) },
+      h('div', { class: 'art' }, stopping || (starting && !waited) ? h('span', { class: 'spinner' }) : icon(stuck ? 'warn' : 'video')),
       h('div', { class: 'grow' }, h('h3', null, t('live.title')), h('p', null, status)),
       h('label', { class: 'cv-sw' }, h('span', { class: 'switch' }, sw, h('span', { class: 'track' }), h('span', { class: 'thumb' })),
         h('span', null, t(l.enabled ? 'live.on' : 'live.off'))));
@@ -581,22 +598,24 @@ export function renderHome(root, startTab = 'tiles') {
       h('span', { class: 'plus' }, icon('upload', 26)), h('b', null, t('live.add')), h('small', null, t('live.drop')));
     return [hero,
       h('div', { class: 'section-title hm-vtitle' }, h('h2', null, t('live.videos')), h('span', null, String(l.videos.length))),
-      h('div', { class: 'hm-vids' }, l.videos.map(v => videoCard(v, v.path === l.current)), uploads.list.map(uploadCard), add),
+      h('div', { class: 'hm-vids' }, l.videos.map(v => videoCard(v, v.path !== l.current || stuck ? '' : starting ? 'starting' : 'playing')), uploads.list.map(uploadCard), add),
       !l.videos.length && h('p', { class: 'hm-note' }, icon('info', 15), h('span', null, t('live.none'))),
       h('p', { class: 'hm-note' }, icon('info', 15), h('span', null, t('live.addHint'))),
       credit];
   }
 
-  function videoCard(v, playing) {
-    return h('div', { class: cx('hm-vid', playing && 'on'), 'data-id': `v:${v.path}` },
-      h('div', { class: 'thumb' }, h('span', { class: 'ph' }, icon('video', 30)), img(api.liveThumbUrl(v.path)),
-        playing && h('span', { class: 'now' }, icon('play', 12), t('live.inUse'))),
+  // state: 'playing', 'starting' (chosen, not to be seen yet) or '' (not the wallpaper, or it does not show it)
+  function videoCard(v, state) {
+    const word = state && t(state === 'playing' ? 'live.inUse' : 'live.comes');
+    return h('div', { class: cx('hm-vid', state && 'on'), 'data-id': `v:${v.path}` },
+      h('div', { class: 'thumb' }, h('span', { class: 'ph' }, icon('video', 30)), img(api.liveThumbUrl(v.path, v.internal && stills.get(v.path.split('/').pop()))),
+        state && h('span', { class: 'now' }, icon('play', 12), word)),
       h('div', { class: 'meta' },
         h('b', { class: 'ellipsis', title: v.name }, v.name),
         h('div', { class: 'hm-meta' }, v.res && badge('', v.res), v.snd && badge('', t('live.sound')), badge(v.internal ? '' : 'accent', v.internal ? t('live.internal') : (v.where || 'USB'))),
         v.why && h('p', { class: 'why' }, icon('warn', 13), v.why)),
       h('div', { class: 'acts' },
-        playing ? h('span', { class: 'badge ok' }, t('live.inUse')) : btn(t('live.use'), { size: 'sm', kind: 'primary', icon: 'play', disabled: S.liveBusy, onClick: () => useVideo(v) }),
+        state ? h('span', { class: cx('badge', state === 'playing' && 'ok') }, word) : btn(t('live.use'), { size: 'sm', kind: 'primary', icon: 'play', disabled: S.liveBusy, onClick: () => useVideo(v) }),
         v.internal && btn('', { icon: 'trash', iconOnly: true, size: 'sm', kind: 'ghost', title: t('live.delete'), disabled: S.liveBusy, onClick: () => deleteVideo(v) })));
   }
 

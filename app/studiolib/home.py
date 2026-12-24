@@ -29,6 +29,7 @@ MAX_HOME_NAME = 64
 MAX_HOME_ITEMS = 2000
 MAX_LIVE_VIDEOS = 500
 MAX_LIVE_VIDEO = 8 << 30    # LiveShell's own limit
+LIVE_STILL = (3000, 2 << 20)        # the size of a picture LiveShell keeps for a video (smaller = a blank frame)
 # The switch is the payload's (POST /live/power: it starts LiveShell, and with the PS5 from then on), whether the video
 # shows is LiveShell's own "enabled" (its /api/state). Turned off, only the video goes: LiveShell keeps running
 # without one until the PS5 restarts (shutting it down would restart the home screen, about 20 s of black screen).
@@ -36,6 +37,7 @@ MAX_LIVE_VIDEO = 8 << 30    # LiveShell's own limit
 # about 2 s later, a start takes a few seconds). For that long the state is what was asked for here ("stopping", or
 # on and not running yet); then the console's own word counts again.
 LIVE_TURN_S = 30
+LIVE_SHOW_S = 10                    # a video asked for here may still be "stopped" for a moment before it starts
 CONTROL = re.compile(r'[\x00-\x1f\x7f]')
 
 
@@ -167,6 +169,8 @@ class HomeApi:
             if not act:
                 only('GET')
                 return self._lv_run(self._lv_state)
+            if act == 'thumb' and method == 'POST':
+                return self._lv_still(q)
             if act == 'thumb':
                 only('GET')
                 p = q.get('path', '')
@@ -342,6 +346,19 @@ class HomeApi:
         not enough; started by hand (Payload Manager) it has it on without the payload's switch."""
         return st is not None and st.get('enabled') is not False
 
+    def _lv_phase(self, status, cur):
+        """LiveShell's word on its video `cur`. It answers a few seconds before the video is there: until then its part
+        in the home screen has said nothing yet, or "starting"; then "playing <file>", or "failed <why>". "stopped" is
+        no failure (a game is open, for example). Right after a video was asked for here, that one and the video before
+        it (LiveShell plays a file under another folder, but with its name) mean that the new one is about to start."""
+        status = status.strip() if isinstance(status, str) else ''
+        asked = self.be.live_show
+        soon = asked is not None and 0 <= time.monotonic() - asked < LIVE_SHOW_S
+        other = status.startswith('playing ') and status.rsplit('/', 1)[-1] != cur.rsplit('/', 1)[-1]
+        return ('starting' if not status or status.startswith('starting') or
+                (soon and (other or status.startswith('stop'))) else
+                'failed' if status.startswith('failed') else '')
+
     def _lv_turning(self):
         """What the switch was set to here a moment ago (True or False), or None when that is over (LIVE_TURN_S)."""
         be = self.be
@@ -375,7 +392,9 @@ class HomeApi:
                 seen.add(v['path'])
                 videos.append(v)
         cur = src.get('current', '')
+        phase = self._lv_phase(src.get('status'), cur) if running and isinstance(cur, str) and cur else ''
         return {'ok': True, 'enabled': enabled, 'running': running, 'stopping': stopping,
+                'starting': phase == 'starting', 'failed': phase == 'failed',
                 'version': clean_text(ctl.get('version'), 40), 'port': be.live_port,
                 'current': cur if live_path_ok(cur) else '', 'status': clean_text(src.get('status'), 200),
                 'videos': videos}
@@ -383,6 +402,7 @@ class HomeApi:
     def _lv_power(self, host, on):
         self._lv_payload(host, 'POST', '/live/power?on=%d' % on)
         self.be.live_want = {'on': on, 'at': time.monotonic()}
+        self.be.live_show = time.monotonic() if on else None
         self.be.log.add('api: live wallpaper %s' % ('on' if on else 'off'))
         return {'ok': True}
 
@@ -408,6 +428,8 @@ class HomeApi:
         except Ps5Error as e:
             e.port = self.be.live_port
             raise
+        if act == 'use':
+            self.be.live_show = time.monotonic()
         self.be.log.add('api: live wallpaper %s %s' % (act, v['name']))
         return {'ok': True}
 
@@ -426,6 +448,41 @@ class HomeApi:
         if status != 200 or image_kind(data) not in ('png', 'jpg'):
             raise ApiError(404, 'not-found', 'no picture of this video yet')
         self._cv_image(data, 600)
+
+    def _lv_still(self, q):
+        """The picture of a video that was just uploaded (the page grabbed it from the file), kept by LiveShell beside
+        the video. LiveShell names a video by its place in the list."""
+        name = q.get('name', '')
+        want = self._want()
+        if want > LIVE_STILL[1]:
+            self._refuse_body(want, ApiError(413, 'too-large', 'a picture can be 2 MB at most'))
+        data = self._body(want)
+        if len(data) != want:
+            self.close_connection = True
+            raise ApiError(400, 'incomplete', 'the picture did not arrive whole')
+        if not LIVE_NAME.fullmatch(name):
+            raise ApiError(400, 'bad-name', 'the file name of a video on the PS5')
+        kind = image_kind(data)
+        if want < LIVE_STILL[0] or kind not in ('png', 'jpg'):
+            raise ApiError(400, 'bad-image', 'a PNG or JPEG picture of at least 3 KB')
+
+        def send(host):
+            st = self._lv_shell(host)
+            videos = (st or {}).get('videos', [])
+            i = next((n for n, v in enumerate(videos) if (live_video(v) or {}).get('internal')
+                      and v['path'].rsplit('/', 1)[-1] == name), -1)
+            if i < 0:
+                raise ApiError(404, 'not-found', 'LiveShell has no such video')
+            try:
+                status, answer = self.be.ps5_link(host, self.be.live_port).request(
+                    'POST', '/thumb?i=%d' % i, body=io.BytesIO(data), size=want,
+                    ctype='image/png' if kind == 'png' else 'image/jpeg', limit=1 << 16, read_timeout=30)
+                hh_answer(status, answer, 'LiveShell')
+            except Ps5Error as e:
+                e.port = self.be.live_port
+                raise
+            return {'ok': True}
+        return self._lv_run(send)
 
     def _lv_upload(self, q):
         """A video to LiveShell's own upload (its /api/upload), passed on while it arrives: never whole in memory."""

@@ -50,6 +50,7 @@ class Backend:
         self.live_port = LIVE_PORT            # LiveShell on the PS5 (another port only for stand-ins)
         self.live_ctl_port = 0                # the payload's /live (0: the saved port of the PS5; stand-ins)
         self.live_want = None                 # {on, at}: the live wallpaper's switch was used here a moment ago
+        self.live_show = None                 # when a video was last asked for here (switched on, or chosen)
         self.scan_hosts = scan_hosts          # None = the PC's own /24; a list or a function (tests)
         self.scan_lock = threading.Lock()
         self.conf_lock = threading.Lock()     # prefs.json, ps5.json, steamgrid.key: one writer at a time

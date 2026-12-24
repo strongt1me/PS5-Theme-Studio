@@ -79,7 +79,7 @@ _PAYLOAD = [
      "PS5 Theme Studio {1} si è bloccato due volte. Tema disattivato (modalità provvisoria).\n"
      "Invia il tuo ELF precedente, poi segnalalo in Opzioni > PS5 Theme Studio > Aggiornamenti.",
      "PS5 Theme Studio {1} ha fallado dos veces. Tema desactivado (modo seguro).\n"
-     "Envía tu ELF anterior y luego infórmalo en Opciones > PS5 Theme Studio > Actualizaciones.",
+     "Envía tu ELF anterior y luego informa del fallo en Opciones > PS5 Theme Studio > Actualizaciones.",
      "PS5 Theme Studio {1} a planté deux fois. Thème désactivé (mode sans échec).\n"
      "Envoyez votre ELF précédent, puis signalez-le dans Options > PS5 Theme Studio > Mises à jour."),
     ("ZhiThemes %s crashed twice, so ZhiThemes %e is back.\n"
@@ -112,7 +112,7 @@ _PAYLOAD = [
      "PS5 Theme Studio: SceShellUI nicht bereit",
      "PS5 Theme Studio: SceShellUI non pronto",
      "PS5 Theme Studio: SceShellUI no está listo",
-     "PS5 Theme Studio\u00a0: SceShellUI pas prêt"),
+     "PS5 Theme Studio\u00a0: SceShellUI n’est pas prêt"),
     ("ZhiThemes: an older theme (OnionHEN) is active.\nReboot without it, then send ZhiThemes again.",
      "PS5 Theme Studio: an older theme (OnionHEN) is active.\nRestart without it, then send PS5 Theme Studio again.",
      "PS5 Theme Studio: Ein älteres Theme (OnionHEN) ist aktiv.\nStarte ohne es neu und sende PS5 Theme Studio dann erneut.",
@@ -133,7 +133,7 @@ _PAYLOAD = [
      "Nutze für den Alltag die normale ELF.",
      "PS5 Theme Studio versione di DIAGNOSTICA: tutto va in /data/ZhiThemes/Logs e Dumps.\n"
      "Per l'uso quotidiano usa l'ELF normale.",
-     "PS5 Theme Studio versión de DIAGNÓSTICO: todo va a /data/ZhiThemes/Logs y Dumps.\n"
+     "PS5 Theme Studio, versión de DIAGNÓSTICO: todo va a /data/ZhiThemes/Logs y Dumps.\n"
      "Para el uso diario usa el ELF normal.",
      "PS5 Theme Studio, version de DIAGNOSTIC\u00a0: tout va dans /data/ZhiThemes/Logs et Dumps.\n"
      "Utilisez l’ELF normal au quotidien."),
@@ -259,21 +259,21 @@ _MODULE = [
     ("avatar %s has %s frames (the PS5 plays 150): shown still",
      "avatar {1} has {2} frames (the PS5 plays 150): shown still",
      "Avatar {1} hat {2} Bilder (die PS5 spielt 150 ab): wird als Standbild gezeigt",
-     "L'avatar {1} ha {2} fotogrammi (la PS5 ne riproduce 150): mostrato fermo",
+     "L'avatar {1} ha {2} fotogrammi (la PS5 ne riproduce 150): mostrato come immagine fissa",
      "El avatar {1} tiene {2} fotogramas (la PS5 reproduce 150): se muestra fijo",
-     "L’avatar {1} a {2} images (la PS5 en lit 150)\u00a0: affiché fixe"),
+     "L’avatar {1} a {2} images (la PS5 en lit 150)\u00a0: affiché en image fixe"),
     ("avatar %s is %sx%s (the PS5 plays 300x300): shown still",
      "avatar {1} is {2}x{3} (the PS5 plays 300x300): shown still",
      "Avatar {1} ist {2}x{3} (die PS5 spielt 300x300 ab): wird als Standbild gezeigt",
-     "L'avatar {1} è {2}x{3} (la PS5 riproduce 300x300): mostrato fermo",
+     "L'avatar {1} è {2}x{3} (la PS5 riproduce 300x300): mostrato come immagine fissa",
      "El avatar {1} mide {2}x{3} (la PS5 reproduce 300x300): se muestra fijo",
-     "L’avatar {1} fait {2}x{3} (la PS5 lit du 300x300)\u00a0: affiché fixe"),
+     "L’avatar {1} fait {2}x{3} (la PS5 lit du 300x300)\u00a0: affiché en image fixe"),
     ("avatar %s is too big to play: shown still",
      "avatar {1} is too big to play: shown still",
      "Avatar {1} ist zu groß zum Abspielen: wird als Standbild gezeigt",
-     "L'avatar {1} è troppo grande da riprodurre: mostrato fermo",
+     "L'avatar {1} è troppo grande per essere riprodotto: mostrato come immagine fissa",
      "El avatar {1} es demasiado grande para reproducirse: se muestra fijo",
-     "L’avatar {1} est trop volumineux pour être lu\u00a0: affiché fixe"),
+     "L’avatar {1} est trop volumineux pour être lu\u00a0: affiché en image fixe"),
     ("backing up the themes to the USB stick...",
      "backing up the themes to the USB drive...",
      "Sichere die Themes auf den USB-Stick ...",
@@ -454,9 +454,9 @@ _MODULE = [
     ("screen dump on. Open the screens you want, then Tools > Screen dump to USB again.",
      "screen dump on. Open the screens you want, then Tools > Screen dump + decrypted apps to USB again.",
      "Bildschirm-Dump an. Öffne die gewünschten Bildschirme, dann erneut Werkzeuge > Screen dump + decrypted apps to USB.",
-     "Dump dello schermo attivo. Apri le schermate che vuoi, poi di nuovo Strumenti > Screen dump to USB.",
-     "Volcado de pantalla activado. Abre las pantallas que quieras y luego otra vez Herramientas > Screen dump to USB.",
-     "Dump d’écran activé. Ouvrez les écrans voulus, puis à nouveau Outils > Screen dump to USB."),
+     "Dump dello schermo attivo. Apri le schermate che vuoi, poi di nuovo Strumenti > Screen dump + decrypted apps to USB.",
+     "Volcado de pantalla activado. Abre las pantallas que quieras y luego otra vez Herramientas > Screen dump + decrypted apps to USB.",
+     "Dump d’écran activé. Ouvrez les écrans voulus, puis à nouveau Outils > Screen dump + decrypted apps to USB."),
     # PS5 Theme Creator edition (patch 11): Tools > Home Screen Manager on/off, live wallpaper on/off
     ("Home Screen Manager starts with PS5 Theme Studio again.",
      "Home Screen Manager starts with PS5 Theme Studio again.",
@@ -621,7 +621,7 @@ _REASONS = [
     ("wait, %s is still running", "wait, {1} is still running", "warte, {1} läuft noch",
      "attendi, {1} è ancora in corso", "espera, {1} todavía está en marcha", "patientez, {1} est encore en cours"),
     ("not in this build", "not in this build", "nicht in dieser Version", "non in questa versione",
-     "no en esta versión", "pas dans cette version"),
+     "no disponible en esta versión", "pas dans cette version"),
 ]
 
 

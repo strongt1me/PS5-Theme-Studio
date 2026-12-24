@@ -108,6 +108,17 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    localhost, not a name a web site could point at the console (DNS rebinding).
                    The original took such requests from any page open in any browser on the
                    network (delete or overwrite themes, change theme.js).
+14. main.cpp, injector.c, libNineS main.c
+                   when the module does not go into the ShellUI, the payload tries once more by itself
+                   (the original gave up: at the start the payload ended, after a ShellUI restart the
+                   theme stayed away until the next one). Seen twice on a PS5 with firmware 12.00: once
+                   ShellUI could not be attached to (failed after 1 ms), once while the old module was
+                   still leaving; sending the ELF again by hand worked. The second try comes 3 s later
+                   and only into the same ShellUI, when none of the first one runs there: no
+                   "[boot] ---- module main" line and no answer on port 4444 (two modules in one ShellUI
+                   crash it). The log says which step failed, with its errno. The injector's own English
+                   notification ("ELF failed to inject!") is gone: it came before the second try, and
+                   the payload says it itself when both failed, now after a ShellUI restart too.
 """
 import os
 import sys
@@ -316,6 +327,81 @@ bool zt_wait_watching_hens(int ms) {
     return true;
   }
   return false;
+}
+"""
+
+
+# 14. a second try when the module does not go in (main.cpp, before main(); tests/test_inject_retry.py runs it)
+RETRY_FUNCS = r"""
+/* PS5 Theme Creator edition: the module does not always go into ShellUI at the
+   first try (another program holds ShellUI for a moment, the old module is still
+   leaving). One more try by itself, into the same ShellUI and only when nothing
+   of the first one runs there: two modules in one ShellUI crash it. */
+
+/* the log's size now: what the module writes later comes after it */
+off_t zt_log_size() {
+  struct stat st = {};
+  return stat(kLog, &st) == 0 ? st.st_size : 0;
+}
+
+/* true when the module wrote its first line ("[boot] ---- module main") after `from` */
+bool zt_module_began(off_t from) {
+  const int fd = open(kLog, O_RDONLY);
+  if (fd < 0)
+    return false;
+  struct stat st = {};
+  if (fstat(fd, &st) != 0 || st.st_size < from) /* the log was cut meanwhile */
+    from = 0;
+  static const char kFirst[] = "[boot] ---- module main";
+  const size_t keep = sizeof(kFirst) - 2; /* the line may lie across two reads */
+  std::string text;
+  char buf[4096];
+  bool found = false;
+  ssize_t got;
+  while (!found && (got = pread(fd, buf, sizeof(buf), from)) > 0) {
+    from += got;
+    text.append(buf, (size_t)got);
+    found = text.find(kFirst) != std::string::npos;
+    if (text.size() > keep)
+      text.erase(0, text.size() - keep);
+  }
+  close(fd);
+  return found;
+}
+
+/* inject(), and once more when it failed. Returns the injection number (0 = failed) */
+int zt_inject_twice(pid_t shellui, const char *when) {
+  const off_t log_before = zt_log_size();
+  const int first = inject(shellui);
+  if (first)
+    return first;
+  /* it failed while the module was being started: it may be starting all the
+     same, or ShellUI may be about to end: a longer look */
+  const int wait = strcmp(zt_inject_step, "start") == 0 ? 10 : 3;
+  logf("%s: one more try in %d s", when, wait);
+  sleep(wait);
+  if (!still_the_watcher() || !wait_browser_closed(when))
+    return 0;
+  close_browser_helpers();
+  const pid_t now = onion_find_pid("SceShellUI");
+  if (now != shellui) {
+    logf("%s: no second try, SceShellUI changed %d -> %d", when, shellui, now);
+    return 0;
+  }
+  if (const char *other = foreign_payload()) {
+    logf("%s: no second try, %s is running (two modules in ShellUI crash it)", when, other);
+    return 0;
+  }
+  const bool began = zt_module_began(log_before);
+  const std::string version = began ? "" : ask_module("GET", "/version");
+  if (began || !version.empty()) {
+    logf("%s: no second try, the module runs all the same (%s)", when,
+         began ? "it wrote its first line" : version.substr(0, 80).c_str());
+    return count_injection(shellui);
+  }
+  const int second = inject(shellui);
+  logf("%s: the second try %s", when, second ? "went in" : "failed too");
+  return second;
 }
 """
 
@@ -908,7 +994,8 @@ def main():
           b'    /* PS5 Theme Creator edition: the 3 s wait also watches for another HEN */\n'
           b'    if (zt_wait_watching_hens(3000))\n'
           b'      return 0;\n'
-          b'    if (!still_the_watcher()) {')
+          b'    if (!still_the_watcher()) {',
+          done=b'the 3 s wait also watches for another HEN')
 
     # 3. the updater: PS5 Theme Studio's repository, key and signed text
     upd = os.path.join(src, "shellui", "src", "zt_update.cpp")
@@ -974,6 +1061,65 @@ def main():
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n' % rel.HOMEPAGE.encode(),
           done=b'static std::string zt_open_browser(')
+
+    # 14. a second try when the module does not go in, and which step failed
+    injector = os.path.join(src, "libNineS", "src", "injector.c")
+    patch(injector,
+          b'int inject_elf(struct proc* proc, void* elf)\n{\n',
+          b'/* PS5 Theme Creator edition: the step the last inject_elf() stopped at ("" = it went in) and\n'
+          b' * its errno, for the payload\'s log and its second try (zt_inject_twice in main.cpp) */\n'
+          b'const char *zt_inject_step = "";\n'
+          b'int zt_inject_errno = 0;\n'
+          b'\n'
+          b'int inject_elf(struct proc* proc, void* elf)\n{\n'
+          b'    zt_inject_step = "arguments";\n'
+          b'    zt_inject_errno = 0;\n',
+          done=b'const char *zt_inject_step = "";')
+    patch(injector, b'        status = false;\n', b'        zt_inject_errno = errno;\n        status = false;\n',
+          done=b'        zt_inject_errno = errno;\n', count=10)
+    for step, before in (("attach", b'    if (pt_attach(proc->pid) < 0)\n    {\n        LOG_ERROR("Error attaching into PID: '),
+                         ("load", b'    LOG_DEBUG("[+] Loading ELF on %d...[+]", proc->pid);\n'),
+                         ("arguments of the module", b'    LOG_DEBUG("[+] Allocating payload args on %d...[+]", proc->pid);\n'),
+                         ("start code", b'    uint64_t bootstrap = pt_mmap(proc->pid, 0, shellcode_size, '),
+                         ("start", b'    LOG_DEBUG("[+] Triggering entrypoint... [+]");\n')):
+        line = b'    zt_inject_step = "%s";\n' % step.encode()
+        patch(injector, before, line + before, done=line)
+    patch(injector,
+          b'exit:\n    if (ptrace_authid_changed)\n',
+          b'exit:\n    if (status)\n        zt_inject_step = "";\n    if (ptrace_authid_changed)\n',
+          done=b'        zt_inject_step = "";\n')
+    patch(os.path.join(src, "libNineS", "src", "main.c"),
+          b'        if (!(success = inject_elf(target_proc, elf)))\n'
+          b'            notify_send("ELF failed to inject!");\n',
+          b'        /* PS5 Theme Creator edition: no notification here, the payload tries once more first\n'
+          b'         * (zt_inject_twice in main.cpp) and says it when that failed too */\n'
+          b'        success = inject_elf(target_proc, elf);\n')
+    patch(main_cpp,
+          b'bool Inject_Toolbox(int pid, uint8_t *elf);\n',
+          b'bool Inject_Toolbox(int pid, uint8_t *elf);\n'
+          b'extern const char *zt_inject_step; /* PS5 Theme Creator edition: injector.c */\n'
+          b'extern int zt_inject_errno;\n',
+          done=b'extern const char *zt_inject_step;')
+    patch(main_cpp,
+          b'  /* diagnostic build: is that ShellUI running, stuck or stopped afterwards */\n',
+          b'  if (!ok) /* PS5 Theme Creator edition */\n'
+          b'    logf("injection: stopped at the step \'%s\': errno %d (%s)", zt_inject_step, zt_inject_errno,\n'
+          b'         strerror(zt_inject_errno));\n'
+          b'  /* diagnostic build: is that ShellUI running, stuck or stopped afterwards */\n',
+          done=b'    logf("injection: stopped at the step \'%s\'')
+    patch(main_cpp,
+          b'\nint main() {\n',
+          RETRY_FUNCS.encode('utf-8') + b'\nint main() {\n',
+          done=b'int zt_inject_twice(pid_t shellui, const char *when) {')
+    patch(main_cpp,
+          b'  const int loads = inject(shellui);\n',
+          b'  const int loads = zt_inject_twice(shellui, "start"); /* PS5 Theme Creator edition */\n')
+    patch(main_cpp,
+          b'    (void)inject(shellui);\n',
+          b'    /* PS5 Theme Creator edition: once more when it failed, and said when that failed too */\n'
+          b'    if (!zt_inject_twice(shellui, "restart") && still_the_watcher() &&\n'
+          b'        onion_find_pid("SceShellUI") == shellui && !foreign_payload())\n'
+          b'      notify("ZhiThemes: injection failed");\n')
 
     # 11. Home Screen Manager and LiveShell come with the payload (build/homescreen_bundle.py writes the header)
     patch(main_cpp,

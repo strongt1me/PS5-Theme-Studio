@@ -275,7 +275,7 @@ def release_notes(version=None, root=ROOT):
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | The Studio for Windows, with Python included. Unzip it completely, double-click `Start-Studio.bat`. Nothing to install. |
 | `{asset}` | The PS5 payload (modified ZhiThemes, with Home Screen Manager {hh.VERSION} and LiveShell {hh.LS_VERSION} inside). Load it with your payload loader or payload manager. It updates itself from this repository (*Options > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | The source of the Home Screen Manager {hh.VERSION} inside the payload: [the original]({hh_release}) with one change by PS5 Theme Studio (only the three fonts with a free license, see `STUDIO-CHANGES.md` in it), and with the unchanged LiveShell {hh.LS_VERSION} and its source in `third_party/liveshell`. It is here because the ELF passes both on (GPL-3.0). |
+| `{hh.SOURCE_NAME}` | The source of the Home Screen Manager {hh.VERSION} inside the payload: [the original]({hh_release}) with two changes by PS5 Theme Studio (only the three fonts with a free license, and its menu in five languages; see `STUDIO-CHANGES.md` in it), and with the unchanged LiveShell {hh.LS_VERSION} and its source in `third_party/liveshell`. It is here because the ELF passes both on (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | The guides in five languages (see below). |
 | `{SUMS}`, `{SIG}` | Checksums of all files of this release, signed with the key the consoles check updates with. To check a download: `python tools/verify_release.py <folder>` (from this repository). |
 
@@ -317,7 +317,7 @@ PS5 Theme Studio is released under the GPL-3.0. The complete source of this payl
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | Das Studio für Windows, mit Python. Komplett entpacken, `Start-Studio.bat` doppelklicken. Nichts zu installieren. |
 | `{asset}` | Die PS5-Payload (geänderte ZhiThemes, mit Home Screen Manager {hh.VERSION} und LiveShell {hh.LS_VERSION}). Mit deinem Payload-Loader oder Payload Manager laden. Sie aktualisiert sich selbst aus diesem Repository (*Optionen > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | Der Quelltext des Home Screen Manager {hh.VERSION} in der Payload: [das Original]({hh_release}) mit einer Änderung von PS5 Theme Studio (nur die drei frei lizenzierten Schriften, siehe `STUDIO-CHANGES.md` darin), dazu das unveränderte LiveShell {hh.LS_VERSION} mit Quelltext in `third_party/liveshell`. Er liegt hier, weil die ELF beide weitergibt (GPL-3.0). |
+| `{hh.SOURCE_NAME}` | Der Quelltext des Home Screen Manager {hh.VERSION} in der Payload: [das Original]({hh_release}) mit zwei Änderungen von PS5 Theme Studio (nur die drei frei lizenzierten Schriften, und sein Menü in fünf Sprachen; siehe `STUDIO-CHANGES.md` darin), dazu das unveränderte LiveShell {hh.LS_VERSION} mit Quelltext in `third_party/liveshell`. Er liegt hier, weil die ELF beide weitergibt (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | Die Anleitungen in fünf Sprachen (siehe unten). |
 | `{SUMS}`, `{SIG}` | Prüfsummen aller Dateien dieses Releases, signiert mit dem Schlüssel, mit dem die Konsolen Updates prüfen. Download prüfen: `python tools/verify_release.py <Ordner>` (aus diesem Repository). |
 

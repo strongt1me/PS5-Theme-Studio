@@ -18,6 +18,7 @@ from test_api_v1 import ApiCase, closed_port  # noqa: E402
 from test_server import MP4, PNG  # noqa: E402
 
 TILE_KEYS = {'id', 'name', 'kind', 'tab', 'hidden', 'onList', 'recent', 'folder', 'renamed', 'customIcon', 'locked'}
+JPG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00' + bytes(range(256)) * 20        # a picture by its first bytes
 VIDEO = b'\x00\x00\x00\x20ftypisom' + bytes(range(256)) * 1200      # about 300 KB
 
 
@@ -230,8 +231,8 @@ class Live(HomeCase):
 
     def test_state(self):
         d = self.live()
-        self.assertEqual(set(d), {'ok', 'enabled', 'running', 'stopping', 'version', 'port', 'current', 'status',
-                                  'videos'})
+        self.assertEqual(set(d), {'ok', 'enabled', 'running', 'stopping', 'starting', 'failed', 'version', 'port',
+                                  'current', 'status', 'videos'})
         self.assertEqual((d['enabled'], d['running'], d['stopping'], d['version'], d['port'], d['videos']),
                          (False, False, False, '1.5.2', self.hh.live_port, []))
         self.hh.live_on()
@@ -389,6 +390,87 @@ class Live(HomeCase):
         self.assertEqual((st, hdr['content-type']), (200, 'image/png'))
         self.assertEqual(self.gets('/thumb'), ['/thumb?i=1'])
         self.err('GET', '/api/v1/ps5/live/thumb?path=/mnt/usb0/liveshell/aurora.mp4', status=404, code='not-found')
+
+    def phases(self, n):
+        return [(d['running'], d['starting'], d['failed']) for d in (self.live() for _ in range(n))]
+
+    def test_starting_until_the_video_plays(self):
+        """LiveShell answers a few seconds before its video is on the home screen."""
+        with self.hh.lock:
+            self.hh.live['current'] = VIDEO_DIR + 'neon-city.mp4'
+        self.act('live/power', {'on': True})
+        self.assertEqual(self.phases(4), [(False, False, False), (True, True, False), (True, True, False),
+                                          (True, False, False)])
+        self.assertEqual(self.live()['status'], 'playing ' + VIDEO_DIR + 'neon-city.mp4')
+
+    def test_nothing_is_starting_without_a_video(self):
+        self.act('live/power', {'on': True})
+        self.assertEqual(self.phases(4)[-1], (True, False, False))
+
+    def test_what_liveshell_says_about_its_video(self):
+        self.hh.live_on()
+        with self.hh.lock:
+            self.hh.live['current'] = VIDEO_DIR + 'neon-city.mp4'
+        for status, want in (('playing /x.mp4', (True, False, False)), ('stopped', (True, False, False)),
+                             ('failed notfound', (True, False, True)), ('failed 3', (True, False, True))):
+            with self.hh.lock:
+                self.hh.live['status'] = status
+            self.assertEqual(self.phases(1), [want], status)
+        # "stopped" right after a video was asked for here: it is on its way, for some seconds at most
+        be = self.httpd.backend
+        self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})
+        with self.hh.lock:
+            self.hh.live['status'] = 'stopped'
+        self.assertEqual(self.phases(1), [(True, True, False)])
+        be.live_show -= home_part.LIVE_SHOW_S + 1
+        self.assertEqual(self.phases(1), [(True, False, False)])
+
+    def test_the_video_before_is_not_the_new_one(self):
+        """Right after another video was chosen, LiveShell still plays the one before (named by its other folder)."""
+        self.hh.live_on()
+        be, folder = self.httpd.backend, '/system_ex/vsh_asset/wallpaper/'
+        self.act('live/use', {'path': VIDEO_DIR + 'neon-city.mp4'})
+        for name, want in (('ocean-waves.mp4', True), ('neon-city.mp4', False)):
+            with self.hh.lock:
+                self.hh.live['status'] = 'playing ' + folder + name
+            self.assertEqual(self.phases(1), [(True, want, False)], name)
+        with self.hh.lock:
+            self.hh.live['status'] = 'playing ' + folder + 'ocean-waves.mp4'
+        be.live_show -= home_part.LIVE_SHOW_S + 1           # a name that never fits is no reason to wait for ever
+        self.assertEqual(self.phases(1), [(True, False, False)])
+
+    def still(self, name, data, ctype='image/jpeg'):
+        st, hdr, body = self.call('POST', '/api/v1/ps5/live/thumb?name=' + urllib.parse.quote(name, safe=''), data,
+                                  {'Content-Type': ctype})
+        return st, json.loads(body)
+
+    def test_picture_of_an_upload(self):
+        self.hh.live_on()
+        self.assertEqual(self.upload('clip.mp4', VIDEO)[0], 200)
+        path = VIDEO_DIR + 'clip.mp4'
+        self.err('GET', '/api/v1/ps5/live/thumb?path=' + path, status=404, code='not-found')
+        self.assertEqual(self.still('clip.mp4', JPG), (200, {'ok': True}))
+        (h,) = self.posts('/thumb', 'live')
+        self.assertEqual((h[2], h[3], h[4]['Content-Type']), ('/thumb?i=3', JPG, 'image/jpeg'))
+        self.assertEqual(self.hh.stills, {path: JPG})
+        st, hdr, data = self.call('GET', '/api/v1/ps5/live/thumb?path=' + path)
+        self.assertEqual((st, hdr['content-type'], data), (200, 'image/jpeg', JPG))
+
+    def test_picture_refused(self):
+        self.hh.live_on()
+        for name, data, code, status in (('neon-city.mp4', JPG[:2000], 'bad-image', 400),
+                                         ('neon-city.mp4', b'<svg ' + b'x' * 5000, 'bad-image', 400),
+                                         ('neon-city.mp4', JPG + b'x' * (2 << 20), 'too-large', 413),
+                                         ('../neon-city.mp4', JPG, 'bad-name', 400),
+                                         ('aurora.mp4', JPG, 'not-found', 404),          # on a USB drive
+                                         ('nothing.mp4', JPG, 'not-found', 404)):
+            st, d = self.still(name, data)
+            self.assertEqual((st, d['code']), (status, code), name)
+        self.assertEqual(self.posts('/thumb', 'live'), [])
+        self.hh.refuse['/thumb'] = (200, {'ok': False, 'error': 'cannot write the thumbnail'})
+        st, d = self.still('neon-city.mp4', JPG)
+        self.assertEqual((st, d['ok'], d['reason'], d['port']), (200, False, 'rejected', self.hh.live_port))
+        self.err('PUT', '/api/v1/ps5/live/thumb', status=405)
 
     def upload(self, name, data, headers=None):
         st, hdr, body = self.call('POST', '/api/v1/ps5/live/upload?name=' + urllib.parse.quote(name, safe='/%'), data,

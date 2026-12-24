@@ -10,7 +10,7 @@ A friendly studio for **PS5 custom themes**. Design your home screen with a live
 
 <p>
   <a href="#firmware"><img alt="PS5 firmware 1.00 – 14.40" src="https://img.shields.io/badge/PS5%20firmware-1.00%20%E2%80%93%2014.40-0070D1?logo=playstation&amp;logoColor=white"></a>
-  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.9" src="https://img.shields.io/badge/version-1.0.9-2ea44f"></a>
+  <a href="https://github.com/strongt1me/PS5-Theme-Studio/releases/latest"><img alt="Version 1.0.10" src="https://img.shields.io/badge/version-1.0.10-2ea44f"></a>
   <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue"></a>
   <img alt="Languages: EN, DE, ES, FR, IT" src="https://img.shields.io/badge/languages-EN%20%C2%B7%20DE%20%C2%B7%20ES%20%C2%B7%20FR%20%C2%B7%20IT-555">
   <img alt="Windows" src="https://img.shields.io/badge/PC-Windows%20%C2%B7%20Python%20included-555">
@@ -173,7 +173,7 @@ The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition t
 - **AniketosHEN** by xS3Cx and contributors: <https://git.etawen.dev/Alex0/AniketosHEN>.
 - **ps5-payload-sdk** by John Törnblom: <https://github.com/ps5-payload-dev/sdk>. The releases are built with the 0.52 of [EchoStretch/sdk](https://github.com/EchoStretch/sdk), which adds the firmwares 14.23 and 14.40.
 - **SteamGridDB**: <https://www.steamgriddb.com/> for the optional artwork search (your own API key).
-- **Home Screen Manager** by lazyboy6791 (GPL-3.0): <https://github.com/lazyboy6791/PS5HomeScreenManager>. The successor of Home Hider; the Home screen view works through its HTTP interface on the PS5. The PS5 payload carries version 2.4, built from its source with only the three freely licensed fonts (a modified version), and starts it; the changed source is attached to every release.
+- **Home Screen Manager** by lazyboy6791 (GPL-3.0): <https://github.com/lazyboy6791/PS5HomeScreenManager>. The successor of Home Hider; the Home screen view works through its HTTP interface on the PS5. The PS5 payload carries version 2.4, built from its source with only the three freely licensed fonts and with its menu in five languages (a modified version), and starts it; the changed source is attached to every release.
 - **Home Hider** by Euphoric-Dev (GPL-3.0): <https://github.com/Euphoric-Dev/HomeHider>. Home Screen Manager continues it. Its notes on picture handling (square crop, EXIF rotation, transparent PNGs, new file names against the Home Screen's picture cache) informed the Covers view.
 - **LiveShell** by ZiZc3 (GPL-3.0): <https://github.com/ZiZc3/LiveShell>. The live wallpaper; the PS5 payload carries LiveShell 1.5.2 unchanged and starts it, and the Studio controls it through its interface. Its source is in the attached source ZIP.
 - Studio, preview, local server and tooling by **strongt1me**.
