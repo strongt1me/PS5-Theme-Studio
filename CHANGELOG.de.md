@@ -5,7 +5,7 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## 1.0.11 – 24.12.2026
+## 1.0.11 – 25.12.2026
 
 Die Payload ist jetzt für Firmware bis 14.42 gemacht, der Live-Hintergrund eingeschlossen, und bringt Home Screen Manager 2.5 mit.
 

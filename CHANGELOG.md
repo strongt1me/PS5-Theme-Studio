@@ -5,7 +5,7 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## 1.0.11 – 2026-12-24
+## 1.0.11 – 2026-12-25
 
 The payload is now made for firmware up to 14.42, the live wallpaper included, and brings Home Screen Manager 2.5.
 
