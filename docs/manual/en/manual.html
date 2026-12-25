@@ -12,8 +12,8 @@ hide, rename and sort tiles, and with LiveShell you put a video behind the Home 
 <div class="wire"><div class="line"></div>Home network<br>Wi-Fi or cable</div>
 <div class="side-box"><h4>🎮 PS5</h4>
 <div class="unit hl"><b>PS5 Theme Studio payload</b><small>puts the theme on the Home screen · port 4444</small></div>
-<div class="unit"><b>Home Screen Manager 2.4</b><small>hide, rename and sort tiles · port 9797</small></div>
-<div class="unit"><b>LiveShell 1.5.2</b><small>live wallpaper · port 9050</small></div>
+<div class="unit"><b>Home Screen Manager 2.5</b><small>hide, rename and sort tiles · port 9797</small></div>
+<div class="unit"><b>LiveShell 1.7.0</b><small>live wallpaper · port 9050</small></div>
 </div>
 </div>
 
@@ -21,7 +21,7 @@ hide, rename and sort tiles, and with LiveShell you put a video behind the Home 
 <table>
 <tr><th>Where</th><th>What</th></tr>
 <tr><td>PC</td><td>Windows 10 or 11 (64-bit). Python is already in the ZIP. Linux and macOS work with Python 3.8 or newer.</td></tr>
-<tr><td>PS5</td><td>A jailbreak that loads ELF payloads (kstuff and an ELF loader on port 9021). Firmware 1.00 to 14.40; tested on 12.00.</td></tr>
+<tr><td>PS5</td><td>A jailbreak that loads ELF payloads (kstuff and an ELF loader on port 9021). Firmware 1.00 to 14.42; tested on 12.00.</td></tr>
 <tr><td>Network</td><td>PC and PS5 on the same home network. The PS5 does not have to be on to design themes, only to send them.</td></tr>
 <tr><td>Files</td><td><code>{{zip}}</code> (the Studio) and <code>{{elf}}</code> (the payload) from the release.</td></tr>
 </table>
@@ -281,7 +281,7 @@ or a backup. The pictures belong to their creators.</p>
 <section>
 <h2>Home screen with Home Screen Manager</h2>
 <p class="lead">The <span class="ui">Home screen</span> page works through <b>Home Screen Manager</b> by lazyboy6791 on your PS5,
-the successor of Home Hider by Euphoric-Dev. The PS5 Theme Studio payload brings Home Screen Manager 2.4 along and starts it once the theme is loaded.</p>
+the successor of Home Hider by Euphoric-Dev. The PS5 Theme Studio payload brings Home Screen Manager 2.5 along and starts it once the theme is loaded.</p>
 <div class="box note"><span class="t">Moving from Home Hider</span>At its first start Home Screen Manager takes over your data from Home Hider:
 hidden tiles, names, order and settings. If a Home Hider is still running, the payload asks it to quit first.
 If you load Home Hider by autoload, take it out of the autoload list.</div>
@@ -298,7 +298,8 @@ If you load Home Hider by autoload, take it out of the autoload list.</div>
 </ol>
 <p>Every tile can also be moved to the Games or the Media tab. <span class="ui">Automatic order</span> lets the PS5 sort by
 last use again, <span class="ui">Show all hidden</span> brings every hidden tile back. Tiles marked <span class="ui">Fixed</span>
-are placed by the PS5 itself; you can still hide them.</p>
+are placed by the PS5 itself; you can still hide them. A tile marked <span class="ui">Redirected</span> opens something else and carries its name;
+you set that in Home Screen Manager's menu.</p>
 <div class="box note"><span class="t">When you see changes</span>Every change is saved on the PS5 right away. New names show
 with <span class="ui">Refresh home screen</span>. Hidden or moved tiles change after you open and close a game or restart
 the PS5.</div>
@@ -312,7 +313,7 @@ the PS5.</div>
 <li><span class="ui">Use</span> makes a video the background.</li>
 <li><span class="ui">Add MP4</span>: H.264 or HEVC, up to 4K and 8 GB. Or drag files onto the page.</li>
 </ol>
-<p>Videos in a folder <code>liveshell</code> on a USB drive show up too. The live wallpaper comes from LiveShell 1.5.2 (ZiZc3).
+<p>Videos in a folder <code>liveshell</code> on a USB drive show up too. The live wallpaper comes from LiveShell 1.7.0 (ZiZc3).
 It comes inside the PS5 Theme Studio payload, which starts it while the live wallpaper is on.
 The live wallpaper is separate from a theme's wallpaper video. When you switch it off, the video is gone after a few seconds,
 and the home screen does not restart. LiveShell stays loaded in the background without a video until the PS5 restarts.</p>
@@ -334,8 +335,8 @@ off does not stop a running Home Screen Manager; it keeps running until the next
 menu. Settings you made in Home Screen Manager, or earlier in Home Hider, stay as they are.</li>
 <li>As the system font, this Home Screen Manager offers Black Ops One, Shojumaru and Firecat. PS5 Theme Studio builds it from source itself and includes only
 the fonts with a free licence; you can add your own fonts in its menu.</li>
-<li>Its menu comes in English, German, Spanish, French and Italian. It takes the language of the browser, on the PS5 the console's;
-at the top right of the menu you can choose another one. The messages Home Screen Manager shows on the PS5 stay English.</li>
+<li>Its menu and its messages come in English, German, Spanish, French, Italian, Portuguese and Turkish. It takes the system language of the PS5;
+at the top right of the menu you can choose another one.</li>
 </ul>
 <div class="box warn"><span class="t">Port 9797</span>If another app already uses port 9797, Home Screen Manager is not started and the PS5
 says so. If you load Home Screen Manager yourself (by autoload, for example), turn its start off under <span class="menu">Tools</span>, so
@@ -434,7 +435,7 @@ Studio and payload from the same release fit together best.</p>
 <tr><td>“Home Screen Manager could not be started (no ELF loader on port 9021).” or the same for LiveShell</td><td>Your jailbreak's ELF loader is not running. Load the jailbreak again.</td></tr>
 <tr><td>The Home screen page says “Home Screen Manager is not running”.</td><td>Load the current payload; check under Tools that its start is on, or use <span class="ui">Home Screen Manager: start now</span>.</td></tr>
 <tr><td>The Live wallpaper page says “The payload on your PS5 is too old”.</td><td>The payload starts the live wallpaper from version 1.0.10 on. Load the current payload.</td></tr>
-<tr><td>The live wallpaper does not start.</td><td>Check that the ELF loader is running, then turn the live wallpaper off and on again.</td></tr>
+<tr><td>The live wallpaper does not start.</td><td>Check that the ELF loader is running, then turn the live wallpaper off and on again. Shortly after you turned the PS5 on, wait a moment: LiveShell shows the video only when the PS5 has been on for two minutes.</td></tr>
 <tr><td>Hidden tiles are still there.</td><td>Open and close a game, or restart the PS5.</td></tr>
 <tr><td>Covers do not show.</td><td>On the Covers page, turn on <span class="ui">Custom tiles</span>, <span class="ui">Backgrounds</span> or <span class="ui">Logos</span> and press <span class="ui">Apply to PS5</span>.</td></tr>
 <tr><td>Music cannot be converted.</td><td>Use a current Edge or Chrome and keep the window in front while it converts.</td></tr>
@@ -476,7 +477,7 @@ classic editor can also search wallpapers on motionbgs.com.</li>
 It only accepts signed updates.</li>
 <li>Changes through the payload's editor (port 4444) are only taken from its own page and from the Studio; other web pages open in a browser on your network cannot change anything on the PS5.</li>
 <li>Themes only hold values and files, no code. Gallery themes are checked before they are loaded.</li>
-<li>The payload carries Home Screen Manager 2.4, built from source by PS5 Theme Studio with only the three freely licensed fonts and with its menu in five languages, and the unchanged <code>liveshell.elf</code> 1.5.2. The source of both comes with every release.</li>
+<li>The payload carries Home Screen Manager 2.5, built from source by PS5 Theme Studio with only the three freely licensed fonts, and LiveShell 1.7.0, built from its unchanged source. "Discover", the online list of the ready-made LiveShell, is missing in it, because that part is not published. The source of both comes with every release.</li>
 <li>Fonts, pictures and videos in themes belong to their creators. Only share what you are allowed to share.</li>
 </ul>
 <div class="box warn"><span class="t">At your own risk</span>PS5 Theme Studio is a hobby project and not affiliated with Sony

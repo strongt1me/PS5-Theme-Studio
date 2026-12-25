@@ -30,18 +30,18 @@ source of the binary is.
   LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. A video that was just
   uploaded gets the still LiveShell keeps for each clip (`POST /thumb`) from the file on the PC (`studio/js/still.js`).
 - Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
-  `build/homescreen_bundle.py`). Home Screen Manager 2.4 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
-  from its pinned commit with two changes, dated 2026-12-23 (`STUDIO-CHANGES.md` in its source says so); the result is
-  checked against its SHA-256. Seven of its ten built-in fonts, whose files state no free license, are left out. And
-  its menu and folder page speak German, Spanish, French and Italian besides English (`build/homescreen_i18n/`): each
-  of the two pages gets one block of script at its end (`runtime.js` with the tables `de.json`, `es.json`, `fr.json`
-  and `it.json`: English text -> translation; `folder.json` lists what the folder page needs), which translates what
-  the page shows, at the start and whenever the page changes. The page's own code and the program are not changed, so
-  a text nobody translated stays English, as do the program's pop-ups on the PS5 and every name the user gave. The
-  language is the browser's (on the PS5: the console's); a switch next to the menu's light/dark button chooses
-  another, kept in that browser (`localStorage`), and `?lang=xx` in the address asks for one. In the menu's console,
-  `hsmI18n.misses` lists the texts that were shown without a translation (for whoever raises the version).
-  LiveShell 1.5.2 (ZiZc3, GPL-3.0) is the unchanged `liveshell.elf` of that source tree, checked against its SHA-256.
+  `build/homescreen_bundle.py`). Home Screen Manager 2.5 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
+  from its pinned commit (`39e92fdb28aa`) with one change, dated 2026-12-25 (`STUDIO-CHANGES.md` in its source says so);
+  the result is checked against its SHA-256. Seven of its ten built-in fonts, whose files state no free license, are left
+  out. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
+  100 fonts to download, those seven among them) and the pictures of its README. The block of script that translated the
+  menu of 2.4 in 1.0.10 (`build/homescreen_i18n/`) is gone: 2.5 speaks seven languages itself, takes the PS5's system
+  language and shows its messages on the PS5 in it too.
+  LiveShell 1.7.0 (ZiZc3, GPL-3.0) is built the same way from its published source (commit `0cf248ea5a4d`), unchanged,
+  in a copy of the original ZhiThemes source tree (it uses the OnionHEN libraries of that tree), and checked against its
+  SHA-256. The list of the firmware versions a program runs on comes from the SDK it was built with: the ready-made
+  `liveshell.elf` 1.5.2 of payload 1.0.10 knows none after 13.60, the one built here knows the same as the payload.
+  "Discover" of the ready-made LiveShell is not in the published source and therefore missing.
   Both are embedded in the payload. After the theme is in, the payload hands Home Screen Manager to the ELF loader on
   port 9021, unless it is running already (its status on port 9797 names its ELF) or *Options > PS5 Theme Studio >
   Tools* turned it off (`ZhiThemes/homehider_off`, the name from when it was Home Hider). When another app holds port

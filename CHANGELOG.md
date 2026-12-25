@@ -5,6 +5,22 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## 1.0.11 – 2026-12-24
+
+The payload is now made for firmware up to 14.42, the live wallpaper included, and brings Home Screen Manager 2.5.
+
+- **Firmware 14.42:** the payload and Home Screen Manager now know firmware 14.42 too; until now 14.40 was the last one, and on 14.42 neither started. On every other firmware both work as before. Tested on 12.00 only, as before.
+- **Live wallpaper on newer firmware:** the ready-made LiveShell 1.5.2 in 1.0.10 knew firmware up to 13.60 only, so there was no live wallpaper on 14.x. PS5 Theme Studio now builds LiveShell itself, from ZiZc3's published source and with the same SDK as the payload, so it knows firmware up to 14.42 too.
+- **LiveShell 1.7.0:** its own page (`http://PS5-IP:9050`) can now also set animated game tiles and avatars, a 4K video per game, and the next video when one ends. When the PS5 has only just been turned on, LiveShell waits until it has been on for two minutes before it shows the video, because starting earlier could crash the home screen. "Discover", the online wallpaper list on LiveShell's own page, is missing: its author does not publish that part of the source.
+- **Home Screen Manager 2.5:** its menu, the pages of its folders and now also its messages on the PS5 come in seven languages (new: Portuguese and Turkish) and follow the PS5's system language. The translation is now Home Screen Manager's own and replaces ours; if you had chosen another language in the menu, choose it once more. Also new in it: folder covers with random games, sorting, view and highlight colour per folder, and the PlayStation Plus and Welcome tiles. Its *Advanced Settings* can now activate accounts offline; nothing happens there on its own, and it can make game saves unusable until you undo it.
+- **Home screen page:** a PlayStation Store, PlayStation Plus or Welcome tile that opens something else is now marked *Redirected*, and the Studio says why it cannot be renamed.
+- **Source:** the source ZIP now holds exactly the source of the LiveShell in the payload. In 1.0.10 it was that of LiveShell 1.5.0, because none was published for 1.5.2. The font collection of Home Screen Manager's repository, which was still in the ZIP of 1.0.10, is no longer in it, because some of its fonts have no free license.
+- **SDK:** the payload is built with the PS5 payload SDK 0.52 of EchoStretch/sdk and the start code of the official SDK of December 23, 2026. Besides 14.42, that brings three fixes: two against copying past the end of the data when a program reads or writes the memory of another one, and one for closing libraries. `build/make_sdk.sh` makes this SDK from public parts and checks the result.
+
+Consoles running 1.0.0 to 1.0.10 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.11](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.11)
+
 ## 1.0.10 – 2026-12-24
 
 Home Screen Manager 2.4 replaces Home Hider, in five languages, and the live wallpaper now comes with the payload itself. If the theme does not get into the home screen, the payload tries a second time.

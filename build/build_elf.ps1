@@ -1,6 +1,7 @@
 <#
 .SYNOPSIS
-  Builds ZhiThemes-Creator.elf in WSL (Ubuntu-26.04) with the PS5 payload SDK v0.52.
+  Builds ZhiThemes-Creator.elf in WSL (Ubuntu-26.04) with the PS5 payload SDK v0.52
+  plus the firmware 14.42 (build/make_sdk.sh).
 
 .EXAMPLE
   .\build_elf.ps1

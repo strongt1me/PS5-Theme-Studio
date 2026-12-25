@@ -7,38 +7,45 @@ screen's tiles, makes folders and more. The Studio's Home screen view works thro
 9797. LiveShell by ZiZc3 (GPL-3.0, https://github.com/ZiZc3/LiveShell) plays a video behind the Home
 screen; Home Hider had it built in, Home Screen Manager has not, so the payload carries it next to it.
 
-PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with two changes:
-only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out; and its menu
-and folder page speak German, Spanish, French and Italian besides English (build/homescreen_i18n/:
-one block of script per page, which translates what the page shows). LiveShell is the liveshell.elf
-that comes in the same source tree, unchanged. The payload hands both to the PS5's ELF loader
+PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with one change:
+only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out. (Up to 2.4 it
+also added the languages of the menu; since 2.5 Home Screen Manager has them itself.) LiveShell is
+built here too, from ZiZc3's published source, unchanged, inside the source tree of ZhiThemes (it uses
+the OnionHEN libraries of that tree). Every ELF carries the list of the firmware versions it runs on
+from the SDK it was built with: the ready-made HomeScreenManager.elf 2.5 ends at 14.23, the ready-made
+liveshell.elf 1.5.2 at 13.60, and that of 1.7.0 is older than the SDK's entries for 14.23, 14.40 and
+14.42. The author keeps "Discover" (the online wallpaper list of LiveShell's own page) out of the
+published source, so a LiveShell built from it has none. The payload hands both to the PS5's ELF loader
 (apply_creator_patches.py, patch 11), so one ELF is enough.
 
-  python build/homescreen_bundle.py fetch              gets the pinned source (git, by its commit, each
-                                                       file as the commit has it) into the cache and
-                                                       writes the source ZIP next to it
+  python build/homescreen_bundle.py fetch              gets the pinned source of both (git, by its commit,
+                                                       each file as the commit has it) into the cache
+                                                       and writes the source ZIP next to it
   python3 build/homescreen_bundle.py build WORK [CACHE [SDK]]
                                                        builds HomeScreenManager.elf in WORK (Linux/WSL,
                                                        PS5 payload SDK), checked against its SHA-256
+  python3 build/homescreen_bundle.py build-liveshell WORK ZHITHEMES [CACHE [SDK]]
+                                                       builds liveshell.elf in WORK, in a copy of the
+                                                       ZhiThemes source tree, checked the same way
   python3 build/homescreen_bundle.py header WORK OUT   the header the payload includes (build_elf.sh)
   python build/homescreen_bundle.py check-source [DIR] is the source ZIP in DIR (default: the cache)?
   python build/homescreen_bundle.py pins               the tree SHA-256 of the changed source as it is now
 
-After a change to what goes into the source (build/homescreen_i18n/, KEEP_FONTS, STUDIO_CHANGES): put
+After a change to what goes into the source (COMMIT, KEEP_FONTS, STUDIO_CHANGES): put
 what "pins" prints into SOURCE_TREE_SHA256, build once with build/build_elf.sh and take ELF_SHA256 and
 ELF_SIZE from what it reports (build_elf.sh sets up the compiler of the releases; "build" called alone
 uses the system's clang, which can give a file that differs from run to run), then run "fetch" again
-so that the source ZIP in the cache is the new one.
+so that the source ZIP in the cache is the new one. The same goes for LiveShell (LS_SHA256, LS_SIZE).
 
 The files are kept outside the repository, in ~/.ps5-theme-studio/homescreenmanager/<version>/. The
-source ZIP (the changed Home Screen Manager source, with liveshell.elf and LiveShell's source in
-third_party/liveshell) is checked against the SHA-256 of its content and attached to every PS5 Theme Studio release
+source ZIP (the changed Home Screen Manager source, with LiveShell's source in third_party/liveshell) is
+checked against the SHA-256 of its content and attached to every PS5 Theme Studio release
 (GPL-3.0 section 6: the source of the object code that is passed on). The same source and the same
-compiler give the same HomeScreenManager.elf, byte for byte; any other result is refused.
+compiler give the same HomeScreenManager.elf and liveshell.elf, byte for byte; any other result is
+refused.
 """
 import hashlib
 import io
-import json
 import os
 import re
 import shutil
@@ -49,21 +56,21 @@ import tempfile
 import zipfile
 
 NAME = "Home Screen Manager"
-VERSION = "2.4"
-TAG = "v2.4"
+VERSION = "2.5"
+TAG = "v2.5"
 REPO = "lazyboy6791/PS5HomeScreenManager"
-COMMIT = "27e735740debfc257500c0e7bc86d7868ad99a6b"
+COMMIT = "39e92fdb28aa75866b3d06ca6577e26bb990803c"
 HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
-# as clang 18.1.8 and the PS5 payload SDK 0.52 give it (the compiler and SDK of the releases, see
-# .github/workflows/rebuild.yml); another compiler or SDK gives another file
-ELF_SHA256 = "7264d8ee4f17346a2a1a5da82da21baf31938a9d578febb41647b52e601da5a0"
-ELF_SIZE = 2263600
+# as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
+# compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
+ELF_SHA256 = "abf12a54b16dfb60f11f78b86ca628efc30701be6796065f5f0bbcae334c4fcb"
+ELF_SIZE = 2722384
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "b5c37c918f3cd9f02828becaaff22d29efecf1ee185450c68bd3e8677bafd985"
-CHANGED = "2026-12-24"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
+SOURCE_TREE_SHA256 = "953ccf4451c7a21ce6137d6425f30fc0714289ae1dde677ebb3d52b7315f6880"
+CHANGED = "2026-12-25"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 
@@ -71,17 +78,34 @@ OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 KEEP_FONTS = ("black-ops-one", "shojumaru", "firecat")
 DROP_FONTS = ("copperplate-gothic-bold", "batman-forever-alternate", "mortal-kombat-4", "angry-birds",
               "distant-galaxy", "god-of-war", "homoarakhn")
+# a download of more than 100 fonts for the menu's own-font box, not part of the program: the seven above are among
+# them, so it is not passed on
+FONT_COLLECTION = "assets/font_collection.zip"
+# the pictures of its README (8 MB)
+README_PICTURES = re.compile(r"assets/(?:banner|screenshot[0-9]+)\.png")
+# the headers that hold the pages, the languages and the fonts: generated, and part of the source
+GENERATED = ("src/webui_html.h", "src/folder_html.h", "src/lang_data.h", "src/fonts_data.h")
 
 LS_NAME = "LiveShell"
-LS_VERSION = "1.5.2"
-LS_HOMEPAGE = "https://github.com/ZiZc3/LiveShell"
-LS_ELF = "third_party/liveshell/liveshell.elf"      # in the source tree, as released by ZiZc3
-LS_SHA256 = "6c71e163d2b31d7db1dee64afeb0af122b9cc04c52f30579b83bffc8a2ffb6e6"
-LS_SIZE = 1329224
+LS_VERSION = "1.7.0"
+LS_REPO = "ZiZc3/LiveShell"
+LS_COMMIT = "0cf248ea5a4d92026ebbbdbe0963116473a67791"
+LS_HOMEPAGE = "https://github.com/%s" % LS_REPO
+LS_ELF_NAME = "liveshell.elf"
+# built with the same compiler and SDK as ELF_SHA256 above
+LS_SHA256 = "95f95038dd57a650f22b967237729d28bd8ea677ab0bc597c79dcf521f608e18"
+LS_SIZE = 1379152
+# the build time in it (__DATE__, __TIME__): a LiveShell takes over from a running one without a restart of the
+# home screen when both name the same, so it changes with the pins and only with them
+LS_BUILT = ("Dec 24 2026", "12:00:00")
+# what is taken of its repository: all but the pictures of its README (25 MB)
+LS_PATHS = ("LICENSE", "README.md", "assets/icon0.png", "src", "tools")
+LS_TREE = "third_party/liveshell/"      # where the source ZIP keeps it
 LS_PORT = 9050              # LiveShell's own page and API on the PS5
 
 CACHE = os.path.join(os.path.expanduser("~"), ".ps5-theme-studio", "homescreenmanager", VERSION)
 UPSTREAM_TAR = "upstream-%s.tar" % COMMIT[:12]
+LS_TAR = "liveshell-%s.tar" % LS_COMMIT[:12]
 # the copies next to the header in the working tree (the header's .incbin names them)
 COPY_HSM = "zt_homescreen.elf"
 COPY_LS = "zt_liveshell.elf"
@@ -113,33 +137,36 @@ STUDIO_CHANGES = """# Changes by PS5 Theme Studio
 
 This is the source of the Home Screen Manager that comes inside the PS5 payload of PS5 Theme Studio
 (https://github.com/strongt1me/PS5-Theme-Studio). It is Home Screen Manager %(v)s by lazyboy6791
-(%(home)s, commit %(commit)s, GPL-3.0) with two changes, made on %(day)s:
+(%(home)s, commit %(commit)s, GPL-3.0) with one change, made on %(day)s:
 
-- Seven of the ten built-in system fonts were left out, because their files state no free license:
-  Copperplate Gothic Bold, Batman Forever Alternate, Mortal Kombat 4, Angry Birds, Distant Galaxy,
-  God of War and Homoarakhn. Black Ops One, Shojumaru and Firecat stay in. For this,
-  `third_party/fonts/` holds three font files, `tools/embed_fonts.py` lists three fonts,
-  `src/fonts_data.h` was generated again from them, and `third_party/fonts/NOTICE.txt` says so.
+Seven of the ten built-in system fonts were left out, because their files state no free license:
+Copperplate Gothic Bold, Batman Forever Alternate, Mortal Kombat 4, Angry Birds, Distant Galaxy,
+God of War and Homoarakhn. Black Ops One, Shojumaru and Firecat stay in. For this,
+`third_party/fonts/` holds three font files, `tools/embed_fonts.py` lists three fonts,
+`src/fonts_data.h` was generated again from them, and `third_party/fonts/NOTICE.txt` says so.
 
-- The menu and the folder page speak German, Spanish, French and Italian besides English. For this,
-  `web/index.html` and `web/folder.html` got one block of script each, at the end of the page (the
-  lines of the page's own script keep their numbers), and `src/webui_html.h` and `src/folder_html.h`
-  were generated again from the two pages with `tools/embed.py`. The block is
-  `studio-i18n/runtime.js` with the texts of `studio-i18n/de.json`, `es.json`, `fr.json` and
-  `it.json` filled in (English text -> translation; the folder page carries only the entries that
-  `studio-i18n/folder.json` lists). `build/homescreen_bundle.py` of PS5 Theme Studio puts it
-  together. The block translates what the page shows, takes the language of the browser (on the
-  PS5: of the console) and adds a language switch next to the light/dark button of the menu; the
-  choice is kept in that browser. The pages' own code and the program on the console were not
-  changed: a text nobody translated stays English, and so do the pop-ups on the PS5.
+Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
+original. Two things of the original repository that are not part of the program are missing here:
+`assets/font_collection.zip` (more than 100 fonts to download, the seven above among them) and the
+pictures of the README.
 
-Nothing else was changed; the README and the tests still describe the ten fonts of the original.
-`third_party/liveshell/` (LiveShell %(ls)s by ZiZc3, GPL-3.0: `liveshell.elf` and its source) is as
-in the original source tree. Home Screen Manager itself no longer uses it; PS5 Theme Studio's payload
-starts that `liveshell.elf`, unchanged, for the live wallpaper.
+## LiveShell
 
-Build: `make` with the PS5 payload SDK, as BUILDING.md says. PS5 Theme Studio's
-`build/homescreen_bundle.py build` does that and checks the result against its SHA-256.
+`third_party/liveshell/` holds the source of the LiveShell that comes inside the same payload, for the
+live wallpaper: LiveShell %(ls)s by ZiZc3 (%(lshome)s, commit %(lscommit)s, GPL-3.0), unchanged
+(without the two pictures of its README). Home Screen Manager itself does not use LiveShell.
+
+PS5 Theme Studio builds `liveshell.elf` from it, so that it knows the same firmware versions as the
+rest of the payload. "Discover", the online wallpaper list of the ready-made LiveShell, is not in the
+published source and therefore not in this build.
+
+## Build
+
+Home Screen Manager: `make` with the PS5 payload SDK, as BUILDING.md says. LiveShell: `src/` and
+`assets/icon0.png` go into `src/source/liveshell/` of the ZhiThemes source tree (its OnionHEN libraries
+are part of LiveShell), with `add_subdirectory(liveshell)` in `src/source/CMakeLists.txt` and the CMake
+target `liveshell`. `build/homescreen_bundle.py` of PS5 Theme Studio (`build`, `build-liveshell`) does
+both and checks each result against its SHA-256.
 """
 
 
@@ -160,9 +187,10 @@ def run(args, **kw):
 
 
 # ---------------------------------------------------------------- the source
-def fetch_upstream(cache=CACHE):
-    """The source tree of COMMIT as a tar file in the cache (git names a commit by the hash of its content)."""
-    path = os.path.join(cache, UPSTREAM_TAR)
+def fetch_upstream(cache=CACHE, homepage=HOMEPAGE, commit=COMMIT, tar_name=UPSTREAM_TAR, paths=()):
+    """The source tree of a commit (paths: only these of it) as a tar file in the cache (git names a commit by the
+    hash of its content)."""
+    path = os.path.join(cache, tar_name)
     if os.path.isfile(path):
         print("present: %s" % path)
         return path
@@ -170,15 +198,19 @@ def fetch_upstream(cache=CACHE):
     tmp = tempfile.mkdtemp(prefix="hsm-git-")
     try:
         run(["git", "init", "-q", "--bare", tmp])
-        print("fetching %s at %s" % (HOMEPAGE, COMMIT))
-        run(["git", "-C", tmp, "fetch", "-q", "--depth", "1", HOMEPAGE, COMMIT])
+        print("fetching %s at %s" % (homepage, commit))
+        source = homepage
+        if paths:       # the other files are not even downloaded: git archive gets the contents it needs by itself
+            run(["git", "-C", tmp, "remote", "add", "origin", homepage])
+            source = "origin"
+        run(["git", "-C", tmp, "fetch", "-q", "--depth", "1"] + (["--filter=blob:none"] if paths else []) + [source, commit])
         got = run(["git", "-C", tmp, "rev-parse", "FETCH_HEAD"], capture_output=True, text=True).stdout.strip()
-        if got != COMMIT:
-            sys.exit("ERROR: git gave commit %s, not %s" % (got, COMMIT))
+        if got != commit:
+            sys.exit("ERROR: git gave commit %s, not %s" % (got, commit))
         # the files as the commit has them: git for Windows would turn LF into CRLF here (core.autocrlf)
         run(["git", "-C", tmp, "-c", "core.autocrlf=false", "-c", "core.eol=lf", "archive", "--format=tar",
-             "-o", path + ".part", COMMIT])
-        differ = not_as_committed(read_tree(path + ".part"), blob_ids(tmp))
+             "-o", path + ".part", commit] + (["--"] + list(paths) if paths else []))
+        differ = not_as_committed(read_tree(path + ".part"), blob_ids(tmp, commit, paths))
         if differ:
             os.remove(path + ".part")
             sys.exit("ERROR: git did not give these files as the commit has them (line ends converted?): %s" % (
@@ -190,9 +222,14 @@ def fetch_upstream(cache=CACHE):
     return path
 
 
-def blob_ids(repo):
-    """{path: blob id} of the regular files of COMMIT in the git repository repo."""
-    out = run(["git", "-C", repo, "ls-tree", "-r", "-z", COMMIT], capture_output=True).stdout
+def fetch_liveshell(cache=CACHE):
+    return fetch_upstream(cache, LS_HOMEPAGE, LS_COMMIT, LS_TAR, LS_PATHS)
+
+
+def blob_ids(repo, commit=COMMIT, paths=()):
+    """{path: blob id} of the regular files of a commit (paths: only these of it) in the git repository repo."""
+    out = run(["git", "-C", repo, "ls-tree", "-r", "-z", commit] + (["--"] + list(paths) if paths else []),
+              capture_output=True).stdout
     ids = {}
     for entry in out.split(b"\0"):
         if entry:
@@ -219,7 +256,7 @@ def read_tree(tar_path):
     with tarfile.open(tar_path) as tar:
         for m in tar.getmembers():
             if m.isfile():
-                name = m.name.lstrip("./")
+                name = m.name[2:] if m.name.startswith("./") else m.name
                 if name.startswith("/") or ".." in name.split("/"):
                     sys.exit("ERROR: strange path in the source: %s" % m.name)
                 files[name] = tar.extractfile(m).read()
@@ -243,115 +280,26 @@ def fonts_header(files):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
-# ---------------------------------------------------------------- the languages of the menu
-I18N = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_i18n")
-LANGS = ("de", "es", "fr", "it")        # English is the page itself
-I18N_FILES = ("runtime.js", "folder.json") + tuple("%s.json" % code for code in LANGS)
-I18N_TREE = "studio-i18n/"              # where the source tree keeps these files
-# the page, the header that carries it, its symbol there, with the language switch?
-PAGES = (("web/index.html", "src/webui_html.h", "WEBUI_HTML", True),
-         ("web/folder.html", "src/folder_html.h", "FOLDER_HTML", False))
-I18N_DATA = "/*HSM_I18N_DATA*/{ k: [], t: {} }"
-I18N_PICKER = "/*HSM_I18N_PICKER*/false"
+def liveshell_version(liveshell):
+    """The version that LiveShell's source tree {path: bytes} gives on its own page, or None."""
+    found = re.search(rb"<b>LiveShell Engine v([0-9.]+)</b>", liveshell.get("src/liveshell_page.html", b""))
+    return found.group(1).decode("ascii") if found else None
 
 
-def i18n_files(folder=I18N):
-    """{name: bytes} of the files of the translation block, line ends as on Linux."""
-    out = {}
-    for name in I18N_FILES:
-        with open(os.path.join(folder, name), "rb") as f:
-            out[name] = f.read().replace(b"\r\n", b"\n")
-    return out
-
-
-def i18n_tables(src):
-    """(keys, {language: {key: text}}, keys of the folder page) of the files {name: bytes}. A key is the English
-    text as the page writes it; every language has every key."""
-    def no_twice(pairs):
-        table = dict(pairs)
-        if len(table) != len(pairs):
-            sys.exit("ERROR: a text is listed twice in a file of %s" % I18N)
-        return table
-    tables = {code: json.loads(src["%s.json" % code].decode("utf-8"), object_pairs_hook=no_twice) for code in LANGS}
-    keys = list(tables[LANGS[0]])
-    for code in LANGS:
-        if set(tables[code]) != set(keys):
-            odd = sorted(set(tables[code]) ^ set(keys))
-            sys.exit("ERROR: %s.json and %s.json do not list the same texts: %r" % (LANGS[0], code, odd[:3]))
-        if not all(isinstance(v, str) and v for v in tables[code].values()):
-            sys.exit("ERROR: %s.json has an entry without a text" % code)
-    folder = json.loads(src["folder.json"].decode("utf-8"))
-    if not folder or set(folder) - set(keys):
-        sys.exit("ERROR: folder.json lists texts that %s.json does not have" % LANGS[0])
-    return keys, tables, folder
-
-
-def i18n_script(src, picker, only=None):
-    """The <script> block for one page: runtime.js with the texts filled in (only: the keys this page needs)."""
-    keys, tables, _ = i18n_tables(src)
-    if only is not None:
-        keys = [k for k in keys if k in only]
-    data = json.dumps({"k": keys, "t": {code: [tables[code][k] for k in keys] for code in LANGS}},
-                      ensure_ascii=False, separators=(",", ":"))
-    # inside a <script>: no "<" that the page's parser could take for a tag, no line ends of other scripts
-    data = data.replace("<", "\\u003c").replace("\u2028", "\\u2028").replace("\u2029", "\\u2029")
-    js = src["runtime.js"].decode("utf-8")
-    for mark, value in ((I18N_DATA, data), (I18N_PICKER, "true" if picker else "false")):
-        if js.count(mark) != 1:
-            sys.exit("ERROR: runtime.js has not exactly one %s" % mark)
-        js = js.replace(mark, value)
-    if "</script" in js.lower() or "<!--" in js:
-        sys.exit("ERROR: runtime.js would end the <script> block it is put into")
-    return "<script>\n" + js + "</script>\n"
-
-
-def with_languages(html, script):
-    """The page with the block at its end: after the page's own script, whose lines keep their numbers (the page
-    names a line when its script fails), and after everything the page is written with."""
-    text = html.decode("utf-8")
-    if (text.count("<script>") != 1 or text.count("</script>") != 1 or text.count("</body>") != 1
-            or text.index("</script>") > text.index("</body>") or '<html lang="en"' not in text[:400]):
-        sys.exit("ERROR: a page of the source is not built as expected (one <script>, one </body>, <html lang=\"en\">)")
-    return text.replace("</body>", script + "</body>").encode("utf-8")
-
-
-def page_header(files, page, symbol):
-    """The header for a page as tools/embed.py of the tree writes it (run on the tree, line ends as on Linux)."""
-    tmp = tempfile.mkdtemp(prefix="hsm-page-")
-    try:
-        for name in ("tools/embed.py", page):
-            path = os.path.join(tmp, *name.split("/"))
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            with open(path, "wb") as f:
-                f.write(files[name])
-        out = os.path.join(tmp, "page.h")
-        run([sys.executable, "-I", os.path.join(tmp, "tools", "embed.py"), os.path.join(tmp, *page.split("/")), out, symbol])
-        with open(out, "rb") as f:
-            return f.read().replace(b"\r\n", b"\n")
-    finally:
-        shutil.rmtree(tmp, ignore_errors=True)
-
-
-def add_languages(files, src=None):
-    """The second change, in place: both pages get their block, their headers are generated again, and the files
-    of the block go into the tree."""
-    src = src or i18n_files()
-    folder = set(i18n_tables(src)[2])
-    for page, header, symbol, picker in PAGES:
-        if page not in files or header not in files or "tools/embed.py" not in files:
-            sys.exit("ERROR: the source has no %s, %s or tools/embed.py" % (page, header))
-        files[page] = with_languages(files[page], i18n_script(src, picker, None if picker else folder))
-        files[header] = page_header(files, page, symbol)
-    for name, data in src.items():
-        files[I18N_TREE + name] = data
-
-
-def prepare(files):
-    """PS5 Theme Studio's changes to the source tree {path: bytes}: only the fonts with a free license stay in,
-    and the menu and the folder page speak five languages."""
-    files = dict(files)
-    if sha256_bytes(files.get(LS_ELF, b"")) != LS_SHA256:
-        sys.exit("ERROR: %s in the source is not LiveShell %s" % (LS_ELF, LS_VERSION))
+def prepare(files, liveshell):
+    """PS5 Theme Studio's change to the source tree {path: bytes}: only the fonts with a free license stay in.
+    LiveShell's source tree goes next to it; the pictures of the README and the font collection do not come along."""
+    if liveshell_version(liveshell) != LS_VERSION or "src/CMakeLists.txt" not in liveshell or "LICENSE" not in liveshell:
+        sys.exit("ERROR: this is not the source of LiveShell %s" % LS_VERSION)
+    if any(name.startswith(LS_TREE) for name in files):
+        sys.exit("ERROR: the source brings a LiveShell of its own in %s" % LS_TREE)
+    files = {name: data for name, data in files.items() if not README_PICTURES.fullmatch(name)}
+    if files.pop(FONT_COLLECTION, None) is None:
+        sys.exit("ERROR: the source has no %s: is the font collection somewhere else now?" % FONT_COLLECTION)
+    more = sorted(n for n in files if n.lower().endswith((".zip", ".otf", ".pyc", ".elf")))
+    if more:        # nothing that nobody looked at is passed on
+        sys.exit("ERROR: the source has unexpected files: %s" % ", ".join(more[:5]))
+    files.update((LS_TREE + name, data) for name, data in liveshell.items())
     for font in DROP_FONTS:
         if files.pop("third_party/fonts/%s.ttf" % font, None) is None:
             sys.exit("ERROR: the source has no font %s" % font)
@@ -365,8 +313,8 @@ def prepare(files):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
-    add_languages(files)
-    notes = {"v": VERSION, "day": CHANGED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION}
+    notes = {"v": VERSION, "day": CHANGED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
+             "lshome": LS_HOMEPAGE, "lscommit": LS_COMMIT}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")
     return files
@@ -395,7 +343,7 @@ def source_zip(files):
 
 
 def prepared(cache=CACHE):
-    return prepare(read_tree(fetch_upstream(cache)))
+    return prepare(read_tree(fetch_upstream(cache)), read_tree(fetch_liveshell(cache)))
 
 
 def check_source(folder=CACHE):
@@ -453,8 +401,8 @@ def check_elf(path, sha=None, what=None):
 
 
 def build(work, cache=CACHE, sdk=None, jobs=4):
-    """Builds HomeScreenManager.elf in work/src from the prepared source and puts it, liveshell.elf and nothing
-    else into work/out. The result must be the pinned file."""
+    """Builds HomeScreenManager.elf in work/src from the prepared source and puts it into work/out. The result must
+    be the pinned file."""
     sdk = sdk or os.environ.get("PS5_PAYLOAD_SDK") or "/opt/ps5-payload-sdk"
     files = prepared(cache)
     if tree_hash(files) != SOURCE_TREE_SHA256:
@@ -462,8 +410,7 @@ def build(work, cache=CACHE, sdk=None, jobs=4):
             tree_hash(files), SOURCE_TREE_SHA256))
     out = os.path.join(work, "out")
     done = os.path.join(out, ELF_NAME)
-    ls = os.path.join(out, "liveshell.elf")
-    if check_elf(done) is None and check_elf(ls, LS_SHA256, "LiveShell") is None:
+    if check_elf(done) is None:
         print("homescreen: %s %s is built already: %s" % (NAME, VERSION, done))
         return
     src = os.path.join(work, "src")
@@ -474,7 +421,7 @@ def build(work, cache=CACHE, sdk=None, jobs=4):
         with open(path, "wb") as f:
             f.write(data)
     # the generated headers are part of the source: make must not think that they are older than their inputs
-    for name in ("src/webui_html.h", "src/folder_html.h", "src/fonts_data.h"):
+    for name in GENERATED:
         os.utime(os.path.join(src, *name.split("/")))
     print("homescreen: building %s %s (PS5_PAYLOAD_SDK=%s)" % (NAME, VERSION, sdk))
     log = os.path.join(work, "build.log")
@@ -491,9 +438,75 @@ def build(work, cache=CACHE, sdk=None, jobs=4):
         sys.exit("ERROR: " + problem + "\n       (another compiler or SDK than the release was built with?)")
     os.makedirs(out, exist_ok=True)
     shutil.copyfile(built, done)
-    with open(ls, "wb") as f:
-        f.write(files[LS_ELF])
     print("homescreen: %s (%d bytes, SHA-256 %s)" % (done, os.path.getsize(done), ELF_SHA256))
+
+
+def liveshell_tree(zhithemes, liveshell, tree):
+    """A copy of the ZhiThemes source tree (its src folder) in tree, with LiveShell's source {path: bytes} as one more
+    part of it, as LiveShell's own tools/build.sh does it."""
+    shutil.copytree(os.path.join(zhithemes, "src"), tree, ignore=shutil.ignore_patterns("build", "build-diag"))
+    for folder, _, names in os.walk(tree):
+        for name in names:
+            if name.endswith((".sh", ".py")):       # the tree may come from Windows: scripts need line ends of Linux
+                path = os.path.join(folder, name)
+                with open(path, "rb") as f:
+                    data = f.read()
+                if b"\r\n" in data:
+                    with open(path, "wb") as f:
+                        f.write(data.replace(b"\r\n", b"\n"))
+    part = os.path.join(tree, "source", "liveshell")
+    os.makedirs(part)
+    for name, data in liveshell.items():
+        if name.startswith("src/") or name == "assets/icon0.png":
+            with open(os.path.join(part, name.rsplit("/", 1)[1]), "wb") as f:
+                f.write(data)
+    with open(os.path.join(tree, "source", "CMakeLists.txt"), "ab") as f:
+        f.write(b"\nadd_subdirectory(liveshell)\n")
+
+
+def build_liveshell(work, zhithemes, cache=CACHE, sdk=None, jobs=4):
+    """Builds liveshell.elf in work/liveshell, in a copy of the ZhiThemes source tree, and puts it into work/out. The
+    result must be the pinned file."""
+    sdk = os.path.abspath(sdk or os.environ.get("PS5_PAYLOAD_SDK") or "/opt/ps5-payload-sdk")
+    done = os.path.join(work, "out", LS_ELF_NAME)
+    if check_elf(done, LS_SHA256, LS_NAME) is None:
+        print("homescreen: %s %s is built already: %s" % (LS_NAME, LS_VERSION, done))
+        return
+    base = os.path.abspath(os.path.join(work, "liveshell"))
+    shutil.rmtree(base, ignore_errors=True)
+    tree, out = os.path.join(base, "src"), os.path.join(base, "build")
+    liveshell_tree(zhithemes, read_tree(fetch_liveshell(cache)), tree)
+    # an input of another part of the tree, which is not built: nothing is downloaded for it
+    stub = os.path.join(base, "kstuff.elf")
+    with open(stub, "wb") as f:
+        f.write(b"OnionHEN-STUB:kstuff.elf\0")
+    # no paths of this machine and no clock in the ELF (as build_elf.sh does it for the payload)
+    options = os.path.join(base, "paths.cmake")
+    with open(options, "w", encoding="utf-8", newline="\n") as f:
+        f.write('add_compile_options("-ffile-prefix-map=%s=/build" "-ffile-prefix-map=%s=/sdk")\n' % (base, sdk))
+        f.write('add_compile_options("-Wno-builtin-macro-redefined" "-D__DATE__=\\"%s\\"" "-D__TIME__=\\"%s\\"")\n' % LS_BUILT)
+    print("homescreen: building %s %s (PS5_PAYLOAD_SDK=%s)" % (LS_NAME, LS_VERSION, sdk))
+    env = dict(os.environ, PS5_PAYLOAD_SDK=sdk, PATH=os.path.join(sdk, "bin") + os.pathsep + os.environ.get("PATH", ""))
+    log = os.path.join(work, "liveshell.log")
+    with open(log, "wb") as f:
+        for args in ([os.path.join(sdk, "bin", "prospero-cmake"), "-S", os.path.join(tree, "source"), "-B", out, "-G", "Ninja",
+                      "-DCMAKE_BUILD_TYPE=Release", "-DONIONHEN_KSTUFF_ELF=" + stub, "-DPS5_PAYLOAD_SDK=" + sdk,
+                      "-DCMAKE_SKIP_RPATH=ON", "-DCMAKE_PROJECT_INCLUDE=" + options],
+                     ["cmake", "--build", out, "-j%d" % jobs, "--target", "liveshell"]):
+            r = subprocess.run(args, env=env, stdout=f, stderr=subprocess.STDOUT)
+            if r.returncode != 0:
+                break
+    if r.returncode != 0:
+        with open(log, "rb") as f:
+            sys.stderr.write(f.read()[-3000:].decode("utf-8", "replace"))
+        sys.exit("ERROR: the build of %s failed (%s)" % (LS_NAME, log))
+    built = os.path.join(out, "bin", LS_ELF_NAME)
+    problem = check_elf(built, LS_SHA256, "%s %s as PS5 Theme Studio builds it" % (LS_NAME, LS_VERSION))
+    if problem:
+        sys.exit("ERROR: " + problem + "\n       (another compiler or SDK than the release was built with?)")
+    os.makedirs(os.path.dirname(done), exist_ok=True)
+    shutil.copyfile(built, done)
+    print("homescreen: %s (%d bytes, SHA-256 %s)" % (done, os.path.getsize(done), LS_SHA256))
 
 
 # ---------------------------------------------------------------- the header of the payload
@@ -518,8 +531,9 @@ def header_text(hsm_path, ls_path):
         "/* generated by build/homescreen_bundle.py: do not edit.\n"
         "   %(name)s %(v)s by lazyboy6791 (GPL-3.0), built by PS5 Theme Studio from\n"
         "   %(home)s (commit %(commit)s)\n"
-        "   with only the fonts that have a free license and its menu in five languages, and\n"
-        "   LiveShell %(lsv)s by ZiZc3 (GPL-3.0), unchanged: %(lshome)s\n"
+        "   with only the fonts that have a free license, and\n"
+        "   LiveShell %(lsv)s by ZiZc3 (GPL-3.0), built by PS5 Theme Studio from its unchanged source:\n"
+        "   %(lshome)s (commit %(lscommit)s)\n"
         "   (source of both: %(src)s) */\n"
         "#pragma once\n"
         "#define ZT_HH_VERSION \"%(v)s\"\n"
@@ -533,14 +547,14 @@ def header_text(hsm_path, ls_path):
         "#define ZT_LS_PORT %(lsport)d\n"
         % {"name": NAME, "v": VERSION, "home": HOMEPAGE, "commit": COMMIT, "src": SOURCE_NAME, "sha": ELF_SHA256,
            "size": ELF_SIZE, "port": PORT, "old": OLD_PORT, "lsv": LS_VERSION, "lshome": LS_HOMEPAGE,
-           "lssha": LS_SHA256, "lssize": LS_SIZE, "lsport": LS_PORT}
+           "lscommit": LS_COMMIT, "lssha": LS_SHA256, "lssize": LS_SIZE, "lsport": LS_PORT}
         + incbin("zt_hh_elf", hsm_path) + incbin("zt_ls_elf", ls_path))
 
 
 def write_header(work, out_hpp):
     """Checks both ELFs of work/out, copies them next to out_hpp and writes the header that embeds the copies."""
     hsm = os.path.join(work, "out", ELF_NAME)
-    ls = os.path.join(work, "out", "liveshell.elf")
+    ls = os.path.join(work, "out", LS_ELF_NAME)
     for problem in (check_elf(hsm), check_elf(ls, LS_SHA256, "LiveShell %s" % LS_VERSION)):
         if problem:
             sys.exit("ERROR: " + problem)
@@ -562,12 +576,14 @@ def main(argv):
         fetch()
     elif len(argv) in (3, 4, 5) and argv[1] == "build":
         build(argv[2], cache=argv[3] if len(argv) > 3 else CACHE, sdk=argv[4] if len(argv) > 4 else None)
+    elif len(argv) in (4, 5, 6) and argv[1] == "build-liveshell":
+        build_liveshell(argv[2], argv[3], cache=argv[4] if len(argv) > 4 else CACHE, sdk=argv[5] if len(argv) > 5 else None)
     elif len(argv) in (2, 3) and argv[1] == "check-source":
         folder = argv[2] if len(argv) == 3 else CACHE
         problem = check_source(folder)
         if problem:
             sys.exit("ERROR: " + problem + " (every release carries it next to the ELF)")
-        print("ok: %s is the source of %s %s" % (os.path.join(folder, SOURCE_NAME), NAME, VERSION))
+        print("ok: %s is the source of %s %s and %s %s" % (os.path.join(folder, SOURCE_NAME), NAME, VERSION, LS_NAME, LS_VERSION))
     elif len(argv) == 4 and argv[1] == "header":
         write_header(argv[2], argv[3])
     elif len(argv) == 2 and argv[1] == "pins":      # for whoever raises the version: the values to put in above

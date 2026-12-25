@@ -31,17 +31,18 @@ OnionHEN; the ZhiThemes changes are listed in src/ZHITHEMES_CHANGES.md.
 
 Third-party code under src/third_party keeps its own license.
 
-The PS5 payload of PS5 Theme Studio also carries Home Screen Manager 2.4 by
+The PS5 payload of PS5 Theme Studio also carries Home Screen Manager 2.5 by
 lazyboy6791 (https://github.com/lazyboy6791/PS5HomeScreenManager), GNU GPL v3,
 the successor of Home Hider by Euphoric-Dev
 (https://github.com/Euphoric-Dev/HomeHider), GNU GPL v3. It is a modified
 version: PS5 Theme Studio builds it from its source (commit
-27e735740debfc257500c0e7bc86d7868ad99a6b) and leaves out seven of its ten
-built-in fonts, whose files state no free license; changed on 2026-12-23, see
-STUDIO-CHANGES.md in its source. The payload carries LiveShell 1.5.2 by ZiZc3
-(https://github.com/ZiZc3/LiveShell), GNU GPL v3, too, as the unchanged
-liveshell.elf of that source tree. The source of both is
-HomeScreenManager-2.4-studio.source.zip, attached to every PS5 Theme Studio
+39e92fdb28aa75866b3d06ca6577e26bb990803c) and leaves out seven of its ten
+built-in fonts, whose files state no free license; changed on 2026-12-25, see
+STUDIO-CHANGES.md in its source. The payload carries LiveShell 1.7.0 by ZiZc3
+(https://github.com/ZiZc3/LiveShell), GNU GPL v3, too, built by PS5 Theme
+Studio from its unchanged source (commit
+0cf248ea5a4d92026ebbbdbe0963116473a67791). The source of both is
+HomeScreenManager-2.5-studio.source.zip, attached to every PS5 Theme Studio
 release. The three fonts left in keep their own terms (Black Ops One and
 Shojumaru: SIL Open Font License 1.1; Firecat: public domain), see
 third_party/fonts/NOTICE.txt in that source.

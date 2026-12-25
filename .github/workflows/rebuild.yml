@@ -4,14 +4,18 @@
 #
 # What goes in, each pinned:
 # - the PS5 payload SDK 0.52 of EchoStretch/sdk (the official 0.50 of ps5-payload-dev/sdk plus the firmwares 14.23
-#   and 14.40 in its list), plus target/user (zlib, curl, libpsl, OpenSSL) from the ps5-payload-dev package of
-#   PacBrew 0.41.1 (ps5-payload-dev/pacbrew-repo), both checked against their SHA-256; together they are the SDK
-#   the releases from 1.0.10 on are built with. 1.0.9 was built with the official SDK 0.50: a tag without
-#   build/homescreen_bundle.py gets that one
+#   and 14.40 in its list), checked against its SHA-256, with the start code of the official SDK of 2026-12-23
+#   (firmware 14.42 and three fixes): build/make_sdk.sh builds the one file that changes (crt1.o) from the source,
+#   with clang 22, and checks it against its SHA-256
+# - target/user (zlib, curl, libpsl, OpenSSL) from the ps5-payload-dev package of PacBrew 0.41.1
+#   (ps5-payload-dev/pacbrew-repo), checked against its SHA-256; together they are the SDK the releases from 1.0.11
+#   on are built with. A tag without build/make_sdk.sh (1.0.10) gets the 0.52 as it is, one without
+#   build/homescreen_bundle.py (1.0.9) the official SDK 0.50
 # - ZhiThemes 0.1.1-alpha by Zhi (itsRealZhi/ZhiThemes, the commit of the tag)
-# - Home Screen Manager 2.4 with LiveShell 1.5.2 (build/homescreen_bundle.py fetch: the pinned commit of
-#   lazyboy6791/PS5HomeScreenManager, checked; the build makes it again and checks the result against its SHA-256).
-#   1.0.9 carries Home Hider 2.1 instead (build/homehider_bundle.py fetch, checked against its SHA-256)
+# - Home Screen Manager 2.5 and LiveShell 1.7.0 (build/homescreen_bundle.py fetch: the pinned commits of
+#   lazyboy6791/PS5HomeScreenManager and ZiZc3/LiveShell, checked; the build makes both again and checks each
+#   result against its SHA-256). 1.0.10 carries the ready-made LiveShell 1.5.2 of the first source tree, checked
+#   too. 1.0.9 carries Home Hider 2.1 instead (build/homehider_bundle.py fetch, checked against its SHA-256)
 # - clang 18 and llvm 19 of Ubuntu 26.04 (the versions are written into the summary)
 name: Rebuild check
 
@@ -54,7 +58,7 @@ jobs:
         run: |
           apt-get update -qq
           DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-            clang-18 lld-18 llvm-18 llvm-19 cmake ninja-build make python3 python3-pyelftools rsync dos2unix \
+            clang-18 lld-18 llvm-18 llvm-19 clang-22 lld-22 cmake ninja-build make python3 python3-pyelftools rsync dos2unix \
             binutils bsdextrautils librsvg2-bin unzip curl ca-certificates git >/dev/null
 
       - name: Which release
@@ -93,11 +97,19 @@ jobs:
           path: zhithemes
           persist-credentials: false
 
-      - name: SDK (0.52, or 0.50 for the release 1.0.9, + target/user of PacBrew 0.41.1)
+      - uses: actions/checkout@v7   # the source of the SDK's start code (SDK_COMMIT in build/make_sdk.sh)
+        with:
+          repository: ps5-payload-dev/sdk
+          ref: dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
+          path: sdk-source
+          persist-credentials: false
+
+      - name: SDK (0.52 with the firmware 14.42, 0.52 for the release 1.0.10, 0.50 for 1.0.9, + target/user of PacBrew 0.41.1)
         run: |
           set -eu
           if [ -f studio/build/homescreen_bundle.py ]; then name="$SDK_NAME"; url="$SDK_URL"; sha="$SDK_SHA256"
           else name="$OLD_SDK_NAME"; url="$OLD_SDK_URL"; sha="$OLD_SDK_SHA256"; fi
+          if [ -f studio/build/make_sdk.sh ]; then name="$name + firmware 14.42"; fi
           echo "PS5 payload SDK $name"
           echo "$name" > "$RUNNER_TEMP/sdk-name"
           mkdir -p "$RUNNER_TEMP/dl" "$RUNNER_TEMP/sdk" "$RUNNER_TEMP/pacbrew"
@@ -108,8 +120,11 @@ jobs:
           unzip -q "$RUNNER_TEMP/dl/sdk.zip" -d "$RUNNER_TEMP/sdk"
           tar -xzf "$RUNNER_TEMP/dl/pacbrew.tar.gz" -C "$RUNNER_TEMP/pacbrew" --no-same-owner opt/ps5-payload-sdk/target/user
           cp -a "$RUNNER_TEMP/pacbrew/opt/ps5-payload-sdk/target/user/." "$RUNNER_TEMP/sdk/ps5-payload-sdk/target/user/"
+          if [ -f studio/build/make_sdk.sh ]; then
+            bash studio/build/make_sdk.sh --sdk "$RUNNER_TEMP/sdk/ps5-payload-sdk" --source sdk-source
+          fi
 
-      - name: Home Screen Manager 2.4 and LiveShell 1.5.2 (the pinned source, checked), or Home Hider 2.1 for 1.0.9
+      - name: Home Screen Manager and LiveShell (the pinned source, checked), or Home Hider 2.1 for 1.0.9
         run: |
           set -eu
           if [ -f studio/build/homescreen_bundle.py ]; then python3 studio/build/homescreen_bundle.py fetch

@@ -12,8 +12,8 @@ nascondere, rinominare e ordinare i riquadri, e con LiveShell metti un video die
 <div class="wire"><div class="line"></div>Rete domestica<br>Wi-Fi o cavo</div>
 <div class="side-box"><h4>🎮 PS5</h4>
 <div class="unit hl"><b>Payload PS5 Theme Studio</b><small>applica il tema alla schermata Home · porta 4444</small></div>
-<div class="unit"><b>Home Screen Manager 2.4</b><small>nasconde, rinomina e ordina i riquadri · porta 9797</small></div>
-<div class="unit"><b>LiveShell 1.5.2</b><small>sfondo animato · porta 9050</small></div>
+<div class="unit"><b>Home Screen Manager 2.5</b><small>nasconde, rinomina e ordina i riquadri · porta 9797</small></div>
+<div class="unit"><b>LiveShell 1.7.0</b><small>sfondo animato · porta 9050</small></div>
 </div>
 </div>
 
@@ -21,7 +21,7 @@ nascondere, rinominare e ordinare i riquadri, e con LiveShell metti un video die
 <table>
 <tr><th>Dove</th><th>Cosa</th></tr>
 <tr><td>PC</td><td>Windows 10 o 11 (64 bit). Python è già incluso nello ZIP. Linux e macOS funzionano con Python 3.8 o successivo.</td></tr>
-<tr><td>PS5</td><td>Un jailbreak che carica payload ELF (kstuff e un ELF loader sulla porta 9021). Firmware da 1.00 a 14.40; testato sulla 12.00.</td></tr>
+<tr><td>PS5</td><td>Un jailbreak che carica payload ELF (kstuff e un ELF loader sulla porta 9021). Firmware da 1.00 a 14.42; testato sulla 12.00.</td></tr>
 <tr><td>Rete</td><td>PC e PS5 nella stessa rete domestica. Per progettare i temi non serve che la PS5 sia accesa: serve solo per inviarli.</td></tr>
 <tr><td>File</td><td><code>{{zip}}</code> (lo Studio) e <code>{{elf}}</code> (il payload) dalla release.</td></tr>
 </table>
@@ -281,7 +281,7 @@ o in un backup. Le immagini appartengono ai loro autori.</p>
 <section>
 <h2>Schermata Home con Home Screen Manager</h2>
 <p class="lead">La pagina <span class="ui">Schermata Home</span> funziona tramite <b>Home Screen Manager</b> di lazyboy6791 sulla tua PS5,
-il successore di Home Hider di Euphoric-Dev. Il payload di PS5 Theme Studio include Home Screen Manager 2.4 e lo avvia appena il tema è caricato.</p>
+il successore di Home Hider di Euphoric-Dev. Il payload di PS5 Theme Studio include Home Screen Manager 2.5 e lo avvia appena il tema è caricato.</p>
 <div class="box note"><span class="t">Passaggio da Home Hider</span>Al primo avvio Home Screen Manager riprende i tuoi dati da Home Hider:
 riquadri nascosti, nomi, ordine e impostazioni. Se un Home Hider è ancora in esecuzione, il payload gli chiede prima di chiudersi.
 Se carichi Home Hider con l'autoload, toglilo da lì.</div>
@@ -298,7 +298,8 @@ Se carichi Home Hider con l'autoload, toglilo da lì.</div>
 </ol>
 <p>Ogni riquadro si può anche spostare nella scheda Giochi o nella scheda Media. <span class="ui">Ordine automatico</span> lascia che la PS5
 ordini di nuovo per ultimo utilizzo, <span class="ui">Mostra tutti i nascosti</span> riporta tutti i riquadri nascosti. I riquadri
-contrassegnati come <span class="ui">Fisso</span> vengono posizionati dalla PS5 stessa; puoi comunque nasconderli.</p>
+contrassegnati come <span class="ui">Fisso</span> vengono posizionati dalla PS5 stessa; puoi comunque nasconderli. Un riquadro contrassegnato come <span class="ui">Reindirizzato</span> apre altro e ne porta il nome;
+lo imposti nel menu di Home Screen Manager.</p>
 <div class="box note"><span class="t">Quando vedi le modifiche</span>Ogni modifica viene salvata subito sulla PS5. I nuovi nomi
 compaiono con <span class="ui">Aggiorna schermata Home</span>. I riquadri nascosti o spostati cambiano dopo che hai aperto e chiuso
 un gioco o riavviato la PS5.</div>
@@ -312,7 +313,7 @@ un gioco o riavviato la PS5.</div>
 <li><span class="ui">Usa</span> imposta un video come sfondo.</li>
 <li><span class="ui">Aggiungi MP4</span>: H.264 o HEVC, fino a 4K e 8 GB. Oppure trascina i file sulla pagina.</li>
 </ol>
-<p>Compaiono anche i video in una cartella <code>liveshell</code> su una chiavetta USB. Lo sfondo animato viene da LiveShell 1.5.2 (ZiZc3),
+<p>Compaiono anche i video in una cartella <code>liveshell</code> su una chiavetta USB. Lo sfondo animato viene da LiveShell 1.7.0 (ZiZc3),
 incluso nel payload di PS5 Theme Studio, che lo avvia quando lo sfondo animato è attivo.
 È separato dal video di sfondo di un tema. Quando lo disattivi, il video scompare in pochi secondi
 e la schermata Home non si riavvia. LiveShell resta caricato in background, senza video, fino al riavvio della PS5.</p>
@@ -334,8 +335,8 @@ non ferma un Home Screen Manager già in esecuzione; continua a funzionare fino 
 il suo menu. Le impostazioni che hai fatto in Home Screen Manager o, in passato, in Home Hider restano come sono.</li>
 <li>Come font di sistema, questo Home Screen Manager offre Black Ops One, Shojumaru e Firecat. PS5 Theme Studio lo compila dal codice sorgente e include solo
 i font con licenza libera; puoi aggiungere i tuoi font nel suo menu.</li>
-<li>Il suo menu è disponibile in italiano, inglese, tedesco, spagnolo e francese. Usa la lingua del browser, sulla PS5 quella della console;
-in alto a destra nel menu puoi sceglierne un'altra. I messaggi che Home Screen Manager mostra sulla PS5 restano in inglese.</li>
+<li>Il suo menu e i suoi messaggi sono disponibili in italiano, inglese, tedesco, spagnolo, francese, portoghese e turco. Usa la lingua di sistema della PS5;
+in alto a destra nel menu puoi sceglierne un'altra.</li>
 </ul>
 <div class="box warn"><span class="t">Porta 9797</span>Se un'altra app usa già la porta 9797, Home Screen Manager non viene avviato e la PS5
 te lo segnala. Se carichi Home Screen Manager da solo (per esempio con l'autoload), disattivane l'avvio in <span class="menu">Strumenti</span>, così
@@ -434,7 +435,7 @@ Studio e payload della stessa release funzionano meglio insieme.</p>
 <tr><td>«Impossibile avviare Home Screen Manager (nessun ELF loader sulla porta 9021).» o lo stesso messaggio per LiveShell</td><td>L'ELF loader del tuo jailbreak non è in esecuzione. Carica di nuovo il jailbreak.</td></tr>
 <tr><td>La pagina Schermata Home dice «Home Screen Manager non è in esecuzione».</td><td>Carica il payload attuale; controlla in Strumenti che il suo avvio sia attivato, oppure usa <span class="ui">Home Screen Manager: avvia ora</span>.</td></tr>
 <tr><td>La pagina Sfondo animato dice «Il payload sulla tua PS5 è troppo vecchio».</td><td>Il payload avvia lo sfondo animato a partire dalla versione 1.0.10. Carica il payload attuale.</td></tr>
-<tr><td>Lo sfondo animato non si avvia.</td><td>Controlla che l'ELF loader sia in esecuzione, poi disattiva e riattiva lo sfondo animato.</td></tr>
+<tr><td>Lo sfondo animato non si avvia.</td><td>Controlla che l'ELF loader sia in esecuzione, poi disattiva e riattiva lo sfondo animato. Se hai appena acceso la PS5, attendi un momento: LiveShell mostra il video solo quando la console è accesa da due minuti.</td></tr>
 <tr><td>I riquadri nascosti sono ancora lì.</td><td>Apri e chiudi un gioco, oppure riavvia la PS5.</td></tr>
 <tr><td>Le copertine non compaiono.</td><td>Nella pagina Copertine, attiva <span class="ui">Riquadri personalizzati</span>, <span class="ui">Sfondi</span> o <span class="ui">Loghi</span> e premi <span class="ui">Applica alla PS5</span>.</td></tr>
 <tr><td>Non si riesce a convertire la musica.</td><td>Usa una versione recente di Edge o Chrome e tieni la finestra in primo piano durante la conversione.</td></tr>
@@ -476,7 +477,7 @@ classico può anche cercare wallpaper su motionbgs.com.</li>
 Accetta solo aggiornamenti firmati.</li>
 <li>Il payload accetta modifiche tramite il suo editor (porta 4444) solo dalla pagina dell'editor stessa e dallo Studio; altre pagine web aperte in un browser della tua rete non possono modificare nulla sulla PS5.</li>
 <li>I temi contengono solo valori e file, nessun codice. I temi della galleria vengono controllati prima di essere caricati.</li>
-<li>Il payload include Home Screen Manager 2.4, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera e con il suo menu in cinque lingue, e il file <code>liveshell.elf</code> 1.5.2 senza modifiche. Il codice sorgente di entrambi è incluso in ogni release.</li>
+<li>Il payload include Home Screen Manager 2.5, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera, e LiveShell 1.7.0, compilato dal suo codice sorgente senza modifiche. Manca "Discover", l'elenco online del LiveShell già compilato, perché quella parte non è pubblicata. Il codice sorgente di entrambi è incluso in ogni release.</li>
 <li>Font, immagini e video nei temi appartengono ai loro autori. Condividi solo ciò che hai il diritto di condividere.</li>
 </ul>
 <div class="box warn"><span class="t">A tuo rischio</span>PS5 Theme Studio è un progetto amatoriale e non è affiliato a Sony

@@ -317,6 +317,7 @@ export function renderHome(root, startTab = 'tiles') {
       if (x.hidden) badges.push(badge('warn', x.onList ? t('home.badge.hidden') : t('home.badge.hiddenSys'), x.onList ? null : t('home.badge.hiddenSys.tip')));
       if (x.folder) badges.push(badge('', t('home.badge.folder', { name: folderName(x.folder) })));
       if (x.renamed) badges.push(badge('accent', t('home.badge.renamed')));
+      if (x.ownName) badges.push(badge('accent', t('home.badge.redirect'), t('home.badge.redirect.tip', { name: x.ownName })));
       if (mv[e.id]) badges.push(badge('accent', t('home.badge.moved')));
       if (x.locked) badges.push(badge('', t('home.badge.locked'), t('home.locked.tip')));
     }
@@ -399,6 +400,7 @@ export function renderHome(root, startTab = 'tiles') {
     setTimeout(() => refocus(spot, tilesFallback), 0);   // after the dialog gave the focus back
   }
   async function doRename(e) {
+    if (e.t.ownName) { toast(t('home.rename.redirect', { name: e.t.ownName }), { kind: 'warn', timeout: 8000 }); return; }
     let info = null;
     try { info = await api.homeTile(e.id); } catch { info = null; }
     if (!alive) return;

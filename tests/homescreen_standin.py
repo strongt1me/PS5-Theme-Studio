@@ -1,4 +1,4 @@
-"""A stand-in for Home Screen Manager (its HTTP API, v2.4), for LiveShell (its HTTP API, v1.5.2) and for the two
+"""A stand-in for Home Screen Manager (its HTTP API, v2.5), for LiveShell (its HTTP API, v1.7.0) and for the two
 live-wallpaper routes of the PS5 Theme Studio payload (GET /live, POST /live/power), for tests and for trying the
 Studio without a console. Only the answers are imitated; none of Home Screen Manager's or LiveShell's code is used.
 
@@ -192,15 +192,16 @@ class HomeScreen:
     def hh_route(self, method, path, q, body):
         get = method == 'GET'
         if get and path == '/api/status':
-            return self.ok(version='2.4', port=self.hh_port, ip='127.0.0.1', backup=True, db=self.db,
+            return self.ok(version='2.5', port=self.hh_port, ip='127.0.0.1', backup=True, db=self.db,
                            settings={'open_browser': 2, 'reapply': True, 'auto_check': False},
-                           marker='HOMESCREENMANAGER-ELF-VERSION=2.4;')
+                           marker='HOMESCREENMANAGER-ELF-VERSION=2.5;')
         if get and path == '/api/list':
             if not self.db['ok']:
                 return self.no(self.db['error'])
             keys = ('id', 'name', 'kind', 'tab', 'hidden', 'on_list', 'pinned', 'recent', 'folder', 'renamed',
                     'custom_icon', 'locked')
-            return self.ok(tiles=[{k: t[k] for k in keys} for t in self.tiles])
+            # rd_own: only a system tile that opens something else has it (2.5)
+            return self.ok(tiles=[{k: t[k] for k in keys + (('rd_own',) if 'rd_own' in t else ())} for t in self.tiles])
         if get and path == '/api/folders':
             return self.ok(folders=self.folders)
         if get and path == '/api/arrange':
@@ -304,7 +305,7 @@ class HomeScreen:
                 self.live.update(want=on, late=1)
         else:
             return None
-        return self.ok(on=self.live['enabled'], running=self.live['running'], version='1.5.2', port=self.live_port)
+        return self.ok(on=self.live['enabled'], running=self.live['running'], version='1.7.0', port=self.live_port)
 
     # -- LiveShell (a video is named by its place in the list)
     @staticmethod

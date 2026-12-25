@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.52.
+# Builds ZhiThemes.elf (PS5 Theme Studio edition) inside WSL with the PS5 payload SDK v0.52 plus the
+# firmware 14.42 (build/make_sdk.sh).
 #
 #   build_elf.sh [--editor FILE] [--themejs FILE] [--out FILE] [--clean] [--baseline] [--diag] [--jobs N]
 #                [--sdk DIR] [--work DIR] [--epoch N]
@@ -61,7 +62,7 @@ while [[ $# -gt 0 ]]; do
     --sdk)      PS5_PAYLOAD_SDK="$2"; shift 2 ;;
     --work)     ZT_WORK="$2"; shift 2 ;;
     --epoch)    SOURCE_DATE_EPOCH="$2"; shift 2 ;;
-    -h|--help)  sed -n '2,25p' "${BASH_SOURCE[0]}"; exit 0 ;;
+    -h|--help)  sed -n '2,26p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) die "unknown option: $1" ;;
   esac
 done
@@ -97,7 +98,10 @@ else
   HSM_VERSION="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homescreen_bundle as h; print(h.VERSION)")"
   HSM_TAR="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homescreen_bundle as h; print(h.UPSTREAM_TAR)")"
   HSM_DIR="${HSM_DIR:-${HOME}/.ps5-theme-studio/homescreenmanager/${HSM_VERSION}}"
-  [[ -f "${HSM_DIR}/${HSM_TAR}" ]] || die "the source of Home Screen Manager is not in ${HSM_DIR} (python build/homescreen_bundle.py fetch)"
+  LS_TAR="$(python3 -c "import sys; sys.path.insert(0, '${HERE}'); import homescreen_bundle as h; print(h.LS_TAR)")"
+  for f in "${HSM_TAR}" "${LS_TAR}"; do
+    [[ -f "${HSM_DIR}/${f}" ]] || die "the source of Home Screen Manager and LiveShell is not complete in ${HSM_DIR}: ${f} (python build/homescreen_bundle.py fetch)"
+  done
 fi
 
 # ---------------------------------------------------------------- preconditions
@@ -206,8 +210,10 @@ python3 "${THEME}/gen_theme_header.py" "${THEME}/editor.html" "${SRC}/source/she
 python3 "${THEME}/gen_particles_header.py" "${THEME}/particles" "${SRC}/source/shellui/include/zt_particle_textures.hpp"
 if [[ "${FLAVOR}" == "creator" ]]; then
   # Home Screen Manager (lazyboy6791, GPL-3.0), built here from its source with only the fonts that have a free
-  # license, and LiveShell (ZiZc3, GPL-3.0), unchanged: the payload starts both (apply_creator_patches.py, patch 11)
+  # license, and LiveShell (ZiZc3, GPL-3.0), built here from its unchanged source in a copy of the original ZhiThemes
+  # tree: the payload starts both (apply_creator_patches.py, patch 11)
   python3 "${HERE}/homescreen_bundle.py" build "${WORK}/hsm" "${HSM_DIR}" "${PS5_PAYLOAD_SDK}"
+  python3 "${HERE}/homescreen_bundle.py" build-liveshell "${WORK}/hsm" "${UPSTREAM}" "${HSM_DIR}" "${PS5_PAYLOAD_SDK}"
   python3 "${HERE}/homescreen_bundle.py" header "${WORK}/hsm" "${SRC}/source/zhithemes/source/zt_homescreen_elf.hpp"
   # their source goes with every release (GPL-3.0 section 6): it has to be there
   python3 "${HERE}/homescreen_bundle.py" check-source "${HSM_DIR}"

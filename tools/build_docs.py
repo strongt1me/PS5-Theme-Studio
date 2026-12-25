@@ -90,7 +90,7 @@ Die Abbildungen der PS5-Menüs sind vereinfacht.</p>
 <div><b>OnionHEN von aydencharles</b>ShellUI-Injektion und Hooking, auf denen die Payload aufbaut (GPL-3.0)</div>
 <div><b>AniketosHEN von xS3Cx</b>Video-Hintergrund, Partikel, eigene Schrift und mehr, mit Namensnennung übernommen (GPL-3.0)</div>
 <div><b>Home Screen Manager von lazyboy6791</b>Kacheln ausblenden, umbenennen und sortieren; Nachfolger von Home Hider von Euphoric-Dev, steckt in der Payload (GPL-3.0)</div>
-<div><b>LiveShell von ZiZc3</b>Der Live-Hintergrund; steckt unverändert in der Payload (GPL-3.0)</div>
+<div><b>LiveShell von ZiZc3</b>Der Live-Hintergrund; steckt in der Payload, aus dem Quelltext gebaut (GPL-3.0)</div>
 <div><b>ps5-payload-sdk von John Törnblom</b>Die Toolchain, mit der die Payload gebaut wird (GPL-3.0)</div>
 <div><b>SteamGridDB</b>Die optionale Artwork-Suche für Cover (mit deinem eigenen API-Schlüssel)</div>
 <div><b>strongt1me</b>Studio, Live-Vorschau, lokaler Server, Werkzeuge und diese Anleitung</div>
@@ -118,7 +118,7 @@ The drawings of the PS5 menus are simplified.</p>
 <div><b>OnionHEN by aydencharles</b>ShellUI injection and hooking the payload builds on (GPL-3.0)</div>
 <div><b>AniketosHEN by xS3Cx</b>Video wallpaper, particles, custom font and more, adapted with credit (GPL-3.0)</div>
 <div><b>Home Screen Manager by lazyboy6791</b>Hiding, renaming and ordering tiles; the successor of Home Hider by Euphoric-Dev, inside the payload (GPL-3.0)</div>
-<div><b>LiveShell by ZiZc3</b>The live wallpaper; inside the payload, unchanged (GPL-3.0)</div>
+<div><b>LiveShell by ZiZc3</b>The live wallpaper; inside the payload, built from source (GPL-3.0)</div>
 <div><b>ps5-payload-sdk by John Törnblom</b>The toolchain the payload is built with (GPL-3.0)</div>
 <div><b>SteamGridDB</b>The optional artwork search for covers (with your own API key)</div>
 <div><b>strongt1me</b>Studio, live preview, local server, tools and this guide</div>
@@ -146,7 +146,7 @@ Las ilustraciones de los menús de la PS5 están simplificadas.</p>
 <div><b>OnionHEN de aydencharles</b>Inyección en ShellUI y hooking, la base del payload (GPL-3.0)</div>
 <div><b>AniketosHEN de xS3Cx</b>Fondo de vídeo, partículas, fuente propia y más, adaptado con atribución (GPL-3.0)</div>
 <div><b>Home Screen Manager de lazyboy6791</b>Ocultar, renombrar y ordenar los mosaicos; sucesor de Home Hider de Euphoric-Dev, incluido en el payload (GPL-3.0)</div>
-<div><b>LiveShell de ZiZc3</b>El fondo animado; incluido en el payload sin cambios (GPL-3.0)</div>
+<div><b>LiveShell de ZiZc3</b>El fondo animado; incluido en el payload, compilado a partir del código fuente (GPL-3.0)</div>
 <div><b>ps5-payload-sdk de John Törnblom</b>La toolchain con la que se compila el payload (GPL-3.0)</div>
 <div><b>SteamGridDB</b>La búsqueda opcional de ilustraciones para las carátulas (con tu propia clave de API)</div>
 <div><b>strongt1me</b>Studio, vista previa en directo, servidor local, herramientas y esta guía</div>
@@ -174,7 +174,7 @@ de votre PS5. Les illustrations des menus de la PS5 sont simplifiées.</p>
 <div><b>OnionHEN par aydencharles</b>Injection dans ShellUI et hooking, sur lesquels repose la payload (GPL-3.0)</div>
 <div><b>AniketosHEN par xS3Cx</b>Fond d’écran vidéo, particules, police personnalisée et plus, repris avec mention (GPL-3.0)</div>
 <div><b>Home Screen Manager par lazyboy6791</b>Masquer, renommer et trier les vignettes ; successeur de Home Hider d’Euphoric-Dev, intégré à la payload (GPL-3.0)</div>
-<div><b>LiveShell par ZiZc3</b>Le fond d’écran animé ; intégré à la payload sans modification (GPL-3.0)</div>
+<div><b>LiveShell par ZiZc3</b>Le fond d’écran animé ; intégré à la payload, compilé à partir du code source (GPL-3.0)</div>
 <div><b>ps5-payload-sdk par John Törnblom</b>La chaîne d’outils qui compile la payload (GPL-3.0)</div>
 <div><b>SteamGridDB</b>La recherche facultative d’illustrations pour les jaquettes (avec votre propre clé API)</div>
 <div><b>strongt1me</b>Studio, aperçu en direct, serveur local, outils et ce guide</div>
@@ -202,7 +202,7 @@ Le illustrazioni dei menu della PS5 sono semplificate.</p>
 <div><b>OnionHEN di aydencharles</b>Iniezione in ShellUI e hooking su cui si basa il payload (GPL-3.0)</div>
 <div><b>AniketosHEN di xS3Cx</b>Sfondo video, particelle, carattere personalizzato e altro, ripresi con attribuzione (GPL-3.0)</div>
 <div><b>Home Screen Manager di lazyboy6791</b>Nascondere, rinominare e ordinare i riquadri; successore di Home Hider di Euphoric-Dev, incluso nel payload (GPL-3.0)</div>
-<div><b>LiveShell di ZiZc3</b>Lo sfondo animato; incluso nel payload senza modifiche (GPL-3.0)</div>
+<div><b>LiveShell di ZiZc3</b>Lo sfondo animato; incluso nel payload, compilato dal codice sorgente (GPL-3.0)</div>
 <div><b>ps5-payload-sdk di John Törnblom</b>La toolchain con cui viene compilato il payload (GPL-3.0)</div>
 <div><b>SteamGridDB</b>La ricerca facoltativa di immagini per le copertine (con la tua chiave API)</div>
 <div><b>strongt1me</b>Studio, anteprima in tempo reale, server locale, strumenti e questa guida</div>

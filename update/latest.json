@@ -1,9 +1,9 @@
 {
- "version": "1.0.10",
- "build": 1010,
- "size": 14797472,
- "sha256": "123e24e77e1e065de2a16d2e8d249a3c883505cf367f733db0aa527f52d3503c",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.10/PS5-Theme-Studio-1.0.10.elf",
- "notes": "Home Screen Manager 2.4 replaces Home Hider (hidden tiles, names and order are taken over; its menu is on port 9797) and speaks five languages. The live wallpaper (LiveShell) now comes with the payload: Tools > Live wallpaper. If the theme does not get into the home screen, the payload tries a second time. Take Home Hider out of your autoload list.",
- "sig": "1iZSI9PDzVirPnij+2iC3+42Cnj565Ivf62jeUtfliT16W3K6ckqd3Ce9X4uWoKMbpeYJFUCDjwimMZM8r8UAw=="
+ "version": "1.0.11",
+ "build": 1011,
+ "size": 15305376,
+ "sha256": "8dca27c5759c062efb41b6b10ffcc7788a457719a74df246f1a6a3c48c873296",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.11/PS5-Theme-Studio-1.0.11.elf",
+ "notes": "Made for firmware up to 14.42 now (new: 14.42; tested on 12.00 only), the live wallpaper included: LiveShell 1.7.0, built from its source; its online list \"Discover\" is missing, because that part is not published. Home Screen Manager 2.5: menu and messages in seven languages (new: Portuguese, Turkish) that follow the system language of the PS5, folder covers with random games, settings per folder.",
+ "sig": "UdJzE+3m4Bhbo+ZXLxPERdz28Gfusm0M6Ic9SkGjD/wUPhpHy0B5dHjG6ZaBaLy5QmlaoELLp6W33eVpwLVIAg=="
 }

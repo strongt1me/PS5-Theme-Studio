@@ -72,7 +72,10 @@ def home_tile(t):
             'hidden': t.get('hidden') is True, 'onList': t.get('on_list') is True,
             'recent': recent if isinstance(recent, int) and not isinstance(recent, bool) else 0,
             'folder': folder if home_id_ok(folder) else '', 'renamed': t.get('renamed') is True,
-            'customIcon': t.get('custom_icon') is True, 'locked': t.get('locked') is True}
+            'customIcon': t.get('custom_icon') is True, 'locked': t.get('locked') is True,
+            # PS Store, PS Plus, Welcome while Home Screen Manager (2.5 or newer) lets them open something else: the
+            # tile's own name; 'name' is then the one of what it opens, and Home Screen Manager keeps putting it back
+            'ownName': clean_text(t.get('rd_own'), 200)}
 
 
 def home_folder(f):

@@ -1,6 +1,5 @@
 """build/homescreen_bundle.py: Home Screen Manager goes into the payload as PS5 Theme Studio builds it from the
-pinned source (only the fonts with a free license, its menu in five languages: tests/test_homescreen_i18n.py),
-LiveShell as the pinned, unchanged file of that source."""
+pinned source (only the fonts with a free license), LiveShell as it builds it from ZiZc3's pinned, unchanged source."""
 import hashlib
 import io
 import os
@@ -17,23 +16,19 @@ import homescreen_bundle as hb  # noqa: E402
 import creator_notify_texts as nt  # noqa: E402
 
 LIVESHELL = b"\x7fELF liveshell"
+LS_SOURCE = {"LICENSE": b"GPL-3.0\n", "README.md": b"LiveShell\n", "assets/icon0.png": b"\x89PNG", "src/CMakeLists.txt": b"project(liveshell)\n",
+             "src/liveshell_page.html": b"<div><b>LiveShell Engine v%s</b>By ZiZc3</div>\n" % hb.LS_VERSION.encode(), "tools/build.sh": b"#!/bin/sh\n"}
 EMBED = ('import sys\nFONTS = [\n' + "".join('    ("%s", "%s"),\n' % (f, f.title()) for f in hb.KEEP_FONTS + hb.DROP_FONTS)
          + ']\nopen(sys.argv[1], "w").write("/* %d fonts */\\n" % len(FONTS))\n')
-
-
-PAGE = (b'<!DOCTYPE html>\n<html lang="en">\n<head><title>Home Screen Manager</title></head>\n<body>\n'
-        b'<button id="themeBtn">Light mode</button>\n<script>\nvar a = 1;\n</script>\n</body>\n</html>\n')
-EMBED_PAGE = (b'import sys\ndata = open(sys.argv[1], "rb").read()\n'
-              b'open(sys.argv[2], "w").write("/* %s: %d bytes */\\n" % (sys.argv[3], len(data)))\n')
 
 
 def tree():
     """A small source tree with the parts prepare() touches."""
     files = {"Makefile": b"all:\n", "src/main.c": b"int main(void) { return 0; }\n", "src/fonts_data.h": b"/* 10 fonts */\n",
-             "tools/embed_fonts.py": EMBED.encode(), hb.LS_ELF: LIVESHELL,
-             "third_party/fonts/NOTICE.txt": b"ten fonts\n",
-             "web/index.html": PAGE, "web/folder.html": PAGE.replace(b"Home Screen Manager", b"Folder"),
-             "tools/embed.py": EMBED_PAGE, "src/webui_html.h": b"/* old */\n", "src/folder_html.h": b"/* old */\n"}
+             "tools/embed_fonts.py": EMBED.encode(), "third_party/fonts/NOTICE.txt": b"ten fonts\n",
+             "web/index.html": b"<p>the menu</p>\n", "web/lang/de.json": b"{}\n", "src/lang_data.h": b"/* languages */\n",
+             "assets/icon0.png": b"\x89PNG", "assets/banner.png": b"\x89PNG", "assets/screenshot001.png": b"\x89PNG",
+             hb.FONT_COLLECTION: b"PK more than 100 fonts"}
     for font in hb.KEEP_FONTS + hb.DROP_FONTS:
         files["third_party/fonts/%s.ttf" % font] = b"font " + font.encode()
     return files
@@ -53,6 +48,12 @@ class Bundle(unittest.TestCase):
         for name in ("ELF_SHA256", "SOURCE_TREE_SHA256", "LS_SHA256"):
             self.assertRegex(src, r'(?m)^%s = "[0-9a-f]{64}"$' % name)
         self.assertRegex(hb.COMMIT, r"^[0-9a-f]{40}$")
+        self.assertRegex(hb.LS_COMMIT, r"^[0-9a-f]{40}$")
+        for name in ("NOTICE", "MODIFICATIONS.md"):         # they name the source of what the payload carries
+            with open(os.path.join(ROOT, name), encoding="utf-8") as f:
+                text = f.read()
+            self.assertIn("LiveShell %s" % hb.LS_VERSION, text)
+            self.assertIn(hb.LS_COMMIT[:12], text)
         self.assertEqual((hb.PORT, hb.OLD_PORT, hb.LS_PORT), (9797, 8090, 9050))
         self.assertIn(hb.VERSION, hb.SOURCE_NAME)
         self.assertEqual(len(set(hb.KEEP_FONTS) | set(hb.DROP_FONTS)), 10)
@@ -60,7 +61,7 @@ class Bundle(unittest.TestCase):
 
     def test_only_the_free_fonts_stay(self):
         before = tree()
-        after = hb.prepare(before)
+        after = hb.prepare(before, LS_SOURCE)
         self.assertEqual(sorted(n for n in after if n.endswith(".ttf")),
                          sorted("third_party/fonts/%s.ttf" % f for f in hb.KEEP_FONTS))
         script = after["tools/embed_fonts.py"].decode()
@@ -71,33 +72,102 @@ class Bundle(unittest.TestCase):
         self.assertEqual(after["src/fonts_data.h"], b"/* 3 fonts */\n")      # generated again, line ends of Linux
         self.assertIn(b"Black Ops One", after["third_party/fonts/NOTICE.txt"])
         changes = after["STUDIO-CHANGES.md"].decode()
-        for part in (hb.COMMIT, hb.CHANGED, "with two changes", "Seven of the ten", "German, Spanish, French and Italian",
-                     "`studio-i18n/runtime.js`", "GPL-3.0"):
+        for part in (hb.COMMIT, hb.CHANGED, "with one change", "Seven of the ten", hb.FONT_COLLECTION, "GPL-3.0"):
             self.assertIn(part, changes)
-        # the menu and the folder page got their languages, and their headers were generated again
-        for page, header, symbol, picker in hb.PAGES:
-            self.assertIn(b"var PICKER = %s;" % (b"true" if picker else b"false"), after[page])
-            self.assertEqual(after[header], b"/* %s: %d bytes */\n" % (symbol.encode(), len(after[page])))
-        self.assertEqual(sorted(n for n in after if n.startswith(hb.I18N_TREE)), sorted(hb.I18N_TREE + n for n in hb.I18N_FILES))
         # nothing else is touched, and the tree given stays as it was
         same = [n for n in before if n in after and before[n] == after[n]]
-        self.assertEqual(sorted(same), sorted(["Makefile", "src/main.c", "tools/embed.py", hb.LS_ELF]
+        self.assertEqual(sorted(same), sorted(["Makefile", "src/main.c", "web/index.html", "web/lang/de.json", "src/lang_data.h", "assets/icon0.png"]
                                               + ["third_party/fonts/%s.ttf" % f for f in hb.KEEP_FONTS]))
-        self.assertEqual(sorted(set(after) - set(before)), sorted(["STUDIO-CHANGES.md"] + [hb.I18N_TREE + n for n in hb.I18N_FILES]))
+        self.assertEqual(sorted(set(after) - set(before)), sorted(["STUDIO-CHANGES.md"] + [hb.LS_TREE + n for n in LS_SOURCE]))
+        # what is not part of the program stays behind: the font collection and the pictures of the README
+        self.assertEqual(sorted(set(before) - set(after)), sorted([hb.FONT_COLLECTION, "assets/banner.png", "assets/screenshot001.png"]
+                                                                   + ["third_party/fonts/%s.ttf" % f for f in hb.DROP_FONTS]))
         self.assertEqual(before, tree())
 
     def test_a_source_that_is_not_the_expected_one_is_refused(self):
-        for change in (lambda f: f.update({hb.LS_ELF: b"\x7fELF another"}),
-                       lambda f: f.pop("third_party/fonts/%s.ttf" % hb.DROP_FONTS[0]),
+        for change in (lambda f: f.pop("third_party/fonts/%s.ttf" % hb.DROP_FONTS[0]),
                        lambda f: f.update({"third_party/fonts/new-font.ttf": b"x"}),
+                       lambda f: f.pop(hb.FONT_COLLECTION),                                  # moved to another place?
+                       lambda f: f.update({"fonts/more.ZIP": b"PK"}), lambda f: f.update({"tools/x.elf": b"\x7fELF"}),
+                       lambda f: f.update({hb.LS_TREE + "src/main.cpp": b"a LiveShell of its own again"}),
                        lambda f: f.update({"tools/embed_fonts.py": EMBED.replace('("%s",' % hb.DROP_FONTS[1], '("x",').encode()})):
             files = tree()
             change(files)
             with self.assertRaises(SystemExit):
-                hb.prepare(files)
+                hb.prepare(files, LS_SOURCE)
+        for name, data in (("src/liveshell_page.html", b"<b>LiveShell Engine v0.1</b>"), ("src/liveshell_page.html", b""),
+                           ("src/CMakeLists.txt", None), ("LICENSE", None)):
+            source = {n: d for n, d in dict(LS_SOURCE, **{name: data}).items() if d is not None}
+            with self.assertRaises(SystemExit) as stop:
+                hb.prepare(tree(), source)
+            self.assertIn("not the source of LiveShell", str(stop.exception))
+
+    def test_the_source_of_liveshell_is_the_one_that_is_built(self):
+        """LiveShell's own tree goes next to Home Screen Manager's"""
+        after = hb.prepare(tree(), LS_SOURCE)
+        self.assertEqual({n[len(hb.LS_TREE):]: d for n, d in after.items() if n.startswith(hb.LS_TREE)}, LS_SOURCE)
+        changes = after["STUDIO-CHANGES.md"].decode()
+        for part in ("LiveShell %s by ZiZc3" % hb.LS_VERSION, hb.LS_COMMIT, hb.LS_HOMEPAGE, "Discover"):
+            self.assertIn(part, changes)
+
+    def test_liveshell_becomes_a_part_of_the_zhithemes_tree(self):
+        zt = os.path.join(self.tmp, "zt")
+        for name, data in (("src/source/CMakeLists.txt", b"add_subdirectory(zhithemes)\n"), ("src/scripts/x.sh", b"#!/bin/sh\r\necho\r\n"),
+                           ("src/source/a.cpp", b"int a;\r\n"), ("src/build/old.o", b"old"), ("theme/theme.js", b"x")):
+            path = os.path.join(zt, *name.split("/"))
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "wb") as f:
+                f.write(data)
+        out = os.path.join(self.tmp, "ls", "src")
+        hb.liveshell_tree(zt, LS_SOURCE, out)
+        got = {}
+        for folder, _, names in os.walk(out):
+            for name in names:
+                path = os.path.join(folder, name)
+                with open(path, "rb") as f:
+                    got[os.path.relpath(path, out).replace(os.sep, "/")] = f.read()
+        self.assertEqual(got, {
+            "source/CMakeLists.txt": b"add_subdirectory(zhithemes)\n\nadd_subdirectory(liveshell)\n",
+            "scripts/x.sh": b"#!/bin/sh\necho\n", "source/a.cpp": b"int a;\r\n",
+            "source/liveshell/CMakeLists.txt": LS_SOURCE["src/CMakeLists.txt"],
+            "source/liveshell/liveshell_page.html": LS_SOURCE["src/liveshell_page.html"],
+            "source/liveshell/icon0.png": LS_SOURCE["assets/icon0.png"]})
+        with open(os.path.join(zt, "src", "source", "CMakeLists.txt"), "rb") as f:
+            self.assertEqual(f.read(), b"add_subdirectory(zhithemes)\n")        # the original stays as it was
+
+    def test_a_failed_or_another_liveshell_build_is_refused(self):
+        zt = os.path.join(self.tmp, "zt")
+        os.makedirs(os.path.join(zt, "src", "source"))
+        done = os.path.join(self.tmp, "work", "out", hb.LS_ELF_NAME)
+        ran = []
+
+        def tool(fails, body):
+            def run(args, env=None, stdout=None, stderr=None):
+                ran.append(args)
+                stdout.write(b"what the compiler says")
+                if "--build" in args and not fails:
+                    os.makedirs(os.path.join(args[2], "bin"))
+                    with open(os.path.join(args[2], "bin", hb.LS_ELF_NAME), "wb") as f:
+                        f.write(body)
+                return mock.Mock(returncode=1 if fails else 0)
+            return run
+        with mock.patch.object(hb, "fetch_liveshell", lambda cache: "tar"), mock.patch.object(hb, "read_tree", lambda path: LS_SOURCE):
+            for fails, body, says in ((True, b"", "the build of LiveShell failed"), (False, b"\x7fELF another", "expected")):
+                with mock.patch.object(hb.subprocess, "run", tool(fails, body)), mock.patch.object(hb.sys, "stderr", io.StringIO()):
+                    with self.assertRaises(SystemExit) as stop:
+                        hb.build_liveshell(os.path.join(self.tmp, "work"), zt, sdk=self.tmp)
+                self.assertIn(says, str(stop.exception))
+                self.assertFalse(os.path.exists(done))
+            self.assertEqual(len(ran), 3)                                   # after a failed CMake nothing is compiled
+            with mock.patch.object(hb.subprocess, "run", tool(False, LIVESHELL)):
+                hb.build_liveshell(os.path.join(self.tmp, "work"), zt, sdk=self.tmp)
+                self.assertIsNone(hb.check_elf(done, hb.LS_SHA256, "LiveShell"))
+                before = len(ran)
+                hb.build_liveshell(os.path.join(self.tmp, "work"), zt, sdk=self.tmp)     # there already
+                self.assertEqual(len(ran), before)
 
     def test_the_tree_hash_tells_every_change(self):
-        files = hb.prepare(tree())
+        files = hb.prepare(tree(), LS_SOURCE)
         h = hb.tree_hash(files)
         self.assertEqual(h, hb.tree_hash(dict(reversed(list(files.items())))))
         self.assertNotEqual(h, hb.tree_hash(dict(files, **{"src/main.c": b"int main(void) { return 1; }\n"})))
@@ -107,7 +177,7 @@ class Bundle(unittest.TestCase):
         self.assertNotEqual(h, hb.tree_hash(renamed))
 
     def test_the_source_zip_is_checked_by_what_is_in_it(self):
-        files = hb.prepare(tree())
+        files = hb.prepare(tree(), LS_SOURCE)
         self.assertIn("is missing", hb.check_source(self.tmp))
         path = os.path.join(self.tmp, hb.SOURCE_NAME)
         with open(path, "wb") as f:
@@ -131,11 +201,19 @@ class Bundle(unittest.TestCase):
         with zipfile.ZipFile(io.BytesIO(data)) as z:
             self.assertTrue(all(n.startswith(hb.ZIP_ROOT) for n in z.namelist()))
             self.assertIn(hb.ZIP_ROOT + "STUDIO-CHANGES.md", z.namelist())
-            self.assertIn(hb.ZIP_ROOT + hb.LS_ELF, z.namelist())
+            self.assertIn(hb.ZIP_ROOT + hb.LS_TREE + "src/CMakeLists.txt", z.namelist())
         with open(os.path.join(ROOT, "build", "build_elf.sh"), encoding="utf-8") as f:
             sh = f.read()
-        for part in ('homescreen_bundle.py" build ', 'homescreen_bundle.py" header ', 'homescreen_bundle.py" check-source '):
+        for part in ('homescreen_bundle.py" build ', 'homescreen_bundle.py" build-liveshell ', 'homescreen_bundle.py" header ', 'homescreen_bundle.py" check-source '):
             self.assertIn(part, sh)
+
+    def test_a_folder_whose_name_starts_with_a_dot_keeps_it(self):
+        import tarfile
+        path = os.path.join(self.tmp, "a.tar")
+        with tarfile.open(path, "w") as tar:
+            for name in (".github/FUNDING.yml", "./Makefile", "src/main.c"):
+                tar.addfile(tarfile.TarInfo(name), io.BytesIO(b""))
+        self.assertEqual(sorted(hb.read_tree(path)), [".github/FUNDING.yml", "Makefile", "src/main.c"])
 
     def test_another_file_is_refused(self):
         fake = os.path.join(self.tmp, "out", hb.ELF_NAME)
@@ -169,7 +247,7 @@ class Bundle(unittest.TestCase):
                      "#define ZT_HH_OLD_PORT 8090", '#define ZT_LS_VERSION "%s"' % hb.LS_VERSION, "#define ZT_LS_PORT 9050",
                      "#define ZT_LS_SIZE %du" % len(ls), 'extern "C" const unsigned char zt_hh_elf[];', "zt_hh_elf_end:",
                      'extern "C" const unsigned char zt_ls_elf[];', "zt_ls_elf_end:", "lazyboy6791 (GPL-3.0)",
-                     "ZiZc3 (GPL-3.0)", hb.COMMIT):
+                     "ZiZc3 (GPL-3.0)", hb.COMMIT, hb.LS_COMMIT):
             self.assertIn(part, text)
         for name, body in ((hb.COPY_HSM, hsm), (hb.COPY_LS, ls)):
             with open(os.path.join(self.tmp, "src", name), "rb") as f:
@@ -220,17 +298,37 @@ class Bundle(unittest.TestCase):
         archive = [c for c in calls if "archive" in c][-1]
         self.assertIn("core.autocrlf=false", archive)
         self.assertLess(archive.index("core.autocrlf=false"), archive.index("archive"))
+        # LiveShell: its own commit, and only the files that are needed (not the big pictures of its README)
+        calls.clear()
+
+        def liveshell_run(args, **kw):
+            if "rev-parse" in args:
+                calls.append(args)
+                return mock.Mock(stdout=hb.LS_COMMIT + "\n")
+            return fake_run(args, **kw)
+        with mock.patch.object(hb, "run", liveshell_run):
+            self.assertTrue(hb.fetch_liveshell(cache).endswith(hb.LS_TAR))
+        self.assertIn(["git", "-C", mock.ANY, "remote", "add", "origin", hb.LS_HOMEPAGE], calls)
+        fetch = next(c for c in calls if "fetch" in c)
+        self.assertIn("--filter=blob:none", fetch)
+        self.assertEqual(fetch[-2:], ["origin", hb.LS_COMMIT])
+        for name in ("archive", "ls-tree"):
+            args = next(c for c in calls if name in c)
+            self.assertEqual(args[-len(hb.LS_PATHS) - 2:], [hb.LS_COMMIT, "--"] + list(hb.LS_PATHS))
 
     @unittest.skipUnless(os.path.isfile(os.path.join(hb.CACHE, hb.SOURCE_NAME)), "the source is not fetched on this PC")
     def test_the_fetched_source_fits(self):
-        hb.LS_SHA256 = type(self).real_ls        # this one test looks at the real files
         self.assertIsNone(hb.check_source(hb.CACHE))
         with zipfile.ZipFile(os.path.join(hb.CACHE, hb.SOURCE_NAME)) as z:
             names = set(z.namelist())
             fonts = sorted(n.rsplit("/", 1)[1][:-4] for n in names if n.endswith(".ttf"))
             self.assertEqual(fonts, sorted(hb.KEEP_FONTS))
-            ls = z.read(hb.ZIP_ROOT + hb.LS_ELF)
-            self.assertEqual((hashlib.sha256(ls).hexdigest(), len(ls)), (hb.LS_SHA256, hb.LS_SIZE))
+            # LiveShell: exactly the files of its commit, and no program next to them
+            ls = hb.read_tree(os.path.join(hb.CACHE, hb.LS_TAR))
+            self.assertEqual({n[len(hb.ZIP_ROOT + hb.LS_TREE):] for n in names if n.startswith(hb.ZIP_ROOT + hb.LS_TREE)}, set(ls))
+            self.assertTrue(all(z.read(hb.ZIP_ROOT + hb.LS_TREE + n) == data for n, data in ls.items()))
+            self.assertEqual(hb.liveshell_version(ls), hb.LS_VERSION)
+            self.assertEqual([n for n in names if n.endswith(".elf")], [])
             header = z.read(hb.ZIP_ROOT + "src/fonts_data.h")
             self.assertNotIn(b"\r\n", header)
             # the files are the commit's own: LF, as the web pages that go into the ELF
@@ -238,17 +336,18 @@ class Bundle(unittest.TestCase):
             self.assertNotIn(b"\r\n", z.read(hb.ZIP_ROOT + "Makefile"))
             for part in (b"LICENSE", b"STUDIO-CHANGES.md", b"third_party/liveshell/"):
                 self.assertTrue(any(part in n.encode() for n in names), part)
-            # the languages: the files of the block as this repository has them, the block in both pages
-            for name, data in hb.i18n_files().items():
-                self.assertEqual(z.read(hb.ZIP_ROOT + hb.I18N_TREE + name), data, name)
-            for page, header, symbol, picker in hb.PAGES:
-                html = z.read(hb.ZIP_ROOT + page).decode("utf-8")
-                self.assertEqual(html.count("<script>"), 2, page)
-                self.assertIn("var PICKER = %s;" % ("true" if picker else "false"), html)
-                self.assertIn('<html lang="en"', html[:400])                 # the program looks for it there
-                self.assertIn(symbol.encode(), z.read(hb.ZIP_ROOT + header))
-
-    real_ls = hb.LS_SHA256
+            # the font collection of the original repository is not passed on, nor any other archive
+            self.assertEqual([n for n in names if n.lower().endswith((".zip", ".otf", ".pyc"))], [])
+            # the pages, the languages and the fonts in the headers are those of the source next to them
+            files = {n[len(hb.ZIP_ROOT):]: z.read(n) for n in names}
+            self.assertEqual(hb.fonts_header(files), files["src/fonts_data.h"])
+            for name in hb.GENERATED:
+                self.assertIn(name, files)
+            for page, header in (("web/index.html", "src/webui_html.h"), ("web/folder.html", "src/folder_html.h"), ("web/i18n.js", "src/lang_data.h")):
+                numbers = re.search(rb"\[\] = \{([0-9,\s]+)\}", files[header]).group(1)
+                self.assertEqual(bytes(int(b) for b in numbers.replace(b"\n", b"").split(b",") if b.strip()).rstrip(b"\0"), files[page], page)
+            for code in ("de", "es", "fr", "it", "pt", "tr"):        # Home Screen Manager's own languages
+                self.assertIn("web/lang/%s.json" % code, files)
 
 
 class Patches(unittest.TestCase):

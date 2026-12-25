@@ -17,7 +17,7 @@ from homescreen_standin import HomeScreen, VIDEO_DIR  # noqa: E402
 from test_api_v1 import ApiCase, closed_port  # noqa: E402
 from test_server import MP4, PNG  # noqa: E402
 
-TILE_KEYS = {'id', 'name', 'kind', 'tab', 'hidden', 'onList', 'recent', 'folder', 'renamed', 'customIcon', 'locked'}
+TILE_KEYS = {'id', 'name', 'kind', 'tab', 'hidden', 'onList', 'recent', 'folder', 'renamed', 'customIcon', 'locked', 'ownName'}
 JPG = b'\xff\xd8\xff\xe0\x00\x10JFIF\x00' + bytes(range(256)) * 20        # a picture by its first bytes
 VIDEO = b'\x00\x00\x00\x20ftypisom' + bytes(range(256)) * 1200      # about 300 KB
 
@@ -51,7 +51,7 @@ class State(HomeCase):
     def test_state(self):
         d = self.state()
         self.assertEqual(set(d), {'ok', 'version', 'db', 'arrange', 'tiles', 'folders', 'moved'})
-        self.assertEqual((d['version'], d['db'], d['arrange'], d['moved']), ('2.4', {'ok': True, 'error': ''}, {'on': False}, {}))
+        self.assertEqual((d['version'], d['db'], d['arrange'], d['moved']), ('2.5', {'ok': True, 'error': ''}, {'on': False}, {}))
         by = {t['id']: t for t in d['tiles']}
         self.assertEqual(len(by), len(self.hh.tiles))
         for t in d['tiles']:
@@ -62,6 +62,14 @@ class State(HomeCase):
         self.assertTrue(by['PPSA99008']['hidden'] and by['PPSA99008']['onList'])
         self.assertEqual(by['PPSA99360']['folder'], 'HHFD00001')
         self.assertEqual(d['folders'], [{'id': 'HHFD00001', 'name': 'Tools', 'tab': 'games', 'recent': 5, 'count': 1}])
+
+    def test_a_tile_that_opens_something_else_brings_its_own_name(self):
+        # Home Screen Manager 2.5: PS Store, PS Plus and Welcome can open something else and are named after that
+        store = self.tile('NPXS40047')
+        store['name'], store['rd_own'] = 'Trophies', 'PlayStation\x07 Store'
+        by = {t['id']: t for t in self.state()['tiles']}
+        self.assertEqual((by['NPXS40047']['name'], by['NPXS40047']['ownName']), ('Trophies', 'PlayStation Store'))
+        self.assertEqual({t['ownName'] for i, t in by.items() if i != 'NPXS40047'}, {''})
 
     def test_requests_carry_no_origin(self):
         self.state()
@@ -234,7 +242,7 @@ class Live(HomeCase):
         self.assertEqual(set(d), {'ok', 'enabled', 'running', 'stopping', 'starting', 'failed', 'version', 'port',
                                   'current', 'status', 'videos'})
         self.assertEqual((d['enabled'], d['running'], d['stopping'], d['version'], d['port'], d['videos']),
-                         (False, False, False, '1.5.2', self.hh.live_port, []))
+                         (False, False, False, '1.7.0', self.hh.live_port, []))
         self.hh.live_on()
         d = self.live()
         self.assertEqual((d['enabled'], d['running']), (True, True))
@@ -269,7 +277,7 @@ class Live(HomeCase):
         states = [self.live() for _ in range(3)]
         self.assertEqual([(d['enabled'], d['running'], d['stopping'], d['videos']) for d in states],
                          [(False, False, True, []), (False, False, False, []), (False, False, False, [])])
-        self.assertEqual(states[0]['version'], '1.5.2')
+        self.assertEqual(states[0]['version'], '1.7.0')
         self.assertIsNone(be.live_want)
         self.assertTrue(self.hh.live['running'])                    # LiveShell still answers, without a video
         self.assertEqual(self.gets('/api/shutdown'), [])            # that one would restart the home screen
