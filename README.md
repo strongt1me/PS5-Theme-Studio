@@ -164,7 +164,7 @@ Once: `python tools/make_update.py --new-key` makes the key. The private half go
 
 The consoles only find it when the repository (or at least `update/latest.json` and the release) is public.
 
-The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list, the Covers view with uploading a picture, sending a theme (installed and activated) *Apps in the Media row* (with 5 apps), the Home Screen Manager 2.4 and the live wallpaper (LiveShell 1.7.0 of 1.0.11, 1.5.2 before) have been tried. Of the Home Screen Manager 2.5 of 1.0.11 the start, the language and the tile list have been tried there, hiding, renaming and folders not yet. Nothing has been tried on firmware 14.x. The Studio's Home screen view is also tested against stand-ins for Home Screen Manager, LiveShell and the payload on the PC.
+The experimental *Apps in the Media row* option (`rowMaxMedia`) is an addition to the engine. On a real PS5 (firmware 12.00) the network search, the connection test, the console's theme list, the game list, the Covers view with uploading a picture, sending a theme (installed and activated) *Apps in the Media row* (with 5 apps), the Home Screen Manager 2.4 and the live wallpaper (LiveShell 1.7.0 of 1.0.11, 1.5.2 before) have been tried. Of the Home Screen Manager 2.5 of 1.0.11 the start, the language, the tile list, hiding and renaming a tile and making and deleting a folder have been tried there. Nothing has been tried on firmware 14.x. The Studio's Home screen view is also tested against stand-ins for Home Screen Manager, LiveShell and the payload on the PC.
 
 ## Credits and license
 
