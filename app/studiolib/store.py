@@ -15,7 +15,7 @@ import zlib
 from .base import (
     CHUNK, KINDS, MAX_ASSET, MAX_ASSETS, MAX_ENTRIES, MAX_PACK, MAX_TEXT, PACK_PERSONAL, PERSONAL, WIN_RESERVED)
 from .theme_text import (
-    FONT_KEYS, Info, WALL_KEYS, clamp_number, is_icon_key, json_of, json_text, make_factory, merge_script,
+    FONT_KEYS, Info, WALL_KEYS, clamp_number, is_icon_key, json_of, json_text, make_factory, merge_script, sys_icon_files,
     parse_theme_json, text_of, theme_values, unquote, values_of_text)
 from .files import (
     Refuse, allowed_types, file_name_ok, list_files, quoted_after, read_text_file, replace_retry, same_name, sniff,
@@ -436,6 +436,9 @@ class Store:
                 elif icon and os.path.isfile(os.path.join(self.theme_dir_of(name, 'icons'), v)):
                     self.log.add('pack: %s: icons/%s is not a PNG, JPEG or WebP, left out' % (name, v))
                     missing[0] += 1
+                elif k == 'sysIcons':
+                    for f in sys_icon_files(v):
+                        add('icons', f)
                 elif k in FONT_KEYS and v in fonts:
                     add('fonts', v)
                     stem = v[:v.rfind('.')] if '.' in v else v

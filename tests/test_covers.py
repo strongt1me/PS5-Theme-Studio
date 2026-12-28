@@ -250,6 +250,24 @@ class Icon(CoversCase):
     def test_no_p_parameter(self):
         self.assertEqual(self.raw('GET', '/api/v1/ps5/icon')[0], 400)
 
+    def test_system_icon(self):
+        svg = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><path fill="#fff" d="M0 0h9v9z"/></svg>'
+        s = self.stub({('GET', '/sysicon'): (200, svg, 'text/html')})
+        st, hdr, body = self.raw('GET', '/api/v1/ps5/sysicon?name=trophy_grade2_gold')
+        self.assertEqual((st, hdr['content-type'], body), (200, 'image/svg+xml', svg))
+        self.assertEqual(hdr['content-security-policy'], "default-src 'none'; style-src 'unsafe-inline'")
+        self.assertEqual(s.hits[-1][1], '/sysicon?name=trophy_grade2_gold')
+        s.routes[('GET', '/sysicon')] = (404, 'no')
+        self.assertEqual(self.raw('GET', '/api/v1/ps5/sysicon?name=nothing')[0], 404)
+        s.routes[('GET', '/sysicon')] = (200, '<html>', 'image/png')
+        self.assertEqual(self.raw('GET', '/api/v1/ps5/sysicon?name=search')[0], 502)
+        hits = len(s.hits)
+        for name in ('', 'Search', '../x', 'a%26b', 'a%20b', 'a.png', 'a%0a', 'a' * 81):
+            st, _, body = self.raw('GET', '/api/v1/ps5/sysicon?name=' + name)
+            self.assertEqual((st, json.loads(body)['code']), (400, 'bad-name'), name)
+        self.assertEqual(self.raw('GET', '/api/v1/ps5/sysicon')[0], 400)
+        self.assertEqual(len(s.hits), hits)
+
 
 class Covers(CoversCase):
     def test_listing_and_default_settings(self):
@@ -610,6 +628,7 @@ class Settings(CoversCase):
 
 class NoConsole(ApiCase):
     CALLS = (('GET', '/api/v1/ps5/games', None), ('GET', '/api/v1/ps5/icon?p=/user/app/a/b.png', None),
+             ('GET', '/api/v1/ps5/sysicon?name=search', None),
              ('GET', '/api/v1/ps5/covers', None), ('GET', '/api/v1/ps5/covers/file?kind=tile&name=' + TILE, None),
              ('DELETE', '/api/v1/ps5/covers/file?kind=tile&name=' + TILE, None),
              ('POST', '/api/v1/ps5/covers/file?kind=tile&name=' + TILE, PNG),
@@ -627,7 +646,7 @@ class NoConsole(ApiCase):
         for method, path, body in self.CALLS:
             st, hdr, data = self.call(method, path, body, {'Content-Type': 'application/json'} if body else None)
             d = json.loads(data)
-            if path.startswith(('/api/v1/ps5/icon', '/api/v1/ps5/covers/file?')) and method == 'GET':
+            if path.startswith(('/api/v1/ps5/icon', '/api/v1/ps5/sysicon', '/api/v1/ps5/covers/file?')) and method == 'GET':
                 self.assertEqual((st, d['code']), (502, 'ps5-unreachable'), path)
             else:
                 self.assertEqual(st, 200, path)
@@ -638,6 +657,7 @@ class Methods(ApiCase):
     def test_wrong_method_is_405_with_allow(self):
         for method, path, allow in (
                 ('POST', '/api/v1/ps5/games', 'GET'), ('PUT', '/api/v1/ps5/icon?p=/user/app/a/b.png', 'GET'),
+                ('POST', '/api/v1/ps5/sysicon?name=search', 'GET'),
                 ('DELETE', '/api/v1/ps5/covers', 'GET'), ('POST', '/api/v1/ps5/covers', 'GET'),
                 ('GET', '/api/v1/ps5/covers/settings', 'PUT'), ('POST', '/api/v1/ps5/covers/settings', 'PUT'),
                 ('PUT', '/api/v1/ps5/covers/file', 'GET, POST, DELETE'),
@@ -649,7 +669,8 @@ class Methods(ApiCase):
             self.assertEqual(hdr['allow'], allow, (method, path))
 
     def test_unknown_routes(self):
-        for method, path in (('GET', '/api/v1/ps5/games/x'), ('GET', '/api/v1/ps5/icon/x'), ('GET', '/api/v1/ps5/covers/nothing'),
+        for method, path in (('GET', '/api/v1/ps5/games/x'), ('GET', '/api/v1/ps5/icon/x'), ('GET', '/api/v1/ps5/sysicon/x'),
+                             ('GET', '/api/v1/ps5/covers/nothing'),
                              ('GET', '/api/v1/ps5/covers/file/x'), ('PUT', '/api/v1/ps5/covers/settings/x'),
                              ('GET', '/api/v1/sgdb/nothing'), ('PUT', '/api/v1/sgdb/key/x'), ('GET', '/api/v1/sgdb/key/x/y')):
             st, d, _ = self.api(method, path)

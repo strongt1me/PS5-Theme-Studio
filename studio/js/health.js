@@ -2,6 +2,7 @@
 
 import { contrast, hexToRgb, luminance } from './util.js';
 import { effective } from './fields.js';
+import { parseSysIcons, withIcon } from './sysicons-model.js';
 
 const MB = 1024 * 1024;
 
@@ -48,6 +49,13 @@ export function checkTheme(session, ctx = {}) {
   if (Number(e('rowMaxGames')) > 12) add('info', 'row.fill', { n: e('rowMaxGames') });
   if (Number(e('rowMaxMedia')) > 0) add('info', 'row.media', { n: e('rowMaxMedia') });
   if (session.dropped) add('info', 'dropped', { n: session.dropped });
+
+  /* own system icons whose picture is gone: the PS5 would draw nothing there */
+  const lost = [...parseSysIcons(e('sysIcons'))].filter(([, file]) => !fileInfo('icons', file));
+  if (lost.length) {
+    add('err', 'sysicons.missing', { n: lost.length, names: '', icons: lost.map(([name]) => name) },
+      { labelKey: 'health.fix.sysicons', patch: { sysIcons: lost.reduce((v, [name]) => withIcon(v, name, ''), e('sysIcons')) || undefined } });
+  }
 
   const total = session.assets.reduce((n, a) => n + (a.size || 0), 0);
   if (total > 150 * MB) add('warn', 'size.total', { size: Math.round(total / MB) });

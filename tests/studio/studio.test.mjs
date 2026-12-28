@@ -113,6 +113,9 @@ test('health check flags an empty wallpaper and passes a clean theme', () => {
   assert.ok(checkTheme(bad).some(i => i.id === 'wallpaper.empty' && i.level === 'warn'));
   const odd = new ThemeSession({ name: 'C', settings: { tileSize: 200, focusSize: 150 } });
   assert.ok(checkTheme(odd).some(i => i.id === 'tiles.focusSmaller'));
+  const icons = new ThemeSession({ name: 'D', settings: { sysIcons: 'search=a.png;power=gone.png' }, assets: [{ kind: 'icons', file: 'a.png', size: 1 }] });
+  const hint = checkTheme(icons).find(i => i.id === 'sysicons.missing');
+  assert.deepEqual([hint.level, hint.vars.icons, hint.fix.patch], ['err', ['power'], { sysIcons: 'search=a.png' }]);
 });
 
 test('studio language files have the same keys and placeholders as English', async () => {

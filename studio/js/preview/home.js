@@ -3,8 +3,9 @@
 import { W, H, num, bool, str, clamp, rgba, rgbFields, rowLayout, tabList, barIcons, barButtons, hubLayout, textShadow,
          footerItems, gradientStops, isVideoName } from './model.js';
 import { el, css, show, html, esc } from './dom.js';
-import { icon, hasIcon, iconAlias, padButton, avatar, battery, STORE_SVG, LIBRARY_SVG } from './icons.js';
+import { icon, hasIcon, iconAlias, padButton, systemIconId, avatar, battery, STORE_SVG, LIBRARY_SVG } from './icons.js';
 import { cover, gameName } from './art.js';
+import { parseSysIcons } from '../sysicons-model.js';
 import { fontClass } from './fonts.js';
 import { createParticles } from './particles.js';
 
@@ -157,9 +158,25 @@ export function createHome(stage, opts = {}) {
     css(L.canvas, { display: bool(E.particlesOn) ? 'block' : 'none' });
   }
 
+  /* own pictures for system icons (sysIcons); sysSig: part of every signature of something that draws an icon */
+  let sysMap = new Map(), sysSig = '';
+  function readSysIcons(E, rt) {
+    const v = str(E.sysIcons);
+    sysMap = parseSysIcons(v);
+    sysSig = v && v + rt.assetUrl('icons', '-');
+  }
+  const picture = (file, size, rt) => `<img alt="" src="${esc(rt.assetUrl('icons', file))}" style="flex:none;width:${size}px;height:${size}px;object-fit:contain;display:block">`;
+  /** the picture that stands in for a system icon name or controller button; '' = the PS5's own */
+  function ownIcon(name, size, rt) {
+    const file = sysMap.get(systemIconId(name));
+    return file ? picture(file, size, rt) : '';
+  }
+
   /* ======================= top bar ======================= */
   function tabIconHtml(name, size, col, rt) {
     name = str(name).trim();
+    const mine = ownIcon(name, size, rt);
+    if (mine) return mine;
     if (/\.(png|jpe?g|webp)$/i.test(name)) return `<img alt="" src="${esc(rt.assetUrl('icons', name))}" style="width:${size}px;height:${size}px;object-fit:contain;display:block">`;
     if (iconAlias(name)) return icon(iconAlias(name), size, col, 3);
     return `<span style="display:inline-grid;place-items:center;width:${size}px;height:${size}px;font-size:11px;border:2px dashed ${esc(col)};border-radius:8px;overflow:hidden;line-height:1.1">${esc(name || '?')}</span>`;
@@ -180,7 +197,7 @@ export function createHome(stage, opts = {}) {
     const isz = num(E.tabsIconSize, 48) || 48;
     const gsz = num(E.tabsGroupIconSize, 40) || 40;
     const gcol = E.tabsGroupIconColor || '#ffffff';
-    const sig = JSON.stringify([tabs.map((t) => t.label + t.icon), rt.assetUrl('icons', '-'), iconsOn, isz, group, E.tabsGroupLeft, E.tabsGroupRight, gsz, gcol, pillOn, col, rt.texts]);
+    const sig = JSON.stringify([tabs.map((t) => t.label + t.icon), rt.assetUrl('icons', '-'), iconsOn, isz, group, E.tabsGroupLeft, E.tabsGroupRight, gsz, gcol, pillOn, col, rt.texts, sysSig]);
     css(L.tabs, {
       left: 84 + num(E.tabsX), top: num(E.tabsY), height: 126, width: align ? num(E.tabsWidth, 1752) || 1752 : 'auto',
       justifyContent: { center: 'center', right: 'flex-end' }[align] || 'flex-start', fontSize: fs, color: col,
@@ -204,7 +221,7 @@ export function createHome(stage, opts = {}) {
         return `<span class="pv-tab ${fontClass(style)}${sel ? ' sel' : ''}${sel && pillOn ? ' pill' : ''}">${inner}</span>`;
       }).join('');
       if (!group) return items;
-      const side = (v, s) => (str(v).trim() ? `<span class="pv-gico pv-g${s}">${padButton(v, gsz, gcol)}</span>` : '');
+      const side = (v, s) => (str(v).trim() ? `<span class="pv-gico pv-g${s}">${ownIcon(v, gsz, rt) || padButton(v, gsz, gcol)}</span>` : '');
       return `<span class="pv-tabgroup">${side(E.tabsGroupLeft, 'l')}${items}${side(E.tabsGroupRight, 'r')}</span>`;
     });
   }
@@ -220,8 +237,8 @@ export function createHome(stage, opts = {}) {
       const size = (base || (p === 'profile' ? 44 : 38)) * g.scale;
       css(node, { left: g.x, top: g.y, width: g.w, height: g.h });
       const name = p === 'profile' ? '' : str(E[p + 'Icon']);
-      html(node, `${p}|${size}|${col}|${name}`, () => (p === 'profile' ? avatar(Math.round(size))
-        : (/\.(png|jpe?g|webp)$/i.test(name) ? tabIconHtml(name, Math.round(size), col, rt) : icon(p, Math.round(size), col, 3.5))));
+      html(node, `${p}|${size}|${col}|${name}|${sysSig}`, () => (p === 'profile' ? avatar(Math.round(size))
+        : ownIcon(name || p, Math.round(size), rt) || (/\.(png|jpe?g|webp)$/i.test(name) ? tabIconHtml(name, Math.round(size), col, rt) : icon(p, Math.round(size), col, 3.5))));
     });
     const btns = barButtons(E, icons);
     ['padInfo', 'trophyBtn', 'powerBtn'].forEach((id) => {
@@ -234,8 +251,9 @@ export function createHome(stage, opts = {}) {
       css(node, { left: g.x, top: g.y, width: g.w, height: g.h, opacity: opA });
       const mode = str(E.padInfoBattery) || 'both', fs = num(E.padInfoFontSize, 24) || 24;
       const low = '#ff5050';
-      html(node, [id, sz, colr, mode, fs].join('|'), () => {
-        const ic = icon(id === 'padInfo' ? 'controller' : id === 'trophyBtn' ? 'trophy' : 'power', Math.round(sz), colr);
+      const sym = str(E[id + 'Icon']) || { padInfo: 'ps5_wireless_controller', trophyBtn: 'trophies', powerBtn: 'power' }[id];
+      html(node, [id, sz, colr, mode, fs, sym, sysSig].join('|'), () => {
+        const ic = ownIcon(sym, Math.round(sz), rt) || icon(id === 'padInfo' ? 'controller' : id === 'trophyBtn' ? 'trophy' : 'power', Math.round(sz), colr);
         if (id !== 'padInfo') return ic;
         const bc = colr || low;
         return ic + (mode !== 'text' && mode !== 'inside' ? battery(bc) : '') + (mode !== 'icon' && mode !== 'inside' ? `<span style="font-size:${fs}px;color:${esc(bc)};margin-left:6px">80%</span>` : '');
@@ -418,7 +436,7 @@ export function createHome(stage, opts = {}) {
       css(L.footer, { left: num(E.footerX), top: num(E.footerY), width: num(E.footerWidth, 1728) || 1728, height: Math.max(fs * 1.4, isz), fontSize: fs, color: col,
         opacity: E.footerOpacity === '' ? 1 : num(E.footerOpacity, 0.8), justifyContent: { center: 'center', right: 'flex-end' }[E.footerAlign] || 'flex-start', textShadow: textShadow(E, 'footerShadow') });
       const items = footerItems(E);
-      html(L.footer, JSON.stringify([items, fs, isz, icol, E.footerSpacing, E.footerFontStyle]), () => items.map((it, i) => `<span class="${fontClass(E.footerFontStyle)}" style="display:flex;align-items:center;gap:${Math.round(isz * 0.3)}px;margin-left:${i ? num(E.footerSpacing, 64) : 0}px">${padButton(it.icon, isz, icol)}${esc(rt.texts && rt.texts['footer' + it.label] || it.label)}</span>`).join(''));
+      html(L.footer, JSON.stringify([items, fs, isz, icol, E.footerSpacing, E.footerFontStyle, sysSig]), () => items.map((it, i) => `<span class="${fontClass(E.footerFontStyle)}" style="display:flex;align-items:center;gap:${Math.round(isz * 0.3)}px;margin-left:${i ? num(E.footerSpacing, 64) : 0}px">${ownIcon(it.icon, isz, rt) || padButton(it.icon, isz, icol)}${esc(rt.texts && rt.texts['footer' + it.label] || it.label)}</span>`).join(''));
       if (bool(E.footerBgOn)) css(L.footerBg, { left: num(E.footerBgX), top: num(E.footerBgY), width: num(E.footerBgWidth, 600), height: num(E.footerBgHeight, 80), borderRadius: num(E.footerBgCorners, 40), background: E.footerBg || '#000', opacity: E.footerBgOpacity === '' ? 1 : num(E.footerBgOpacity, 0.5) });
     }
     // decorations
@@ -428,13 +446,14 @@ export function createHome(stage, opts = {}) {
       if (!on) return;
       const sz = num(E[p + 'Size'], 40) || 40, col = E[p + 'Color'] || '#fff', name = str(E[p + 'Icon']);
       css(node, { left: num(E[p + 'X']), top: num(E[p + 'Y']), width: sz, height: sz, opacity: E[p + 'Opacity'] === '' ? 1 : num(E[p + 'Opacity'], 1) });
-      html(node, [name, sz, col, rt.assetUrl('icons', name)].join('|'), () => (/\.(png|jpe?g|webp)$/i.test(name) ? `<img alt="" src="${esc(rt.assetUrl('icons', name))}" style="width:100%;height:100%;object-fit:contain">` : hasIcon(name) ? icon(name, sz, col, 3) : padButton(name || 'ps', sz, col)));
+      html(node, [name, sz, col, rt.assetUrl('icons', name), sysSig].join('|'), () => ownIcon(name, sz, rt) || (/\.(png|jpe?g|webp)$/i.test(name) ? `<img alt="" src="${esc(rt.assetUrl('icons', name))}" style="width:100%;height:100%;object-fit:contain">` : hasIcon(name) ? icon(name, sz, col, 3) : padButton(name || 'ps', sz, col)));
     });
   }
 
   /* ======================= update ======================= */
   function update(E, rt) {
     focusName = gameName(0);
+    readSysIcons(E, rt);
     updBackground(E, rt);
     css(L.top, { opacity: E.topBarOpacity === '' ? 1 : num(E.topBarOpacity, 1) });
     updTabs(E, rt);

@@ -905,6 +905,7 @@
     iconsX: ['Icons and clock X', 'Moves icons and clock together, + = right'],
     iconsY: ['Icons and clock Y', 'Moves icons and clock together, + = down'],
     iconSize: ['Icon size', 'Size of the top icons; 0 = stock'],
+    sysIcons: ['Own system icons', 'Your own pictures for the PS5\'s system icons, wherever the theme runs: icon name = uploaded .png, one after the other with ";" (made on the System icons page of PS5 Theme Studio)'],
     searchX: ['Search X', 'Search icon, + = right'],
     searchY: ['Search Y', 'Search icon, + = down'],
     settingsX: ['Settings X', 'Settings icon, + = right'],
@@ -1131,7 +1132,7 @@
     trophiesCorners: ['Trophies corners', 'Corner radius; 0 = stock'],
     trophiesOpacity: ['Trophies opacity', 'Whole card, 0–1'],
 
-    systemFont: ['System font (everywhere)', 'Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold and italic texts keep the PS5 bold and italic'],
+    systemFont: ['System font (everywhere)', 'Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold texts take the bold file of the font if there is one'],
     systemFontBold: ['System font, bold', 'Bold file of your system font; empty = its "-Bold" file if uploaded'],
     systemFontItalic: ['System font, italic', 'Italic file of your system font; empty = its "-Italic" file if uploaded'],
     systemFontBoldItalic: ['System font, bold italic', 'Bold italic file of your system font; empty = its "-BoldItalic" file if uploaded'],
@@ -1319,7 +1320,7 @@
   });
   /* theme.js sections -> section titles and tabs */
   var SECTION_EN = {
-    general: 'General', row: 'Game row', 'tile name': 'Tile name', tabs: 'Tabs', 'top icons': 'Top icons',
+    general: 'General', row: 'Game row', 'tile name': 'Tile name', tabs: 'Tabs', 'top icons': 'Top icons', 'system icons': 'System icons',
     clock: 'Clock', 'game hub': 'Game hub', 'focus frame': 'Focus frame', 'system colours': 'System colours',
     hide: 'Hide', font: 'Font', background: 'Background', shadows: 'Shadows', user: 'User name',
     logs: 'Screen tab', bars: 'Bars', 'top bar background': 'Top bar', footer: 'Footer',
@@ -1338,7 +1339,7 @@
     { id: 'visual', label: 'Screen', desc: 'Drag everything on the image' },
     { id: 'background', label: 'Background', desc: 'Wallpaper, video, darken, particles', sections: ['background', 'system background'] },
     { id: 'row', label: 'Games row', desc: 'Tiles, size, frame, names, logo', sections: ['general', 'row', 'focus frame', 'tile name', 'logo', 'hide row'] },
-    { id: 'top', label: 'Top bar', desc: 'Tabs, icons, clock, user', sections: ['tabs', 'extra tabs', 'top icons', 'clock', 'own clock', 'user', 'avatar', 'top bar background', 'bars', 'hide top'] },
+    { id: 'top', label: 'Top bar', desc: 'Tabs, icons, clock, user', sections: ['tabs', 'extra tabs', 'top icons', 'system icons', 'clock', 'own clock', 'user', 'avatar', 'top bar background', 'bars', 'hide top'] },
     { id: 'hub', label: 'Game page', desc: 'Title, buttons, sections, library', sections: ['game hub', 'hide hub'] },
     { id: 'folders', label: 'Folders', desc: 'Make and organise folders', sections: ['folders'] },
     { id: 'tiles', label: 'Pictures', desc: 'Covers, backgrounds, logos, SteamGridDB', sections: ['tiles'] },
@@ -7514,7 +7515,7 @@
      value that stays as it is */
   /* a switch that also sets other fields to the same value */
   var SYNC = { animFolders: ['animFolderClose'], hideButtons: ['hideMediaButtons'] };
-  var EDITOR_HIDE = /^(bgOverlayOn|bgCleanTry|nameCopyScroll|fixDetails|rowFastRepeat|rowRepeatWindow|favorites|tabsSameWeight|iconsNav|topBarOpacity|fakeTrophiesFast|hideHubIds|hideByTitle|foldersOpenWithX|foldersStripAbove|foldersHideName|foldersNameSize|foldersNameX|foldersNameY|foldersTitle|folderTitleSize|folderTitleColor|foldersRingColor|foldersRingWidth|foldersStripBgCorners|sysOn|sysTrophies|sysBgOn|footerIcon1|footerIcon2|footerIcon3|footerIconFont|footerBgX|footerBgY|footerBgWidth|footerBgHeight|animFolderClose|menuNoDim|folderMenu|menuMove|animationSpeed|animFolders|animToast|animFav|animInfo|animButtons|customTilesOn|customBgOn|tileAnimOn|tileAnimAll|tileAnimAllMax|videoResourceTry|measureScreen|searchDetached|settingsDetached|profileDetached|searchDetachedX|settingsDetachedX|profileDetachedX|hideMediaButtons|buttonsX|buttonsY|hubOffset|hideRowInLibrary|libraryHideGames|libraryPeekDown)$/;
+  var EDITOR_HIDE = /^(bgOverlayOn|bgCleanTry|nameCopyScroll|fixDetails|rowFastRepeat|rowRepeatWindow|favorites|tabsSameWeight|iconsNav|topBarOpacity|fakeTrophiesFast|hideHubIds|hideByTitle|foldersOpenWithX|foldersStripAbove|foldersHideName|foldersNameSize|foldersNameX|foldersNameY|foldersTitle|folderTitleSize|folderTitleColor|foldersRingColor|foldersRingWidth|foldersStripBgCorners|sysOn|sysTrophies|sysBgOn|footerIcon1|footerIcon2|footerIcon3|footerIconFont|footerBgX|footerBgY|footerBgWidth|footerBgHeight|animFolderClose|menuNoDim|folderMenu|menuMove|animationSpeed|animFolders|animToast|animFav|animInfo|animButtons|customTilesOn|customBgOn|tileAnimOn|tileAnimAll|tileAnimAllMax|videoResourceTry|measureScreen|searchDetached|settingsDetached|profileDetached|searchDetachedX|settingsDetachedX|profileDetachedX|hideMediaButtons|buttonsX|buttonsY|hubOffset|hideRowInLibrary|libraryHideGames|libraryPeekDown|sysIcons)$/;
   /* a field that only matters while another one is on: hidden until then
      (c = values().cur). Not applied while searching. */
   var isVideoName = function (n) { return /\.(mp4|m4v)$/i.test(String(n || '')); };
@@ -8457,6 +8458,17 @@
     return (crc ^ 0xffffffff) >>> 0;
   }
   function textValue(v) { return String(v || '').replace(/^'|'$/g, ''); }
+  /* the pictures of a sysIcons value ('search=my.png;power=other.png') */
+  function sysIconFiles(v) {
+    var names = {}, out = [];
+    v.split(';').forEach(function (part) {
+      var m = /^\s*([a-z0-9_]{1,80})\s*=\s*([A-Za-z0-9][A-Za-z0-9._-]{0,78})\s*$/.exec(part);
+      if (!m || !/\.(png|jpe?g)$/i.test(m[2]) || names['$' + m[1]]) return;
+      names['$' + m[1]] = 1;
+      out.push(m[2]);
+    });
+    return out;
+  }
   /* the files of a theme's values that are uploads ([{kind, name}]) */
   function packAssets(vals, myFonts, skipped) {
     var out = [], seen = {};
@@ -8467,6 +8479,7 @@
       if ((PACK_WALL.test(k) || PACK_ICON.test(k)) && !packUsed(k, vals)) { if (skipped) skipped.push(k); return; }
       if (PACK_WALL.test(k)) add('wallpapers', v);
       else if (PACK_ICON.test(k) && /\.(png|jpe?g|webp)$/i.test(v)) add('icons', v);
+      else if (k === 'sysIcons') sysIconFiles(v).forEach(function (f) { add('icons', f); });
       else if (PACK_FONT.test(k) && myFonts.indexOf(v) >= 0) {
         add('fonts', v);
         /* its -Bold / -Italic files, used when the style fields are empty */

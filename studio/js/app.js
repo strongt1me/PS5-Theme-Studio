@@ -5,6 +5,7 @@ import { icon, logoMark } from './icons.js';
 import { initI18n, t, LANGS, lang, setLang, onLang } from './i18n.js';
 import { api } from './api.js';
 import { loadFields } from './fields.js';
+import { loadBundledFonts } from './fonts.js';
 import { app, on, emit, go, parseRoute, applyPrefs, setPrefs, loadThemes, loadPs5Config, refreshPs5, startPs5Watch } from './state.js';
 import { initTooltips, menu, btn, toast } from './ui/kit.js';
 import { openPalette } from './ui/palette.js';
@@ -211,7 +212,7 @@ async function start() {
     applyPrefs();
     matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { if (app.prefs.appearance === 'system') applyPrefs(); });
     await initI18n(app.prefs.lang);
-    await loadFields();
+    await Promise.all([loadFields(), loadBundledFonts().catch(e => console.warn(e))]);
     initTooltips();
     app.info = await api.info().catch(() => null);
     await Promise.all([loadThemes().catch(() => {}), loadPs5Config()]);

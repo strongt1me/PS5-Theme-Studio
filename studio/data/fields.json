@@ -56,6 +56,7 @@
     "tabs",
     "extra tabs",
     "top icons",
+    "system icons",
     "clock",
     "own clock",
     "user",
@@ -582,10 +583,24 @@
    ]
   },
   {
+   "id": "system icons",
+   "title": "System icons",
+   "tab": "top",
+   "order": 8,
+   "groups": [
+    {
+     "title": null,
+     "keys": [
+      "sysIcons"
+     ]
+    }
+   ]
+  },
+  {
    "id": "clock",
    "title": "Clock",
    "tab": "top",
-   "order": 8,
+   "order": 9,
    "groups": [
     {
      "title": "Clock",
@@ -621,7 +636,7 @@
    "id": "user",
    "title": "User name",
    "tab": "top",
-   "order": 9,
+   "order": 10,
    "groups": [
     {
      "title": "User name and avatar",
@@ -647,7 +662,7 @@
    "id": "top bar background",
    "title": "Top bar",
    "tab": "top",
-   "order": 10,
+   "order": 11,
    "groups": [
     {
      "title": null,
@@ -669,7 +684,7 @@
    "id": "game hub",
    "title": "Game hub",
    "tab": "hub",
-   "order": 11,
+   "order": 12,
    "groups": [
     {
      "title": "Title",
@@ -740,7 +755,7 @@
    "id": "hide hub",
    "title": "Hide on the game page",
    "tab": "hub",
-   "order": 12,
+   "order": 13,
    "groups": [
     {
      "title": null,
@@ -760,7 +775,7 @@
    "id": "folders",
    "title": "Folder options",
    "tab": "folders",
-   "order": 13,
+   "order": 14,
    "groups": [
     {
      "title": "Folder",
@@ -810,7 +825,7 @@
    "id": "tiles",
    "title": "Custom tiles",
    "tab": "tiles",
-   "order": 14,
+   "order": 15,
    "groups": [
     {
      "title": null,
@@ -828,7 +843,7 @@
    "id": "system screens",
    "title": "Settings & Trophies",
    "tab": "system",
-   "order": 15,
+   "order": 16,
    "groups": [
     {
      "title": "Rows",
@@ -893,7 +908,7 @@
    "id": "native panels",
    "title": "Native panels (every system screen)",
    "tab": "system",
-   "order": 16,
+   "order": 17,
    "groups": [
     {
      "title": null,
@@ -912,7 +927,7 @@
    "id": "font",
    "title": "Font",
    "tab": "extras",
-   "order": 17,
+   "order": 18,
    "groups": [
     {
      "title": null,
@@ -932,7 +947,7 @@
    "id": "fake trophies",
    "title": "Fake trophies (drawn by the Home, anywhere)",
    "tab": "extras",
-   "order": 18,
+   "order": 19,
    "groups": [
     {
      "title": "Game info on the Home",
@@ -966,7 +981,7 @@
    "id": "options menu",
    "title": "Options menu",
    "tab": "extras",
-   "order": 19,
+   "order": 20,
    "groups": [
     {
      "title": "Options menu",
@@ -990,7 +1005,7 @@
    "id": "footer",
    "title": "Footer",
    "tab": "extras",
-   "order": 20,
+   "order": 21,
    "groups": [
     {
      "title": null,
@@ -1031,7 +1046,7 @@
    "id": "boxes",
    "title": "Free boxes",
    "tab": "extras",
-   "order": 21,
+   "order": 22,
    "groups": [
     {
      "title": null,
@@ -1068,7 +1083,7 @@
    "id": "decorations",
    "title": "Icons (only to see)",
    "tab": "extras",
-   "order": 22,
+   "order": 23,
    "groups": [
     {
      "title": null,
@@ -1109,7 +1124,7 @@
    "id": "animations",
    "title": "Animations",
    "tab": "extras",
-   "order": 23,
+   "order": 24,
    "groups": [
     {
      "title": "Animations",
@@ -1138,7 +1153,7 @@
    "id": "shadows",
    "title": "Shadows",
    "tab": "extras",
-   "order": 24,
+   "order": 25,
    "groups": [
     {
      "title": "Text shadow",
@@ -1157,7 +1172,7 @@
    "id": "sounds",
    "title": "Sounds",
    "tab": "sounds",
-   "order": 25,
+   "order": 26,
    "groups": [
     {
      "title": null,
@@ -1174,7 +1189,7 @@
    "id": "experimental",
    "title": "Experimental",
    "tab": "experimental",
-   "order": 26,
+   "order": 27,
    "groups": [
     {
      "title": "Debug panel",
@@ -1204,7 +1219,7 @@
    "id": "logs",
    "title": "Screen tab",
    "tab": "log",
-   "order": 27,
+   "order": 28,
    "groups": [
     {
      "title": null,
@@ -1293,6 +1308,961 @@
     1090
    ]
   }
+ ],
+ "systemIcons": [
+  "2step_verification",
+  "3d_audio",
+  "3d_audio_off_status",
+  "3rd_party_applemusic",
+  "3rd_party_applemusic_white",
+  "3rd_party_bits",
+  "3rd_party_discord",
+  "3rd_party_discord_white",
+  "3rd_party_ea",
+  "3rd_party_ea_locked",
+  "3rd_party_ea_white",
+  "3rd_party_gamebattles",
+  "3rd_party_gta",
+  "3rd_party_gta_locked",
+  "3rd_party_gta_white",
+  "3rd_party_spotify",
+  "3rd_party_spotify_white",
+  "3rd_party_twitch",
+  "3rd_party_twitch_white",
+  "3rd_party_twitter",
+  "3rd_party_twitter_white",
+  "3rd_party_ubisoft",
+  "3rd_party_ubisoft_locked",
+  "3rd_party_ubisoft_white",
+  "3rd_party_youtub",
+  "3rd_party_youtube",
+  "3rd_party_youtube_white",
+  "5point_scale_1",
+  "5point_scale_1_unselected",
+  "5point_scale_2",
+  "5point_scale_2_unselected",
+  "5point_scale_3",
+  "5point_scale_3_unselected",
+  "5point_scale_4",
+  "5point_scale_4_unselected",
+  "5point_scale_5",
+  "5point_scale_5_unselected",
+  "accessibility",
+  "accessibility_controller",
+  "accessibility_controller_1",
+  "accessibility_controller_1_e",
+  "accessibility_controller_1_n",
+  "accessibility_controller_1_s",
+  "accessibility_controller_1_w",
+  "accessibility_controller_2",
+  "accessibility_controller_2_e",
+  "accessibility_controller_2_n",
+  "accessibility_controller_2_s",
+  "accessibility_controller_2_w",
+  "accessibility_controller_3",
+  "accessibility_controller_3_e",
+  "accessibility_controller_3_n",
+  "accessibility_controller_3_s",
+  "accessibility_controller_3_w",
+  "accessibility_controller_4",
+  "accessibility_controller_4_e",
+  "accessibility_controller_4_n",
+  "accessibility_controller_4_s",
+  "accessibility_controller_4_w",
+  "accessibility_controller_a",
+  "accessibility_controller_a_e",
+  "accessibility_controller_a_n",
+  "accessibility_controller_a_s",
+  "accessibility_controller_a_usb",
+  "accessibility_controller_a_usb_e",
+  "accessibility_controller_a_usb_n",
+  "accessibility_controller_a_usb_s",
+  "accessibility_controller_a_usb_w",
+  "accessibility_controller_a_w",
+  "accessibility_controller_arm_adjust",
+  "accessibility_controller_aux_4ports",
+  "accessibility_controller_b",
+  "accessibility_controller_b_e",
+  "accessibility_controller_b_n",
+  "accessibility_controller_b_s",
+  "accessibility_controller_b_usb",
+  "accessibility_controller_b_usb_e",
+  "accessibility_controller_b_usb_n",
+  "accessibility_controller_b_usb_s",
+  "accessibility_controller_b_usb_w",
+  "accessibility_controller_b_w",
+  "accessibility_controller_cap_change",
+  "accessibility_controller_double",
+  "accessibility_controller_double_1",
+  "accessibility_controller_double_2",
+  "accessibility_controller_double_3",
+  "accessibility_controller_double_4",
+  "accessibility_controller_double_usb",
+  "accessibility_controller_e",
+  "accessibility_controller_n",
+  "accessibility_controller_orientation_360",
+  "accessibility_controller_profile",
+  "accessibility_controller_ps5_wireless_controller",
+  "accessibility_controller_s",
+  "accessibility_controller_slot_0",
+  "accessibility_controller_slot_1",
+  "accessibility_controller_slot_2",
+  "accessibility_controller_slot_3",
+  "accessibility_controller_usb",
+  "accessibility_controller_usb_e",
+  "accessibility_controller_usb_n",
+  "accessibility_controller_usb_s",
+  "accessibility_controller_usb_w",
+  "accessibility_controller_w",
+  "accolades",
+  "accolades_good_sport",
+  "accolades_helpful",
+  "accolades_leader",
+  "accolades_welcoming",
+  "account_info",
+  "account_linkage",
+  "account_security",
+  "add",
+  "add_favorites",
+  "add_folder",
+  "add_friend",
+  "add_member",
+  "add_person",
+  "addons",
+  "all",
+  "analog_stick_preference",
+  "app_all_apps",
+  "app_explore",
+  "app_library_game",
+  "app_library_media",
+  "app_media_gallery",
+  "app_media_galllery",
+  "app_my_video",
+  "app_remote_play",
+  "app_share_factory_studio",
+  "app_share_play",
+  "app_tv_and_video",
+  "application",
+  "application_authorized",
+  "arrow_bold_down",
+  "arrow_bold_left",
+  "arrow_bold_right",
+  "arrow_bold_up",
+  "arrow_down",
+  "arrow_left",
+  "arrow_right",
+  "arrow_up",
+  "av_angle",
+  "av_audio",
+  "av_chaptered_by_game",
+  "av_chaptered_by_user",
+  "av_closed_caption",
+  "av_closed_caption_black",
+  "av_closed_caption_blue",
+  "av_closed_caption_cyan",
+  "av_closed_caption_green",
+  "av_closed_caption_magenta",
+  "av_closed_caption_red",
+  "av_closed_caption_white",
+  "av_closed_caption_yellow",
+  "av_control_panel",
+  "av_crop",
+  "av_display",
+  "av_edit",
+  "av_image_quality_adjustment",
+  "av_move_position",
+  "av_popup_menu",
+  "av_rotate",
+  "av_screen_mode_full",
+  "av_screen_mode_window",
+  "av_subtitles",
+  "av_transition_effect",
+  "av_transition_speed",
+  "av_trim",
+  "bad",
+  "bad_confirmed",
+  "battery_almost_empty_charging",
+  "battery_charging",
+  "battery_empty",
+  "battery_full",
+  "battery_full_charged",
+  "battery_half",
+  "battery_low",
+  "battery_spec_12h",
+  "battery_spec_32h_20h",
+  "battery_spec_40h",
+  "battery_spec_charging_fast",
+  "battery_spec_longlife",
+  "battery_unknown",
+  "best_seller",
+  "birthday",
+  "blog",
+  "bluetooth",
+  "broadcast",
+  "broadcast_blocked_scene",
+  "broadcast_error",
+  "broadcast_live",
+  "browse_games",
+  "build",
+  "camera_disconnected",
+  "camera_generic",
+  "camera_mute",
+  "camera_mute_status",
+  "camera_preference",
+  "campaign",
+  "capture_media_done",
+  "capture_still",
+  "capture_video",
+  "capture_video_highlight",
+  "captures_and_broadcasts",
+  "card",
+  "cart",
+  "cart_security",
+  "catalog_classic",
+  "catalog_game",
+  "catalog_sony_pictures",
+  "celebrate",
+  "challenge",
+  "challenge_reward",
+  "challenges",
+  "challenges_bronze",
+  "challenges_generic",
+  "challenges_gold",
+  "challenges_silver",
+  "chat_customer_support",
+  "chat_priority",
+  "chat_security",
+  "chat_transcription",
+  "close",
+  "close_app",
+  "cloud",
+  "cloud_without_plus",
+  "codex",
+  "collectible",
+  "collectible_backer",
+  "collectible_backer_reset",
+  "collectible_rarity_common",
+  "collectible_rarity_heroic",
+  "collectible_rarity_legendary",
+  "collectible_rarity_mythic",
+  "collectible_rarity_rare",
+  "collectible_rarity_uncommon",
+  "collection_with_plus",
+  "color_blue",
+  "color_correction",
+  "color_green",
+  "color_invert",
+  "color_red",
+  "color_yellow",
+  "comments",
+  "comments_off",
+  "community",
+  "compatible_ps5",
+  "compatible_ps5_ps5slim",
+  "compatible_ps5slim",
+  "connected_via_psl_bluetooth",
+  "connection_to_ps4_connected",
+  "connection_to_ps4_not_connected",
+  "connection_to_ps4_unstable",
+  "contrast",
+  "control_center",
+  "control_contents_forward",
+  "control_contents_reverse",
+  "control_fast_forward",
+  "control_fast_reverse",
+  "control_frame_forward",
+  "control_frame_reverse",
+  "control_frame_reversex",
+  "control_instant_10s",
+  "control_instant_10s_forward",
+  "control_instant_10s_reverse",
+  "control_instant_30s_forward",
+  "control_instant_30s_reverse",
+  "control_instant_forward",
+  "control_instant_reverse",
+  "control_jump",
+  "control_pause",
+  "control_play",
+  "control_rec",
+  "control_repeat",
+  "control_repeat_single",
+  "control_return",
+  "control_search_forward",
+  "control_search_reverse",
+  "control_shuffle",
+  "control_skip_ahead",
+  "control_skip_ahead_10s",
+  "control_skip_ahead_15s",
+  "control_skip_ahead_2s",
+  "control_skip_ahead_30s",
+  "control_skip_ahead_5s",
+  "control_skip_back",
+  "control_skip_back_10s",
+  "control_skip_back_15s",
+  "control_skip_back_2s",
+  "control_skip_back_30s",
+  "control_skip_back_5s",
+  "control_skip_forward",
+  "control_skip_reverse",
+  "control_slow_forward",
+  "control_slow_reverse",
+  "control_stop",
+  "controller_key_analog_stick",
+  "controller_key_analog_stick_l",
+  "controller_key_analog_stick_l_down",
+  "controller_key_analog_stick_l_left",
+  "controller_key_analog_stick_l_left_down",
+  "controller_key_analog_stick_l_left_up",
+  "controller_key_analog_stick_l_right",
+  "controller_key_analog_stick_l_right_down",
+  "controller_key_analog_stick_l_right_up",
+  "controller_key_analog_stick_l_up",
+  "controller_key_analog_stick_r",
+  "controller_key_analog_stick_r_down",
+  "controller_key_analog_stick_r_left",
+  "controller_key_analog_stick_r_left_down",
+  "controller_key_analog_stick_r_left_up",
+  "controller_key_analog_stick_r_right",
+  "controller_key_analog_stick_r_right_down",
+  "controller_key_analog_stick_r_right_up",
+  "controller_key_analog_stick_r_up",
+  "controller_key_arrow_down",
+  "controller_key_arrow_left",
+  "controller_key_arrow_right",
+  "controller_key_arrow_up",
+  "controller_key_create",
+  "controller_key_drag",
+  "controller_key_face_circle",
+  "controller_key_face_cross",
+  "controller_key_face_square",
+  "controller_key_face_triangle",
+  "controller_key_fn",
+  "controller_key_l1",
+  "controller_key_l2",
+  "controller_key_l3",
+  "controller_key_multitouch",
+  "controller_key_options",
+  "controller_key_pinch_in",
+  "controller_key_pinch_out",
+  "controller_key_profile",
+  "controller_key_profile_switch",
+  "controller_key_ps",
+  "controller_key_r1",
+  "controller_key_r2",
+  "controller_key_r3",
+  "controller_key_swipe",
+  "controller_key_tap",
+  "controller_key_tap_double",
+  "controller_key_touch_and_hold",
+  "controller_key_touchpad",
+  "controller_manage",
+  "controller_profile_reassign",
+  "controller_profile_switch",
+  "copy",
+  "countdown_timer_ends_in0",
+  "countdown_timer_ends_in_0",
+  "countdown_timer_starts_from0",
+  "countdown_timer_starts_from_0",
+  "crash_report",
+  "credit_card",
+  "cusomer_support",
+  "customer_support",
+  "customize_menu",
+  "date",
+  "date_time",
+  "delete",
+  "devices",
+  "disc",
+  "disc_in_drawer",
+  "disc_in_drawer_locked",
+  "disc_locked",
+  "disc_unknown",
+  "discount",
+  "discover",
+  "display_60fps_1080p",
+  "display_8inch_rich",
+  "display_mode",
+  "dive_to_game",
+  "documents",
+  "done_checked",
+  "download",
+  "download_error",
+  "download_paused",
+  "download_upload",
+  "download_upload_error",
+  "ds4_connected_via_usb",
+  "dvd_menu",
+  "dvd_top_menu",
+  "earbuds",
+  "earbuds_charging_case",
+  "earbuds_left",
+  "earbuds_right",
+  "edge_backbutton",
+  "edge_backbutton_assign",
+  "edge_backbutton_change",
+  "edge_cable_lock",
+  "edge_carrying_case",
+  "edge_fnbutton",
+  "edge_fnbutton_options",
+  "edge_grip",
+  "edge_stick_cap_change",
+  "edge_stick_module_change",
+  "edge_trigger_stop",
+  "edge_ultra_customizable",
+  "edit",
+  "emoji",
+  "emoji_category_activities",
+  "emoji_category_flags",
+  "emoji_category_food",
+  "emoji_category_nature",
+  "emoji_category_objects",
+  "emoji_category_smiley",
+  "emoji_category_symbols",
+  "emoji_category_travel",
+  "enter",
+  "eq_settings",
+  "error_critical",
+  "error_message_caution",
+  "ethernet",
+  "ethernet_disconnected_status",
+  "ethernet_error",
+  "events",
+  "exit",
+  "expired_session_invitation",
+  "explicit_content",
+  "explicit_content_south_korea",
+  "external_link",
+  "face_recognition",
+  "family",
+  "favorite",
+  "favorite_ps_now",
+  "feedback",
+  "feeds_activities",
+  "file_attachment",
+  "file_broken",
+  "file_unknown",
+  "find_voucher_code",
+  "flag",
+  "flight_mode",
+  "folder",
+  "following",
+  "friend",
+  "friend_block_list",
+  "friend_custom_list",
+  "friend_online",
+  "friend_request",
+  "friended",
+  "from_ps",
+  "game",
+  "game_alerts",
+  "game_assists",
+  "game_base",
+  "game_controller_1",
+  "game_controller_2",
+  "game_controller_3",
+  "game_controller_4",
+  "game_controller_assist",
+  "game_controller_assist_1",
+  "game_controller_assist_2",
+  "game_controller_assist_3",
+  "game_controller_assist_4",
+  "game_controller_assist_usb",
+  "game_controller_double_1",
+  "game_controller_double_2",
+  "game_controller_double_3",
+  "game_controller_double_4",
+  "game_controller_double_assist_1",
+  "game_controller_double_assist_2",
+  "game_controller_double_assist_3",
+  "game_controller_double_assist_4",
+  "game_controller_double_assist_usb",
+  "game_controller_double_usb",
+  "game_demo",
+  "game_free",
+  "game_help",
+  "game_list",
+  "game_list_folder",
+  "game_pass",
+  "game_patch",
+  "game_streaming",
+  "game_streaming_with_plus",
+  "game_trial",
+  "game_trial_with_plus",
+  "games_and_apps",
+  "games_day1_with_plus",
+  "games_digital_and_disc",
+  "games_exclusive",
+  "games_exclusive_with_plus",
+  "genre",
+  "getting_game",
+  "gift",
+  "good",
+  "good_confirmed",
+  "grid",
+  "grief_report",
+  "hardware_key_function",
+  "headphone",
+  "headset",
+  "headset_boom_mic",
+  "headset_wired",
+  "health_and_safety",
+  "hint",
+  "history",
+  "home",
+  "hot",
+  "human_interface_device",
+  "hundred_of_games",
+  "image_and_video",
+  "image_loading",
+  "immersion",
+  "in_game_post",
+  "in_game_purchases",
+  "in_game_purchasesx",
+  "information",
+  "initialization",
+  "interactive",
+  "internet_browser",
+  "internet_browser_default",
+  "internet_browser_pointer",
+  "key_arrow_down",
+  "key_arrow_left",
+  "key_arrow_right",
+  "key_arrow_up",
+  "key_assign",
+  "key_backspace",
+  "key_combine_",
+  "key_guide",
+  "key_new_line",
+  "key_shift_lock",
+  "key_shift_off",
+  "key_shift_on",
+  "key_space",
+  "keyboard",
+  "lamp_appear_offline",
+  "lamp_online",
+  "lamp_standby",
+  "language",
+  "leader",
+  "linegraph_curve_1",
+  "linegraph_curve_2",
+  "linegraph_curve_3",
+  "linegraph_curve_4",
+  "linegraph_curve_5",
+  "linegraph_curve_default",
+  "linegraph_curve_digital",
+  "linegraph_curve_dynamic",
+  "linegraph_curve_precise",
+  "linegraph_curve_quick",
+  "linegraph_curve_steady",
+  "list",
+  "lock",
+  "locked_content",
+  "login",
+  "logout",
+  "loyalty_status_level1",
+  "loyalty_status_level2",
+  "loyalty_status_level3",
+  "loyalty_status_level4",
+  "loyalty_status_level5",
+  "m2_storage",
+  "map_current_location",
+  "map_marker",
+  "member",
+  "messages",
+  "mic",
+  "mic_disconnected",
+  "mic_error",
+  "mic_mute",
+  "mic_mute_status",
+  "mic_mute_status_caution",
+  "mic_preference",
+  "mic_speaking",
+  "mouse",
+  "mouse_keyboard",
+  "multi_selection",
+  "multiplay_competitive",
+  "multiplay_coop",
+  "multitasking_pin_to_side",
+  "multitasking_pin_to_side_stop",
+  "multitasking_pinp",
+  "multitasking_pinp_stop",
+  "music",
+  "music_and_video",
+  "nasne",
+  "network",
+  "network_caution",
+  "network_connection_test",
+  "network_disconnected",
+  "network_disconnected_status",
+  "network_error",
+  "new",
+  "new_arrival",
+  "new_arrival_game",
+  "new_message",
+  "no_operation_allowed",
+  "noise_ai_rejection",
+  "noise_canceling",
+  "notification",
+  "notification_off",
+  "number0",
+  "number1",
+  "number2",
+  "number3",
+  "number4",
+  "number5",
+  "number6",
+  "number7",
+  "number8",
+  "number9",
+  "number_of_online_players",
+  "number_of_online_playersx",
+  "online_communication",
+  "online_multiplay",
+  "online_play",
+  "online_play_and_ps_plus",
+  "online_playx",
+  "online_storage",
+  "online_storage_without_plus",
+  "online_with_psplus_membership",
+  "option",
+  "overlay_display",
+  "p2p_relay",
+  "parental_controls",
+  "party",
+  "party_chat_game",
+  "party_error",
+  "party_exit",
+  "party_preference",
+  "passkeys",
+  "pc",
+  "people",
+  "people_locked",
+  "people_security",
+  "person",
+  "person_online",
+  "photo",
+  "photo_shoot",
+  "photo_storing_done",
+  "pinned",
+  "planarmagnetic",
+  "played_unknown_entitlement",
+  "played_with_friends",
+  "player_cross_platform",
+  "pocketstation",
+  "power",
+  "power_options",
+  "power_restart",
+  "power_save",
+  "power_turn_off",
+  "pre_load_and_play",
+  "pre_load_and_voucher",
+  "press",
+  "printer",
+  "privacy_settings",
+  "profile_edit",
+  "ps3",
+  "ps4",
+  "ps4_pro",
+  "ps4_ps5_pc",
+  "ps4_remote_play",
+  "ps5",
+  "ps5_caution",
+  "ps5_hd_camera",
+  "ps5_media_remote",
+  "ps5_pc",
+  "ps5_wireless_controller",
+  "ps5_wireless_controller_edge",
+  "ps5_wireless_earbuds",
+  "ps5_wireless_earbuds_charging_case",
+  "ps5_wireless_headset",
+  "ps5_wireless_headset_elite",
+  "ps5_wireless_headset_elite_hanger",
+  "ps5_wireless_headset_elite_mic",
+  "ps_button",
+  "ps_exclusive",
+  "ps_goods",
+  "ps_loyalty_points",
+  "ps_network",
+  "ps_now",
+  "ps_now_locked",
+  "ps_plus",
+  "ps_plus_locked",
+  "ps_plus_upgrade",
+  "ps_shapes",
+  "ps_shapes_line",
+  "ps_shapes_square",
+  "ps_stars_level1",
+  "ps_stars_level2",
+  "ps_stars_level3",
+  "ps_stars_level4",
+  "ps_stars_level5",
+  "ps_stars_on_dark",
+  "ps_stars_on_light",
+  "ps_stars_points",
+  "ps_store",
+  "ps_user",
+  "ps_video",
+  "ps_vue",
+  "pscamera",
+  "psl",
+  "psl_charging_case",
+  "psl_earbuds",
+  "psl_earbuds_left",
+  "psl_earbuds_right",
+  "psl_headset",
+  "psl_headset_wired",
+  "psl_usb",
+  "psmove",
+  "psmove_double",
+  "psmove_pscamera",
+  "psmove_racing_wheel",
+  "psone",
+  "psp",
+  "psportal",
+  "psportal_gaming_fast",
+  "psportal_hand",
+  "psvita",
+  "psvita_tv_dolce",
+  "psvr",
+  "psvr2",
+  "psvr2_adjust_visibility",
+  "psvr2_eye_tracking",
+  "psvr2_headset_motion_controller",
+  "psvr2_headset_motion_controller_vibration",
+  "psvr2_headset_vibration",
+  "psvr2_motion_controller",
+  "psvr2_motion_controller_left",
+  "psvr2_motion_controller_right",
+  "psvr2_motion_controller_trigger_effect",
+  "psvr2_motion_controller_trigger_effect_vibration",
+  "psvr2_motion_controller_vibration",
+  "psvr2_playermode",
+  "psvr2_playermode_roomscale",
+  "psvr2_playermode_sitting",
+  "psvr2_playermode_standing",
+  "psvr2_power",
+  "psvr2_set_play_area",
+  "psvr_adjust_vr_headset_position",
+  "psvr_aimcontroller",
+  "psvr_aimcontroller_pscamera",
+  "psvr_and_psvr2",
+  "psvr_confirm_your_position",
+  "psvr_func_reset_screen_mode",
+  "psvr_power",
+  "psvr_pscamera",
+  "psvr_pscamera_psmove",
+  "psvr_reset_screen_mode",
+  "psvr_screen_brightness",
+  "psvr_screen_size",
+  "qr_code",
+  "qr_code_error",
+  "quick_and_easy",
+  "quick_menu",
+  "quick_menux",
+  "rated",
+  "rating",
+  "rating_empty",
+  "rating_empty_hovered",
+  "rating_half",
+  "reaction",
+  "redeem_codes",
+  "region",
+  "region_code_bd_a",
+  "region_code_bd_b",
+  "region_code_bd_c",
+  "region_code_dvd_1",
+  "region_code_dvd_2",
+  "region_code_dvd_3",
+  "region_code_dvd_4",
+  "region_code_dvd_5",
+  "region_code_dvd_6",
+  "remote_controller",
+  "remote_play_blocked_scene",
+  "remote_play_disconnected_status",
+  "remote_play_exit",
+  "remote_play_stop",
+  "remove",
+  "remove_collectible",
+  "remove_favorites",
+  "remove_from_this_folder",
+  "remove_person",
+  "reply",
+  "request_to_watch",
+  "returns",
+  "rotate_left",
+  "rotate_right",
+  "save_screenshot",
+  "save_video",
+  "saved_data",
+  "saved_data_memory",
+  "screen_and_video",
+  "screen_video",
+  "search",
+  "second_screen",
+  "security",
+  "security_presets",
+  "selected",
+  "send_invitation",
+  "send_message",
+  "set_cover_thumbnail",
+  "settings",
+  "settings_initial_setup",
+  "settings_preference",
+  "share",
+  "share_and_broadcasts",
+  "share_android",
+  "share_ios",
+  "share_music_information",
+  "share_play",
+  "share_play_cannot_use_controller",
+  "share_play_stop",
+  "share_screen",
+  "share_screen_stop",
+  "share_screenshot",
+  "share_security",
+  "share_video",
+  "shipping",
+  "shipping_express",
+  "shipping_special",
+  "signup",
+  "singstar_mic",
+  "smartphone",
+  "smartphone_tablet",
+  "sort_filter",
+  "sound",
+  "sound_error",
+  "sound_input",
+  "sound_level_game_up_party_down",
+  "sound_level_party_up_game_down",
+  "sound_mute",
+  "sound_mute_status",
+  "sound_output",
+  "sound_preference",
+  "sound_screen",
+  "sound_speaking",
+  "spectator",
+  "spoiler_warning",
+  "sticker",
+  "storage",
+  "storage_caution",
+  "storage_management_free_space",
+  "storage_management_games_and_apps",
+  "storage_management_media_gallery",
+  "storage_management_saved_data",
+  "storage_management_system_reserved",
+  "story_progress",
+  "story_progress_sub",
+  "stream_and_download",
+  "subscription",
+  "support_game",
+  "support_settings_features",
+  "surround_disable",
+  "surround_off",
+  "surround_off_status",
+  "surround_on",
+  "switch_operation",
+  "switcher",
+  "system",
+  "system_security",
+  "system_update",
+  "tag_pc",
+  "tag_ps3",
+  "tag_ps4",
+  "tag_ps5",
+  "tag_ps5_ps4",
+  "tag_ps_vita",
+  "team",
+  "text_add",
+  "text_bold",
+  "text_color",
+  "text_justification_center",
+  "text_justification_left",
+  "text_justification_right",
+  "text_size",
+  "text_to_speech",
+  "text_typeface",
+  "texture_app_broken",
+  "texture_app_fallback",
+  "texture_app_unknown",
+  "tournament",
+  "tournaments_bronze",
+  "tournaments_gold",
+  "tournaments_silver",
+  "transfers",
+  "trending",
+  "trigger_effect",
+  "trigger_effect_vibration",
+  "trigger_preference",
+  "trophies",
+  "trophies_disconnected_status",
+  "trophiesx",
+  "trophy_grade1_platinum",
+  "trophy_grade2_gold",
+  "trophy_grade3_silver",
+  "trophy_grade4_bronze",
+  "trophy_grade_hidden",
+  "trophy_locked",
+  "trophy_rank_01",
+  "trophy_rank_02",
+  "trophy_rank_03",
+  "trophy_rank_04",
+  "trophy_rank_05",
+  "trophy_rank_06",
+  "trophy_rank_07",
+  "trophy_rank_08",
+  "trophy_rank_09",
+  "trophy_rank_10",
+  "trophy_rank_levelup",
+  "trophy_rarity1_ultrarare",
+  "trophy_rarity2_veryrare",
+  "trophy_rarity3_rare",
+  "trophy_rarity4_common",
+  "troubleshoot",
+  "tv",
+  "tv_mute",
+  "ui_integration_ps5",
+  "undo",
+  "unlock",
+  "update",
+  "upgrade",
+  "upload",
+  "upload_error",
+  "upload_to_online_storage",
+  "upload_to_online_storage_without_plus",
+  "usb_music_player",
+  "usb_storage",
+  "users_guide",
+  "users_guide_discover",
+  "users_guide_health_and_safety",
+  "verified_user_badge",
+  "vibration",
+  "vibration_preference",
+  "video",
+  "video_allm",
+  "video_blocked_scene",
+  "video_resolution_1080",
+  "video_resolution_4k",
+  "video_resolution_720",
+  "video_storing_done",
+  "video_vrr",
+  "visual",
+  "voice",
+  "voice_command",
+  "vote_to_play",
+  "vss3d_audio",
+  "watched_video",
+  "wifi",
+  "wifi_disconnected_status",
+  "wifi_error",
+  "wifi_low",
+  "wifi_lowest",
+  "wifi_mid",
+  "wired",
+  "xmb",
+  "xmb_with_plus",
+  "zoom_in",
+  "zoom_out",
+  "zoom_reset"
  ],
  "fields": [
   {
@@ -4868,6 +5838,23 @@
    "order": 178
   },
   {
+   "key": "sysIcons",
+   "type": "string",
+   "default": "",
+   "section": "system icons",
+   "label": "Own system icons",
+   "hint": "Your own pictures for the PS5's system icons, wherever the theme runs: icon name = uploaded .png, one after the other with \";\" (made on the System icons page of PS5 Theme Studio)",
+   "hintJs": "your own pictures for the PS5's system icons, wherever the theme runs: 'search=my.png;settings=other.png' (icon name = uploaded .png); empty = stock",
+   "advanced": false,
+   "experimental": false,
+   "personal": false,
+   "visibility": "other-control",
+   "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
+   "defaultSource": "comment",
+   "themeJsSection": "system icons",
+   "order": 179
+  },
+  {
    "key": "clockGap",
    "type": "number",
    "default": 0,
@@ -4886,7 +5873,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 179
+   "order": 180
   },
   {
    "key": "clockX",
@@ -4906,7 +5893,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 180
+   "order": 181
   },
   {
    "key": "clockY",
@@ -4926,7 +5913,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 181
+   "order": 182
   },
   {
    "key": "clockFontSize",
@@ -4948,7 +5935,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 182
+   "order": 183
   },
   {
    "key": "clockColor",
@@ -4965,7 +5952,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 183
+   "order": 184
   },
   {
    "key": "clockFontStyle",
@@ -5003,7 +5990,7 @@
    "visibleWhen": "!ownClock && !hideClock",
    "defaultSource": "comment",
    "themeJsSection": "clock",
-   "order": 184
+   "order": 185
   },
   {
    "key": "ownClock",
@@ -5018,7 +6005,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 185
+   "order": 186
   },
   {
    "key": "ownClockX",
@@ -5039,7 +6026,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 186
+   "order": 187
   },
   {
    "key": "ownClockY",
@@ -5060,7 +6047,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 187
+   "order": 188
   },
   {
    "key": "ownClockWidth",
@@ -5081,7 +6068,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 188
+   "order": 189
   },
   {
    "key": "ownClockAlign",
@@ -5115,7 +6102,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 189
+   "order": 190
   },
   {
    "key": "ownClockFontSize",
@@ -5136,7 +6123,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 190
+   "order": 191
   },
   {
    "key": "ownClockColor",
@@ -5152,7 +6139,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 191
+   "order": 192
   },
   {
    "key": "ownClockFontStyle",
@@ -5190,7 +6177,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 192
+   "order": 193
   },
   {
    "key": "ownClock24h",
@@ -5206,7 +6193,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 193
+   "order": 194
   },
   {
    "key": "ownClockSeconds",
@@ -5222,7 +6209,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 194
+   "order": 195
   },
   {
    "key": "ownClockDate",
@@ -5238,7 +6225,7 @@
    "visibleWhen": "ownClock",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 195
+   "order": 196
   },
   {
    "key": "ownClockDateFormat",
@@ -5254,7 +6241,7 @@
    "visibleWhen": "ownClock && ownClockDate",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 196
+   "order": 197
   },
   {
    "key": "ownClockLang",
@@ -5296,7 +6283,7 @@
    "visibleWhen": "ownClock && ownClockDate",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 197
+   "order": 198
   },
   {
    "key": "ownClockDateFontSize",
@@ -5317,7 +6304,7 @@
    "visibleWhen": "ownClock && ownClockDate",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 198
+   "order": 199
   },
   {
    "key": "ownClockDateColor",
@@ -5334,7 +6321,7 @@
    "visibleWhen": "ownClock && ownClockDate",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 199
+   "order": 200
   },
   {
    "key": "ownClockDateGap",
@@ -5355,7 +6342,7 @@
    "visibleWhen": "ownClock && ownClockDate",
    "defaultSource": "comment",
    "themeJsSection": "own clock",
-   "order": 200
+   "order": 201
   },
   {
    "key": "titleX",
@@ -5375,7 +6362,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 201
+   "order": 202
   },
   {
    "key": "titleY",
@@ -5395,7 +6382,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 202
+   "order": 203
   },
   {
    "key": "titleFontSize",
@@ -5417,7 +6404,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 203
+   "order": 204
   },
   {
    "key": "titleColor",
@@ -5434,7 +6421,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 204
+   "order": 205
   },
   {
    "key": "titleFontStyle",
@@ -5472,7 +6459,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 205
+   "order": 206
   },
   {
    "key": "titleAlign",
@@ -5506,7 +6493,7 @@
    "visibleWhen": "__mode === 'game'",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 206
+   "order": 207
   },
   {
    "key": "buttonsX",
@@ -5527,7 +6514,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 207
+   "order": 208
   },
   {
    "key": "buttonsY",
@@ -5548,7 +6535,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 208
+   "order": 209
   },
   {
    "key": "homeTitle",
@@ -5564,7 +6551,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 209
+   "order": 210
   },
   {
    "key": "homeTitleX",
@@ -5584,7 +6571,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 210
+   "order": 211
   },
   {
    "key": "homeTitleY",
@@ -5604,7 +6591,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 211
+   "order": 212
   },
   {
    "key": "homeTitleFontSize",
@@ -5624,7 +6611,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 212
+   "order": 213
   },
   {
    "key": "homeTitleColor",
@@ -5641,7 +6628,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "game hub",
-   "order": 213
+   "order": 214
   },
   {
    "key": "hideFocus",
@@ -5656,7 +6643,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 214
+   "order": 215
   },
   {
    "key": "focusThickness",
@@ -5677,7 +6664,7 @@
    "visibleWhen": "!hideFocus",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 215
+   "order": 216
   },
   {
    "key": "focusGap",
@@ -5698,7 +6685,7 @@
    "visibleWhen": "!hideFocus",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 216
+   "order": 217
   },
   {
    "key": "focusCorners",
@@ -5727,7 +6714,7 @@
    "visibleWhen": "!hideFocus",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 217
+   "order": 218
   },
   {
    "key": "focusAnimated",
@@ -5743,7 +6730,7 @@
    "visibleWhen": "!hideFocus && (focusLineColorOn || focusGlowColorOn || focusRainbow)",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 218
+   "order": 219
   },
   {
    "key": "focusLineColorOn",
@@ -5759,7 +6746,7 @@
    "visibleWhen": "!hideFocus && !focusRainbow",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 219
+   "order": 220
   },
   {
    "key": "focusLineR",
@@ -5780,7 +6767,7 @@
    "colorChannel": "r",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 220
+   "order": 221
   },
   {
    "key": "focusLineG",
@@ -5803,7 +6790,7 @@
    "colorChannel": "g",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 221
+   "order": 222
   },
   {
    "key": "focusLineB",
@@ -5826,7 +6813,7 @@
    "colorChannel": "b",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 222
+   "order": 223
   },
   {
    "key": "focusLineAlpha",
@@ -5846,7 +6833,7 @@
    "visibleWhen": "!hideFocus && !focusRainbow && focusLineColorOn",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 223
+   "order": 224
   },
   {
    "key": "focusGlowColorOn",
@@ -5862,7 +6849,7 @@
    "visibleWhen": "!hideFocus && !hideGlow",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 224
+   "order": 225
   },
   {
    "key": "focusGlowR",
@@ -5883,7 +6870,7 @@
    "colorChannel": "r",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 225
+   "order": 226
   },
   {
    "key": "focusGlowG",
@@ -5906,7 +6893,7 @@
    "colorChannel": "g",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 226
+   "order": 227
   },
   {
    "key": "focusGlowB",
@@ -5929,7 +6916,7 @@
    "colorChannel": "b",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 227
+   "order": 228
   },
   {
    "key": "focusGlowAlpha",
@@ -5949,7 +6936,7 @@
    "visibleWhen": "!hideFocus && !hideGlow && focusGlowColorOn",
    "defaultSource": "block",
    "themeJsSection": "focus frame",
-   "order": 228
+   "order": 229
   },
   {
    "key": "hideGlow",
@@ -5965,7 +6952,7 @@
    "visibleWhen": "!hideFocus",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 229
+   "order": 230
   },
   {
    "key": "focusShimmerSpeed",
@@ -5987,7 +6974,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 230
+   "order": 231
   },
   {
    "key": "focusIntensity",
@@ -6008,7 +6995,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 231
+   "order": 232
   },
   {
    "key": "focusRainbow",
@@ -6024,7 +7011,7 @@
    "visibleWhen": "!hideFocus",
    "defaultSource": "comment",
    "themeJsSection": "focus frame",
-   "order": 232
+   "order": 233
   },
   {
    "key": "buttonBgColor",
@@ -6040,7 +7027,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 233
+   "order": 234
   },
   {
    "key": "buttonBgFocusColor",
@@ -6056,7 +7043,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 234
+   "order": 235
   },
   {
    "key": "buttonTextColor",
@@ -6072,7 +7059,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 235
+   "order": 236
   },
   {
    "key": "buttonTextFocusColor",
@@ -6088,7 +7075,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 236
+   "order": 237
   },
   {
    "key": "downloadBarColor",
@@ -6106,7 +7093,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 237
+   "order": 238
   },
   {
    "key": "downloadBarBgColor",
@@ -6124,7 +7111,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system colours",
-   "order": 238
+   "order": 239
   },
   {
    "key": "menuBgColor",
@@ -6140,7 +7127,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 239
+   "order": 240
   },
   {
    "key": "menuBgOpacity",
@@ -6160,7 +7147,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 240
+   "order": 241
   },
   {
    "key": "menuCorners",
@@ -6181,7 +7168,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 241
+   "order": 242
   },
   {
    "key": "menuItemCorners",
@@ -6202,7 +7189,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 242
+   "order": 243
   },
   {
    "key": "menuMove",
@@ -6219,7 +7206,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 243
+   "order": 244
   },
   {
    "key": "menuX",
@@ -6238,7 +7225,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 244
+   "order": 245
   },
   {
    "key": "menuY",
@@ -6257,7 +7244,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 245
+   "order": 246
   },
   {
    "key": "menuNoDim",
@@ -6274,7 +7261,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 246
+   "order": 247
   },
   {
    "key": "menuOffline",
@@ -6289,7 +7276,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 247
+   "order": 248
   },
   {
    "key": "menuHideIds",
@@ -6306,7 +7293,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 248
+   "order": 249
   },
   {
    "key": "folderMenu",
@@ -6323,7 +7310,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "options menu",
-   "order": 249
+   "order": 250
   },
   {
    "key": "hideStore",
@@ -6338,7 +7325,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 250
+   "order": 251
   },
   {
    "key": "hideAllApps",
@@ -6353,7 +7340,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 251
+   "order": 252
   },
   {
    "key": "hideGallery",
@@ -6368,7 +7355,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 252
+   "order": 253
   },
   {
    "key": "hideTileName",
@@ -6383,7 +7370,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 253
+   "order": 254
   },
   {
    "key": "hideTabs",
@@ -6398,7 +7385,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 254
+   "order": 255
   },
   {
    "key": "hideSearch",
@@ -6412,7 +7399,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 255
+   "order": 256
   },
   {
    "key": "hideSettings",
@@ -6426,7 +7413,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 256
+   "order": 257
   },
   {
    "key": "hideProfile",
@@ -6440,7 +7427,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 257
+   "order": 258
   },
   {
    "key": "hideClock",
@@ -6455,7 +7442,7 @@
    "visibleWhen": "!ownClock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 258
+   "order": 259
   },
   {
    "key": "hideTitle",
@@ -6472,7 +7459,7 @@
    "visibilityNote": "old name field (converted to titleMode)",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 259
+   "order": 260
   },
   {
    "key": "hideButtons",
@@ -6487,7 +7474,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 260
+   "order": 261
   },
   {
    "key": "hideMediaButtons",
@@ -6504,7 +7491,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 261
+   "order": 262
   },
   {
    "key": "hideMore",
@@ -6520,7 +7507,7 @@
    "visibleWhen": "!hideButtons",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 262
+   "order": 263
   },
   {
    "key": "hideFriends",
@@ -6535,7 +7522,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 263
+   "order": 264
   },
   {
    "key": "hideHints",
@@ -6550,7 +7537,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 264
+   "order": 265
   },
   {
    "key": "hideTrophies",
@@ -6565,7 +7552,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 265
+   "order": 266
   },
   {
    "key": "hideActivities",
@@ -6580,7 +7567,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 266
+   "order": 267
   },
   {
    "key": "hideNews",
@@ -6595,7 +7582,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 267
+   "order": 268
   },
   {
    "key": "hideRecommendations",
@@ -6610,7 +7597,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 268
+   "order": 269
   },
   {
    "key": "hideTournaments",
@@ -6625,7 +7612,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 269
+   "order": 270
   },
   {
    "key": "hideCommunity",
@@ -6640,7 +7627,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 270
+   "order": 271
   },
   {
    "key": "hideHubStore",
@@ -6655,7 +7642,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 271
+   "order": 272
   },
   {
    "key": "hideAbout",
@@ -6669,7 +7656,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 272
+   "order": 273
   },
   {
    "key": "hideHubIds",
@@ -6686,7 +7673,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 273
+   "order": 274
   },
   {
    "key": "hideByTitle",
@@ -6703,7 +7690,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 274
+   "order": 275
   },
   {
    "key": "hideTiles",
@@ -6720,7 +7707,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 275
+   "order": 276
   },
   {
    "key": "trophiesX",
@@ -6741,7 +7728,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 276
+   "order": 277
   },
   {
    "key": "trophiesY",
@@ -6762,7 +7749,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 277
+   "order": 278
   },
   {
    "key": "trophiesCorners",
@@ -6785,7 +7772,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 278
+   "order": 279
   },
   {
    "key": "trophiesOpacity",
@@ -6806,7 +7793,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "hide",
-   "order": 279
+   "order": 280
   },
   {
    "key": "fakeTrophies",
@@ -6821,7 +7808,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 280
+   "order": 281
   },
   {
    "key": "fakeTrophiesX",
@@ -6842,7 +7829,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 281
+   "order": 282
   },
   {
    "key": "fakeTrophiesY",
@@ -6863,7 +7850,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 282
+   "order": 283
   },
   {
    "key": "fakeTrophiesScale",
@@ -6883,7 +7870,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 283
+   "order": 284
   },
   {
    "key": "fakeTrophiesFontSize",
@@ -6903,7 +7890,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 284
+   "order": 285
   },
   {
    "key": "fakeTrophiesColor",
@@ -6919,7 +7906,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 285
+   "order": 286
   },
   {
    "key": "fakeTrophiesBg",
@@ -6935,7 +7922,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 286
+   "order": 287
   },
   {
    "key": "fakeTrophiesBgOpacity",
@@ -6957,7 +7944,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 287
+   "order": 288
   },
   {
    "key": "fakeTrophiesCorners",
@@ -6977,7 +7964,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 288
+   "order": 289
   },
   {
    "key": "fakeTrophiesProgress",
@@ -6993,7 +7980,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 289
+   "order": 290
   },
   {
    "key": "fakeTrophiesBarColor",
@@ -7009,7 +7996,7 @@
    "visibleWhen": "fakeTrophies && fakeTrophiesProgress",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 290
+   "order": 291
   },
   {
    "key": "fakeTrophiesFast",
@@ -7026,7 +8013,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 291
+   "order": 292
   },
   {
    "key": "fakeTrophiesTotals",
@@ -7042,7 +8029,7 @@
    "visibleWhen": "fakeTrophies",
    "defaultSource": "comment",
    "themeJsSection": "fake trophies",
-   "order": 292
+   "order": 293
   },
   {
    "key": "systemFont",
@@ -7050,7 +8037,7 @@
    "default": "",
    "section": "font",
    "label": "System font (everywhere)",
-   "hint": "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold and italic texts keep the PS5 bold and italic",
+   "hint": "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold texts take the bold file of the font if there is one",
    "hintJs": "your font in EVERY text of the PS5 menus (Home, Settings, notifications...), no restart: a system one or uploaded from the editor; '' = stock",
    "options": [
     {
@@ -7113,7 +8100,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 293
+   "order": 294
   },
   {
    "key": "systemFontBold",
@@ -7186,7 +8173,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 294
+   "order": 295
   },
   {
    "key": "systemFontItalic",
@@ -7259,7 +8246,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 295
+   "order": 296
   },
   {
    "key": "systemFontBoldItalic",
@@ -7332,7 +8319,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 296
+   "order": 297
   },
   {
    "key": "systemFontMissing",
@@ -7359,7 +8346,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 297
+   "order": 298
   },
   {
    "key": "elementFont",
@@ -7432,7 +8419,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 298
+   "order": 299
   },
   {
    "key": "fontStyle",
@@ -7471,7 +8458,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "font",
-   "order": 299
+   "order": 300
   },
   {
    "key": "bgDim",
@@ -7493,7 +8480,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 300
+   "order": 301
   },
   {
    "key": "bgGradient",
@@ -7513,7 +8500,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 301
+   "order": 302
   },
   {
    "key": "bgGradientHeight",
@@ -7534,7 +8521,7 @@
    "visibleWhen": "bgGradient > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 302
+   "order": 303
   },
   {
    "key": "bgColor",
@@ -7551,7 +8538,7 @@
    "visibleWhen": "bgGradient > 0 || bgDim > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 303
+   "order": 304
   },
   {
    "key": "bgDimColor",
@@ -7570,7 +8557,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 304
+   "order": 305
   },
   {
    "key": "bgGradientCurve",
@@ -7596,7 +8583,7 @@
    "visibleWhen": "bgGradient > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 305
+   "order": 306
   },
   {
    "key": "bgGradientSteps",
@@ -7616,7 +8603,7 @@
    "visibleWhen": "bgGradient > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 306
+   "order": 307
   },
   {
    "key": "bgOverlayOn",
@@ -7633,7 +8620,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 307
+   "order": 308
   },
   {
    "key": "bgOverlay",
@@ -7655,7 +8642,7 @@
    "packWhen": "bgOverlayOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 308
+   "order": 309
   },
   {
    "key": "bgOverlayOpacity",
@@ -7675,7 +8662,7 @@
    "visibleWhen": "bgOverlayOn && !!bgOverlay",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 309
+   "order": 310
   },
   {
    "key": "bgVignette",
@@ -7695,7 +8682,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 310
+   "order": 311
   },
   {
    "key": "bgVignetteSize",
@@ -7716,7 +8703,7 @@
    "visibleWhen": "bgVignette > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 311
+   "order": 312
   },
   {
    "key": "bgEdges",
@@ -7736,7 +8723,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 312
+   "order": 313
   },
   {
    "key": "bgEdgesHeight",
@@ -7757,7 +8744,7 @@
    "visibleWhen": "bgEdges > 0",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 313,
+   "order": 314,
    "editorRange": [
     40,
     540
@@ -7791,7 +8778,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 314
+   "order": 315
   },
   {
    "key": "particlesOn",
@@ -7806,7 +8793,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 315
+   "order": 316
   },
   {
    "key": "particlesCount",
@@ -7826,7 +8813,7 @@
    "visibleWhen": "particlesOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 316
+   "order": 317
   },
   {
    "key": "particlesSize",
@@ -7847,7 +8834,7 @@
    "visibleWhen": "particlesOn && !particlesStyle",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 317
+   "order": 318
   },
   {
    "key": "particlesColor",
@@ -7864,7 +8851,7 @@
    "visibleWhen": "particlesOn && !particlesStyle",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 318
+   "order": 319
   },
   {
    "key": "particlesOpacity",
@@ -7885,7 +8872,7 @@
    "visibleWhen": "particlesOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 319
+   "order": 320
   },
   {
    "key": "particlesSpeed",
@@ -7906,7 +8893,7 @@
    "visibleWhen": "particlesOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 320
+   "order": 321
   },
   {
    "key": "particlesImage",
@@ -7931,7 +8918,7 @@
    "packWhen": "particlesOn && !particlesStyle",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 321
+   "order": 322
   },
   {
    "key": "particlesStyle",
@@ -8045,7 +9032,7 @@
    "visibleWhen": "particlesOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 322
+   "order": 323
   },
   {
    "key": "particlesScale",
@@ -8066,7 +9053,7 @@
    "visibleWhen": "particlesOn && !!particlesStyle",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 323
+   "order": 324
   },
   {
    "key": "particlesHue",
@@ -8087,7 +9074,7 @@
    "visibleWhen": "particlesOn && !!particlesStyle",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 324
+   "order": 325
   },
   {
    "key": "bgClean",
@@ -8102,7 +9089,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 325
+   "order": 326
   },
   {
    "key": "bgCleanTry",
@@ -8123,7 +9110,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 326
+   "order": 327
   },
   {
    "key": "wallpaperOn",
@@ -8140,7 +9127,7 @@
    "disabledReason": "Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 327
+   "order": 328
   },
   {
    "key": "wallpaper",
@@ -8166,7 +9153,7 @@
    "packWhen": "wallpaperOn",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 328
+   "order": 329
   },
   {
    "key": "wallpaperVideoSound",
@@ -8184,7 +9171,7 @@
    "disabledReason": "Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 329
+   "order": 330
   },
   {
    "key": "wallpaperVideoVolume",
@@ -8207,7 +9194,7 @@
    "disabledReason": "Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 330
+   "order": 331
   },
   {
    "key": "wallpaperVideoFit",
@@ -8235,7 +9222,7 @@
    "disabledReason": "Cannot be on with Plain PS5 background (that one wins): turn it off to use the wallpaper",
    "defaultSource": "comment",
    "themeJsSection": "background",
-   "order": 331
+   "order": 332
   },
   {
    "key": "homeMusicOn",
@@ -8250,7 +9237,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "sounds",
-   "order": 332
+   "order": 333
   },
   {
    "key": "homeMusic",
@@ -8276,7 +9263,7 @@
    "packWhen": "homeMusicOn",
    "defaultSource": "comment",
    "themeJsSection": "sounds",
-   "order": 333
+   "order": 334
   },
   {
    "key": "homeMusicGames",
@@ -8291,7 +9278,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "sounds",
-   "order": 334
+   "order": 335
   },
   {
    "key": "homeMusicVolume",
@@ -8311,7 +9298,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "sounds",
-   "order": 335
+   "order": 336
   },
   {
    "key": "textShadow",
@@ -8334,7 +9321,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 336
+   "order": 337
   },
   {
    "key": "textShadowColor",
@@ -8352,7 +9339,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 337
+   "order": 338
   },
   {
    "key": "textShadowOpacity",
@@ -8374,7 +9361,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 338
+   "order": 339
   },
   {
    "key": "nameCopyShadow",
@@ -8405,7 +9392,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 339
+   "order": 340
   },
   {
    "key": "userShadow",
@@ -8436,7 +9423,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 340
+   "order": 341
   },
   {
    "key": "footerShadow",
@@ -8467,7 +9454,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 341
+   "order": 342
   },
   {
    "key": "tileShadow",
@@ -8487,7 +9474,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 342
+   "order": 343
   },
   {
    "key": "tileShadowX",
@@ -8508,7 +9495,7 @@
    "visibleWhen": "tileShadow > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 343
+   "order": 344
   },
   {
    "key": "tileShadowY",
@@ -8529,7 +9516,7 @@
    "visibleWhen": "tileShadow > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 344
+   "order": 345
   },
   {
    "key": "tileShadowColor",
@@ -8545,7 +9532,7 @@
    "visibleWhen": "tileShadow > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 345
+   "order": 346
   },
   {
    "key": "tileShadowOpacity",
@@ -8565,7 +9552,7 @@
    "visibleWhen": "tileShadow > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 346
+   "order": 347
   },
   {
    "key": "tileReflection",
@@ -8585,7 +9572,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 347
+   "order": 348
   },
   {
    "key": "tileReflectionHeight",
@@ -8606,7 +9593,7 @@
    "visibleWhen": "tileReflection > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 348
+   "order": 349
   },
   {
    "key": "tileReflectionGap",
@@ -8627,7 +9614,7 @@
    "visibleWhen": "tileReflection > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 349
+   "order": 350
   },
   {
    "key": "tileReflectionSteps",
@@ -8647,7 +9634,7 @@
    "visibleWhen": "tileReflection > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 350
+   "order": 351
   },
   {
    "key": "tileReflectionWaves",
@@ -8668,7 +9655,7 @@
    "visibleWhen": "tileReflection > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 351
+   "order": 352
   },
   {
    "key": "tileReflectionWaveSpeed",
@@ -8689,7 +9676,7 @@
    "visibleWhen": "tileReflection > 0 && tileReflectionWaves > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 352
+   "order": 353
   },
   {
    "key": "tileReflectionFlip",
@@ -8719,7 +9706,7 @@
    "visibleWhen": "tileReflection > 0",
    "defaultSource": "comment",
    "themeJsSection": "shadows",
-   "order": 353
+   "order": 354
   },
   {
    "key": "user",
@@ -8734,7 +9721,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 354
+   "order": 355
   },
   {
    "key": "userX",
@@ -8755,7 +9742,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 355
+   "order": 356
   },
   {
    "key": "userY",
@@ -8776,7 +9763,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 356
+   "order": 357
   },
   {
    "key": "userFontSize",
@@ -8796,7 +9783,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 357
+   "order": 358
   },
   {
    "key": "userColor",
@@ -8813,7 +9800,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 358
+   "order": 359
   },
   {
    "key": "userFontStyle",
@@ -8851,7 +9838,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 359
+   "order": 360
   },
   {
    "key": "userDot",
@@ -8867,7 +9854,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 360
+   "order": 361
   },
   {
    "key": "userDotColor",
@@ -8884,7 +9871,7 @@
    "visibleWhen": "user && userDot",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 361
+   "order": 362
   },
   {
    "key": "userAlign",
@@ -8918,7 +9905,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 362
+   "order": 363
   },
   {
    "key": "userWidth",
@@ -8939,7 +9926,7 @@
    "visibleWhen": "user",
    "defaultSource": "comment",
    "themeJsSection": "user",
-   "order": 363
+   "order": 364
   },
   {
    "key": "avatarOn",
@@ -8954,7 +9941,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "avatar",
-   "order": 364
+   "order": 365
   },
   {
    "key": "avatar",
@@ -8981,7 +9968,7 @@
    "visibleWhen": "avatarOn",
    "defaultSource": "comment",
    "themeJsSection": "avatar",
-   "order": 365
+   "order": 366
   },
   {
    "key": "avatarCrop",
@@ -8997,7 +9984,7 @@
    "visibilityNote": "avatar maker",
    "defaultSource": "comment",
    "themeJsSection": "avatar",
-   "order": 366
+   "order": 367
   },
   {
    "key": "measureScreen",
@@ -9014,7 +10001,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "logs",
-   "order": 367
+   "order": 368
   },
   {
    "key": "topBarOpacity",
@@ -9036,7 +10023,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 368
+   "order": 369
   },
   {
    "key": "topBarBgOn",
@@ -9051,7 +10038,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 369
+   "order": 370
   },
   {
    "key": "topBarBg",
@@ -9067,7 +10054,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 370
+   "order": 371
   },
   {
    "key": "topBarBgOpacity",
@@ -9087,7 +10074,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 371
+   "order": 372
   },
   {
    "key": "topBarBgX",
@@ -9107,7 +10094,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 372
+   "order": 373
   },
   {
    "key": "topBarBgY",
@@ -9127,7 +10114,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 373
+   "order": 374
   },
   {
    "key": "topBarBgWidth",
@@ -9147,7 +10134,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 374
+   "order": 375
   },
   {
    "key": "topBarBgHeight",
@@ -9167,7 +10154,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 375,
+   "order": 376,
    "editorRange": [
     0,
     300
@@ -9193,7 +10180,7 @@
    "visibleWhen": "topBarBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 376
+   "order": 377
   },
   {
    "key": "footer",
@@ -9208,7 +10195,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 377
+   "order": 378
   },
   {
    "key": "footerShow1",
@@ -9224,7 +10211,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 378
+   "order": 379
   },
   {
    "key": "footerShow2",
@@ -9240,7 +10227,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 379
+   "order": 380
   },
   {
    "key": "footerShow3",
@@ -9256,7 +10243,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 380
+   "order": 381
   },
   {
    "key": "footerIcon1",
@@ -9352,7 +10339,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 381
+   "order": 382
   },
   {
    "key": "footerIcon2",
@@ -9448,7 +10435,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 382
+   "order": 383
   },
   {
    "key": "footerIcon3",
@@ -9544,7 +10531,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 383
+   "order": 384
   },
   {
    "key": "footerIconFont",
@@ -9566,7 +10553,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 384
+   "order": 385
   },
   {
    "key": "footerIconSize",
@@ -9586,7 +10573,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 385
+   "order": 386
   },
   {
    "key": "footerIconColor",
@@ -9603,7 +10590,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 386
+   "order": 387
   },
   {
    "key": "footerSpacing",
@@ -9624,7 +10611,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 387
+   "order": 388
   },
   {
    "key": "footerX",
@@ -9645,7 +10632,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 388
+   "order": 389
   },
   {
    "key": "footerY",
@@ -9666,7 +10653,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 389
+   "order": 390
   },
   {
    "key": "footerFontSize",
@@ -9687,7 +10674,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 390
+   "order": 391
   },
   {
    "key": "footerColor",
@@ -9704,7 +10691,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 391
+   "order": 392
   },
   {
    "key": "footerFontStyle",
@@ -9742,7 +10729,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 392
+   "order": 393
   },
   {
    "key": "footerOpacity",
@@ -9762,7 +10749,7 @@
    "visibleWhen": "footer",
    "defaultSource": "block",
    "themeJsSection": "bars",
-   "order": 393
+   "order": 394
   },
   {
    "key": "footerAlign",
@@ -9796,7 +10783,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 394
+   "order": 395
   },
   {
    "key": "footerWidth",
@@ -9817,7 +10804,7 @@
    "visibleWhen": "footer && !!footerAlign && footerAlign !== 'left'",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 395
+   "order": 396
   },
   {
    "key": "footerBgOn",
@@ -9833,7 +10820,7 @@
    "visibleWhen": "footer",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 396
+   "order": 397
   },
   {
    "key": "footerBg",
@@ -9849,7 +10836,7 @@
    "visibleWhen": "footer && footerBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 397
+   "order": 398
   },
   {
    "key": "footerBgOpacity",
@@ -9869,7 +10856,7 @@
    "visibleWhen": "footer && footerBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 398
+   "order": 399
   },
   {
    "key": "footerBgX",
@@ -9890,7 +10877,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 399
+   "order": 400
   },
   {
    "key": "footerBgY",
@@ -9911,7 +10898,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 400
+   "order": 401
   },
   {
    "key": "footerBgWidth",
@@ -9932,7 +10919,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 401
+   "order": 402
   },
   {
    "key": "footerBgHeight",
@@ -9953,7 +10940,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 402
+   "order": 403
   },
   {
    "key": "footerBgCorners",
@@ -9973,7 +10960,7 @@
    "visibleWhen": "footer && footerBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 403
+   "order": 404
   },
   {
    "key": "footerBgPadding",
@@ -9994,7 +10981,7 @@
    "visibleWhen": "footer && footerBgOn",
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 404
+   "order": 405
   },
   {
    "key": "box1On",
@@ -10009,7 +10996,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 405
+   "order": 406
   },
   {
    "key": "box1",
@@ -10024,7 +11011,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 406
+   "order": 407
   },
   {
    "key": "box1Opacity",
@@ -10044,7 +11031,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 407
+   "order": 408
   },
   {
    "key": "box1X",
@@ -10064,7 +11051,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 408
+   "order": 409
   },
   {
    "key": "box1Y",
@@ -10084,7 +11071,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 409
+   "order": 410
   },
   {
    "key": "box1Width",
@@ -10103,7 +11090,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 410
+   "order": 411
   },
   {
    "key": "box1Height",
@@ -10122,7 +11109,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 411
+   "order": 412
   },
   {
    "key": "box1Corners",
@@ -10150,7 +11137,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 412
+   "order": 413
   },
   {
    "key": "box2On",
@@ -10165,7 +11152,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 413
+   "order": 414
   },
   {
    "key": "box2",
@@ -10180,7 +11167,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 414
+   "order": 415
   },
   {
    "key": "box2Opacity",
@@ -10200,7 +11187,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 415
+   "order": 416
   },
   {
    "key": "box2X",
@@ -10220,7 +11207,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 416
+   "order": 417
   },
   {
    "key": "box2Y",
@@ -10240,7 +11227,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 417
+   "order": 418
   },
   {
    "key": "box2Width",
@@ -10259,7 +11246,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 418
+   "order": 419
   },
   {
    "key": "box2Height",
@@ -10278,7 +11265,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 419
+   "order": 420
   },
   {
    "key": "box2Corners",
@@ -10306,7 +11293,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 420
+   "order": 421
   },
   {
    "key": "box3On",
@@ -10321,7 +11308,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 421
+   "order": 422
   },
   {
    "key": "box3",
@@ -10336,7 +11323,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 422
+   "order": 423
   },
   {
    "key": "box3Opacity",
@@ -10356,7 +11343,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 423
+   "order": 424
   },
   {
    "key": "box3X",
@@ -10376,7 +11363,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 424
+   "order": 425
   },
   {
    "key": "box3Y",
@@ -10396,7 +11383,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 425
+   "order": 426
   },
   {
    "key": "box3Width",
@@ -10415,7 +11402,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 426
+   "order": 427
   },
   {
    "key": "box3Height",
@@ -10434,7 +11421,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 427
+   "order": 428
   },
   {
    "key": "box3Corners",
@@ -10462,7 +11449,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "bars",
-   "order": 428
+   "order": 429
   },
   {
    "key": "deco1On",
@@ -10477,7 +11464,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 429
+   "order": 430
   },
   {
    "key": "deco1Icon",
@@ -10501,7 +11488,7 @@
    "packWhen": "deco1On",
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 430
+   "order": 431
   },
   {
    "key": "deco1X",
@@ -10521,7 +11508,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 431
+   "order": 432
   },
   {
    "key": "deco1Y",
@@ -10541,7 +11528,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 432
+   "order": 433
   },
   {
    "key": "deco1Size",
@@ -10561,7 +11548,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 433
+   "order": 434
   },
   {
    "key": "deco1Color",
@@ -10577,7 +11564,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 434
+   "order": 435
   },
   {
    "key": "deco1Opacity",
@@ -10597,7 +11584,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 435
+   "order": 436
   },
   {
    "key": "deco2On",
@@ -10612,7 +11599,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 436
+   "order": 437
   },
   {
    "key": "deco2Icon",
@@ -10636,7 +11623,7 @@
    "packWhen": "deco2On",
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 437
+   "order": 438
   },
   {
    "key": "deco2X",
@@ -10656,7 +11643,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 438
+   "order": 439
   },
   {
    "key": "deco2Y",
@@ -10676,7 +11663,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 439
+   "order": 440
   },
   {
    "key": "deco2Size",
@@ -10696,7 +11683,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 440
+   "order": 441
   },
   {
    "key": "deco2Color",
@@ -10712,7 +11699,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 441
+   "order": 442
   },
   {
    "key": "deco2Opacity",
@@ -10732,7 +11719,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 442
+   "order": 443
   },
   {
    "key": "deco3On",
@@ -10747,7 +11734,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 443
+   "order": 444
   },
   {
    "key": "deco3Icon",
@@ -10771,7 +11758,7 @@
    "packWhen": "deco3On",
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 444
+   "order": 445
   },
   {
    "key": "deco3X",
@@ -10791,7 +11778,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 445
+   "order": 446
   },
   {
    "key": "deco3Y",
@@ -10811,7 +11798,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 446
+   "order": 447
   },
   {
    "key": "deco3Size",
@@ -10831,7 +11818,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 447
+   "order": 448
   },
   {
    "key": "deco3Color",
@@ -10847,7 +11834,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 448
+   "order": 449
   },
   {
    "key": "deco3Opacity",
@@ -10867,7 +11854,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 449
+   "order": 450
   },
   {
    "key": "deco4On",
@@ -10882,7 +11869,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 450
+   "order": 451
   },
   {
    "key": "deco4Icon",
@@ -10906,7 +11893,7 @@
    "packWhen": "deco4On",
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 451
+   "order": 452
   },
   {
    "key": "deco4X",
@@ -10926,7 +11913,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 452
+   "order": 453
   },
   {
    "key": "deco4Y",
@@ -10946,7 +11933,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 453
+   "order": 454
   },
   {
    "key": "deco4Size",
@@ -10966,7 +11953,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 454
+   "order": 455
   },
   {
    "key": "deco4Color",
@@ -10982,7 +11969,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 455
+   "order": 456
   },
   {
    "key": "deco4Opacity",
@@ -11002,7 +11989,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "decorations",
-   "order": 456
+   "order": 457
   },
   {
    "key": "sysOn",
@@ -11019,7 +12006,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 457
+   "order": 458
   },
   {
    "key": "sysTrophies",
@@ -11036,7 +12023,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 458
+   "order": 459
   },
   {
    "key": "sysTrophyColor",
@@ -11052,7 +12039,7 @@
    "visibleWhen": "sysTrophyOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 459
+   "order": 460
   },
   {
    "key": "sysTrophyOpacity",
@@ -11073,7 +12060,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 460
+   "order": 461
   },
   {
    "key": "sysTrophyCorners",
@@ -11093,7 +12080,7 @@
    "visibleWhen": "sysTrophyOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 461
+   "order": 462
   },
   {
    "key": "sysTrophyGap",
@@ -11113,7 +12100,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 462
+   "order": 463
   },
   {
    "key": "sysTrophyBorderColor",
@@ -11129,7 +12116,7 @@
    "visibleWhen": "sysTrophyBorderWidth > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 463
+   "order": 464
   },
   {
    "key": "sysTrophyBorderWidth",
@@ -11150,7 +12137,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 464
+   "order": 465
   },
   {
    "key": "sysTrophyNoLine",
@@ -11165,7 +12152,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 465
+   "order": 466
   },
   {
    "key": "sysRowColor",
@@ -11182,7 +12169,7 @@
    "visibleWhen": "sysRowOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 466
+   "order": 467
   },
   {
    "key": "sysRowOpacity",
@@ -11203,7 +12190,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 467
+   "order": 468
   },
   {
    "key": "sysRowCorners",
@@ -11223,7 +12210,7 @@
    "visibleWhen": "sysRowOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 468
+   "order": 469
   },
   {
    "key": "sysRowGap",
@@ -11243,7 +12230,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 469
+   "order": 470
   },
   {
    "key": "sysRowBorderColor",
@@ -11259,7 +12246,7 @@
    "visibleWhen": "sysRowBorderWidth > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 470
+   "order": 471
   },
   {
    "key": "sysRowBorderWidth",
@@ -11280,7 +12267,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 471
+   "order": 472
   },
   {
    "key": "sysNoSeparators",
@@ -11295,7 +12282,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 472
+   "order": 473
   },
   {
    "key": "sysListX",
@@ -11314,7 +12301,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 473
+   "order": 474
   },
   {
    "key": "sysListY",
@@ -11333,7 +12320,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 474
+   "order": 475
   },
   {
    "key": "sysSideColor",
@@ -11349,7 +12336,7 @@
    "visibleWhen": "sysSideOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 475
+   "order": 476
   },
   {
    "key": "sysSideOpacity",
@@ -11370,7 +12357,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 476
+   "order": 477
   },
   {
    "key": "sysSideCorners",
@@ -11390,7 +12377,7 @@
    "visibleWhen": "sysSideOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 477
+   "order": 478
   },
   {
    "key": "sysListCorners",
@@ -11413,7 +12400,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 478
+   "order": 479
   },
   {
    "key": "sysTabCorners",
@@ -11436,7 +12423,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 479
+   "order": 480
   },
   {
    "key": "sysSideCollapsedWidth",
@@ -11458,7 +12445,7 @@
    "visibleWhen": "sysSideOpacity > 0",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 480
+   "order": 481
   },
   {
    "key": "sysSideTextColor",
@@ -11474,7 +12461,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 481
+   "order": 482
   },
   {
    "key": "sysSideTextDimColor",
@@ -11490,7 +12477,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 482
+   "order": 483
   },
   {
    "key": "sysTitleColor",
@@ -11506,7 +12493,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 483
+   "order": 484
   },
   {
    "key": "sysIconColor",
@@ -11522,7 +12509,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 484
+   "order": 485
   },
   {
    "key": "sysTextDimColor",
@@ -11538,7 +12525,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 485
+   "order": 486
   },
   {
    "key": "sysSwitchOnColor",
@@ -11554,7 +12541,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 486
+   "order": 487
   },
   {
    "key": "sysSwitchOffColor",
@@ -11570,7 +12557,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 487
+   "order": 488
   },
   {
    "key": "sysSwitchThumbColor",
@@ -11586,7 +12573,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 488
+   "order": 489
   },
   {
    "key": "sysBgOn",
@@ -11603,7 +12590,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 489
+   "order": 490
   },
   {
    "key": "sysBg",
@@ -11627,7 +12614,7 @@
    "packWhen": "sysOn && sysBgOn && !sysBgWallpaper",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 490
+   "order": 491
   },
   {
    "key": "sysBgWallpaper",
@@ -11644,7 +12631,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 491
+   "order": 492
   },
   {
    "key": "sysBgVideoSound",
@@ -11660,7 +12647,7 @@
    "visibleWhen": "sysBgWallpaper ? wallpaperOn && isVideo(wallpaper) : sysBgOn && isVideo(sysBg)",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 492
+   "order": 493
   },
   {
    "key": "sysSwitchCorners",
@@ -11680,7 +12667,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 493
+   "order": 494
   },
   {
    "key": "sysSwitchKnobCorners",
@@ -11700,7 +12687,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 494
+   "order": 495
   },
   {
    "key": "sysSwitchThumbOffColor",
@@ -11718,7 +12705,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 495
+   "order": 496
   },
   {
    "key": "sysSwitchIconColor",
@@ -11736,7 +12723,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "system screens",
-   "order": 496
+   "order": 497
   },
   {
    "key": "panelTintOn",
@@ -11753,7 +12740,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 497
+   "order": 498
   },
   {
    "key": "panelTintColor",
@@ -11771,7 +12758,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 498
+   "order": 499
   },
   {
    "key": "panelTintStrength",
@@ -11793,7 +12780,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 499
+   "order": 500
   },
   {
    "key": "panelTintOpacity",
@@ -11815,7 +12802,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 500
+   "order": 501
   },
   {
    "key": "iconTintOn",
@@ -11832,7 +12819,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 501
+   "order": 502
   },
   {
    "key": "iconTintColor",
@@ -11849,7 +12836,7 @@
    "visibilityNote": "retired: the editor shows it only while it differs from stock",
    "defaultSource": "comment",
    "themeJsSection": "native panels",
-   "order": 502
+   "order": 503
   },
   {
    "key": "shellBgOn",
@@ -11864,7 +12851,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 503
+   "order": 504
   },
   {
    "key": "shellBgColor",
@@ -11881,7 +12868,7 @@
    "visibleWhen": "shellBgOn",
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 504
+   "order": 505
   },
   {
    "key": "shellBgGlow",
@@ -11898,7 +12885,7 @@
    "visibleWhen": "shellBgOn",
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 505
+   "order": 506
   },
   {
    "key": "shellBgGlowIntensity",
@@ -11919,7 +12906,7 @@
    "visibleWhen": "shellBgOn",
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 506
+   "order": 507
   },
   {
    "key": "shellBgRainbow",
@@ -11935,7 +12922,7 @@
    "visibleWhen": "shellBgOn",
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 507
+   "order": 508
   },
   {
    "key": "shellBgRainbowSpeed",
@@ -11956,7 +12943,7 @@
    "visibleWhen": "shellBgOn && shellBgRainbow",
    "defaultSource": "comment",
    "themeJsSection": "system background",
-   "order": 508
+   "order": 509
   },
   {
    "key": "tileVertical",
@@ -11982,7 +12969,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 509
+   "order": 510
   },
   {
    "key": "focusShape",
@@ -12011,7 +12998,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 510
+   "order": 511
   },
   {
    "key": "tileAnimOn",
@@ -12028,7 +13015,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 511
+   "order": 512
   },
   {
    "key": "customTilesOn",
@@ -12045,7 +13032,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 512
+   "order": 513
   },
   {
    "key": "customTileChoice",
@@ -12062,7 +13049,7 @@
    "visibilityNote": "pictures tab",
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 513
+   "order": 514
   },
   {
    "key": "customBgOn",
@@ -12079,7 +13066,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 514
+   "order": 515
   },
   {
    "key": "customBgChoice",
@@ -12096,7 +13083,7 @@
    "visibilityNote": "pictures tab",
    "defaultSource": "comment",
    "themeJsSection": "tiles",
-   "order": 515
+   "order": 516
   },
   {
    "key": "logoOn",
@@ -12111,7 +13098,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 516
+   "order": 517
   },
   {
    "key": "logoX",
@@ -12131,7 +13118,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 517
+   "order": 518
   },
   {
    "key": "logoY",
@@ -12151,7 +13138,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "block",
    "themeJsSection": "logo",
-   "order": 518
+   "order": 519
   },
   {
    "key": "logoWidth",
@@ -12171,7 +13158,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 519
+   "order": 520
   },
   {
    "key": "logoHeight",
@@ -12191,7 +13178,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 520
+   "order": 521
   },
   {
    "key": "logoAlign",
@@ -12221,7 +13208,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 521
+   "order": 522
   },
   {
    "key": "logoVAlign",
@@ -12251,7 +13238,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 522
+   "order": 523
   },
   {
    "key": "logoOpacity",
@@ -12271,7 +13258,7 @@
    "visibleWhen": "logoOn",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 523
+   "order": 524
   },
   {
    "key": "logoHidesTitle",
@@ -12287,7 +13274,7 @@
    "visibleWhen": "logoOn && __fake",
    "defaultSource": "comment",
    "themeJsSection": "logo",
-   "order": 524
+   "order": 525
   },
   {
    "key": "tileAnimAll",
@@ -12304,7 +13291,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 525
+   "order": 526
   },
   {
    "key": "tileAnimAllMax",
@@ -12326,7 +13313,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 526
+   "order": 527
   },
   {
    "key": "videoResourceTry",
@@ -12361,7 +13348,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 527
+   "order": 528
   },
   {
    "key": "debugOverlay",
@@ -12376,7 +13363,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 528
+   "order": 529
   },
   {
    "key": "debugX",
@@ -12397,7 +13384,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 529
+   "order": 530
   },
   {
    "key": "debugY",
@@ -12418,7 +13405,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 530
+   "order": 531
   },
   {
    "key": "debugFontSize",
@@ -12438,7 +13425,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 531
+   "order": 532
   },
   {
    "key": "debugColor",
@@ -12454,7 +13441,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 532
+   "order": 533
   },
   {
    "key": "debugBgOpacity",
@@ -12475,7 +13462,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 533
+   "order": 534
   },
   {
    "key": "debugRow",
@@ -12491,7 +13478,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 534
+   "order": 535
   },
   {
    "key": "debugItems",
@@ -12559,7 +13546,7 @@
    "visibleWhen": "debugOverlay",
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 535
+   "order": 536
   },
   {
    "key": "screenDump",
@@ -12574,7 +13561,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "experimental",
-   "order": 536
+   "order": 537
   },
   {
    "key": "folders",
@@ -12590,7 +13577,7 @@
    "visibilityNote": "folders tab",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 537
+   "order": 538
   },
   {
    "key": "foldersIcon",
@@ -12607,7 +13594,7 @@
    "visibilityNote": "folders tab",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 538
+   "order": 539
   },
   {
    "key": "foldersPosition",
@@ -12627,7 +13614,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 539
+   "order": 540
   },
   {
    "key": "foldersOpenWithX",
@@ -12644,7 +13631,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 540
+   "order": 541
   },
   {
    "key": "foldersStripAbove",
@@ -12661,7 +13648,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 541
+   "order": 542
   },
   {
    "key": "foldersRingColor",
@@ -12679,7 +13666,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 542
+   "order": 543
   },
   {
    "key": "foldersRingWidth",
@@ -12701,7 +13688,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 543
+   "order": 544
   },
   {
    "key": "foldersColor",
@@ -12716,7 +13703,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 544
+   "order": 545
   },
   {
    "key": "foldersAlpha",
@@ -12734,7 +13721,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 545
+   "order": 546
   },
   {
    "key": "foldersVertical",
@@ -12764,7 +13751,7 @@
    "visibleWhen": "tileVertical === true",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 546
+   "order": 547
   },
   {
    "key": "foldersHorizontal",
@@ -12798,7 +13785,7 @@
    "visibleWhen": "focusShape === 'steam'",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 547
+   "order": 548
   },
   {
    "key": "foldersBg",
@@ -12827,7 +13814,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 548
+   "order": 549
   },
   {
    "key": "foldersNoSound",
@@ -12842,7 +13829,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 549
+   "order": 550
   },
   {
    "key": "foldersStripMax",
@@ -12862,7 +13849,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 550
+   "order": 551
   },
   {
    "key": "foldersHideName",
@@ -12879,7 +13866,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 551
+   "order": 552
   },
   {
    "key": "foldersTitle",
@@ -12896,7 +13883,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 552
+   "order": 553
   },
   {
    "key": "folderTitleX",
@@ -12916,7 +13903,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 553
+   "order": 554
   },
   {
    "key": "folderTitleY",
@@ -12936,7 +13923,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 554
+   "order": 555
   },
   {
    "key": "folderTitleSize",
@@ -12958,7 +13945,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 555
+   "order": 556
   },
   {
    "key": "folderTitleColor",
@@ -12976,7 +13963,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 556
+   "order": 557
   },
   {
    "key": "foldersNameSize",
@@ -12997,7 +13984,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 557
+   "order": 558
   },
   {
    "key": "foldersNameX",
@@ -13018,7 +14005,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 558
+   "order": 559
   },
   {
    "key": "foldersNameY",
@@ -13039,7 +14026,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 559
+   "order": 560
   },
   {
    "key": "foldersStripBgOn",
@@ -13054,7 +14041,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 560
+   "order": 561
   },
   {
    "key": "foldersStripBg",
@@ -13071,7 +14058,7 @@
    "visibleWhen": "foldersStripBgOn",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 561
+   "order": 562
   },
   {
    "key": "foldersStripBgOpacity",
@@ -13091,7 +14078,7 @@
    "visibleWhen": "foldersStripBgOn",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 562
+   "order": 563
   },
   {
    "key": "foldersStripBgPadding",
@@ -13112,7 +14099,7 @@
    "visibleWhen": "foldersStripBgOn",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 563
+   "order": 564
   },
   {
    "key": "foldersStripBgCorners",
@@ -13135,7 +14122,7 @@
    "visibilityNote": "no card: set by another control or left as it is (EDITOR_HIDE)",
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 564
+   "order": 565
   },
   {
    "key": "foldersStripX",
@@ -13154,7 +14141,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 565
+   "order": 566
   },
   {
    "key": "foldersStripY",
@@ -13173,7 +14160,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 566
+   "order": 567
   },
   {
    "key": "foldersStripSize",
@@ -13192,7 +14179,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 567
+   "order": 568
   },
   {
    "key": "foldersStripGap",
@@ -13211,7 +14198,7 @@
    "personal": false,
    "defaultSource": "comment",
    "themeJsSection": "folders",
-   "order": 568
+   "order": 569
   }
  ]
 }

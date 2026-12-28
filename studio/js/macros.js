@@ -6,6 +6,7 @@ import { t } from './i18n.js';
 import { F, has, groupColor, groupPatch, effective } from './fields.js';
 import { openColorPicker, DEFAULT_SWATCHES } from './ui/colorpicker.js';
 import { btn } from './ui/kit.js';
+import { buildSysIcons } from './ui/sysicons.js';
 
 const group = id => F.colorGroups.find(g => g.id === id);
 
@@ -113,6 +114,7 @@ export function buildMacro(name, ctx) {
   if (name === 'accent') return buildAccent(ctx);
   if (name === 'rounding') return buildRounding(ctx);
   if (name === 'offline') return buildOffline(ctx);
+  if (name === 'sysicons') return buildSysIcons(ctx);
   return null;
 }
 

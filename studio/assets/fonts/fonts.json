@@ -1,0 +1,346 @@
+{
+ "source": "https://github.com/google/fonts",
+ "commit": "d50d12f162efc7bde4ce60f64b03949c56c9f317",
+ "fonts": [
+  {
+   "id": "caveat",
+   "name": "Caveat",
+   "group": "hand",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Caveat-Regular.ttf",
+     "size": 265864,
+     "sha256": "d4cbb46fe04cf0487fe6a81def0c89a7e5fa9bf20dd2963d30b925774edb64d1"
+    },
+    {
+     "file": "Caveat-Bold.ttf",
+     "size": 266256,
+     "sha256": "c93ef794570d9315f9b33d98970e4788bca6b6e49064e505542b7840155d9b2e"
+    }
+   ]
+  },
+  {
+   "id": "patrickhand",
+   "name": "Patrick Hand",
+   "group": "hand",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "PatrickHand-Regular.ttf",
+     "size": 214772,
+     "sha256": "0f173b3e6cb6d1af25babf7f0057c5ac4ee11f9992b0469bb817e967ef4ad0fc"
+    }
+   ]
+  },
+  {
+   "id": "shadowsintolight",
+   "name": "Shadows Into Light",
+   "group": "hand",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "ShadowsIntoLight.ttf",
+     "size": 54304,
+     "sha256": "1347863151acdc00fa281daaba1a3543dbce5870b55f9cf7479a15bb84007681"
+    }
+   ]
+  },
+  {
+   "id": "indieflower",
+   "name": "Indie Flower",
+   "group": "hand",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "IndieFlower-Regular.ttf",
+     "size": 108196,
+     "sha256": "ccc94b22b156e9c5dfe50fd051f01b097600b252c24473e624bb43a143140a94"
+    }
+   ]
+  },
+  {
+   "id": "architectsdaughter",
+   "name": "Architects Daughter",
+   "group": "hand",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "ArchitectsDaughter-Regular.ttf",
+     "size": 43352,
+     "sha256": "6159718a08898e34bc1cb7354086141a5f9a70b73e54dbec27ead0d59a697359"
+    }
+   ]
+  },
+  {
+   "id": "permanentmarker",
+   "name": "Permanent Marker",
+   "group": "hand",
+   "license": "Apache 2.0",
+   "files": [
+    {
+     "file": "PermanentMarker-Regular.ttf",
+     "size": 74632,
+     "sha256": "28f82c8a7943cb8e9d599f8554da1d4fc75dbcf69b9885ad6c0611d20c6946c5"
+    }
+   ]
+  },
+  {
+   "id": "orbitron",
+   "name": "Orbitron",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Orbitron.ttf",
+     "size": 38576,
+     "sha256": "f42db2dd16e642258e35782916eceb1dcdbea06fb958d77ad71dc5963587e8fd"
+    }
+   ],
+   "weight": 400
+  },
+  {
+   "id": "audiowide",
+   "name": "Audiowide",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Audiowide-Regular.ttf",
+     "size": 69916,
+     "sha256": "c7c0f2b0f6fad8c623e31772ce79f94a4edb9321ffce9fce978ea892d20ae730"
+    }
+   ]
+  },
+  {
+   "id": "oxanium",
+   "name": "Oxanium",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Oxanium-Regular.ttf",
+     "size": 28804,
+     "sha256": "d5c5a0e813dc314b56005fa8b0c29d290892c3ff13de055c56b30bb5888b7fd4"
+    },
+    {
+     "file": "Oxanium-Bold.ttf",
+     "size": 28792,
+     "sha256": "2a0a271de245450cbd90823d3b00defc623f9f1d6315a068156a247a42c4bddd"
+    }
+   ]
+  },
+  {
+   "id": "rajdhani",
+   "name": "Rajdhani",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Rajdhani-Regular.ttf",
+     "size": 377860,
+     "sha256": "6e1fc228a8318251a6e569502ec57bac1e4656c582f92f59ccecc4688e039b98"
+    }
+   ]
+  },
+  {
+   "id": "pressstart2p",
+   "name": "Press Start 2P",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "PressStart2P-Regular.ttf",
+     "size": 118204,
+     "sha256": "034c77f1f05ec89421e4a63f0e3a4ca1ecf852cc6d2bf611f126f275728e017d"
+    }
+   ]
+  },
+  {
+   "id": "vt323",
+   "name": "VT323",
+   "group": "game",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "VT323-Regular.ttf",
+     "size": 153116,
+     "sha256": "cf4de751ada78ceac033dbe16a687742939995b77bc2a052ae17a4957958594d"
+    }
+   ]
+  },
+  {
+   "id": "montserrat",
+   "name": "Montserrat",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Montserrat-Regular.ttf",
+     "size": 374176,
+     "sha256": "c50195fd2e911559d551f42c290273e3807d47e4964fd81086d08153b3c70710"
+    },
+    {
+     "file": "Montserrat-Bold.ttf",
+     "size": 374324,
+     "sha256": "bbc236b27dd99a029febbb7fb2b8805e990030b1dc09c4bd651688f425a8b832"
+    }
+   ]
+  },
+  {
+   "id": "poppins",
+   "name": "Poppins",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Poppins-Regular.ttf",
+     "size": 160316,
+     "sha256": "7e65201e9b79159e2300267cc885e16c8dcef2424cdfa09a29bfb0980a94a7ba"
+    }
+   ]
+  },
+  {
+   "id": "nunito",
+   "name": "Nunito",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Nunito-Regular.ttf",
+     "size": 132036,
+     "sha256": "37d5499a740b7615c011915f634ffafa70ec9dfc734c53545165565547a1c766"
+    },
+    {
+     "file": "Nunito-Bold.ttf",
+     "size": 132008,
+     "sha256": "e93d6f8233d0c59f2d353a17535f616698de1e423bf5b595100a63d6751368e6"
+    }
+   ]
+  },
+  {
+   "id": "quicksand",
+   "name": "Quicksand",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Quicksand.ttf",
+     "size": 124824,
+     "sha256": "39c9b64223561f56aaff6062a6f04063c4fc86809ad6768722c06614d977e1cc"
+    }
+   ],
+   "weight": 300
+  },
+  {
+   "id": "comfortaa",
+   "name": "Comfortaa",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Comfortaa.ttf",
+     "size": 201756,
+     "sha256": "0fc3f45dc48b614db9c39181502544b37217ecbf8bee2fb35886992bc96c5bd3"
+    }
+   ],
+   "weight": 400
+  },
+  {
+   "id": "barlow",
+   "name": "Barlow",
+   "group": "clean",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Barlow-Regular.ttf",
+     "size": 104068,
+     "sha256": "95aa02c7c43096e0dd44d787ba6216864a67157e402adab59b35572e0c1577ea"
+    }
+   ]
+  },
+  {
+   "id": "bebasneue",
+   "name": "Bebas Neue",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "BebasNeue-Regular.ttf",
+     "size": 61400,
+     "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
+    }
+   ]
+  },
+  {
+   "id": "bangers",
+   "name": "Bangers",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Bangers-Regular.ttf",
+     "size": 93148,
+     "sha256": "4160a7311de9342674cce9160cde9fcbb30f48190397d86ff1b70b455af65824"
+    }
+   ]
+  },
+  {
+   "id": "righteous",
+   "name": "Righteous",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Righteous-Regular.ttf",
+     "size": 43104,
+     "sha256": "2ffb3fe5c27d7e6571210b800448c4e234e651b46c6b4426c1bb567e5341348a"
+    }
+   ]
+  },
+  {
+   "id": "lobster",
+   "name": "Lobster",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Lobster-Regular.ttf",
+     "size": 406076,
+     "sha256": "d6568e697fd50cedc0be04d8aae4127fe95add607e7bff954ca88604be80c205"
+    }
+   ]
+  },
+  {
+   "id": "cinzel",
+   "name": "Cinzel",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Cinzel-Regular.ttf",
+     "size": 76568,
+     "sha256": "bd127e964f884e2fe6b26f160c874cb46957d68d4a2ff041d168220257ae164e"
+    },
+    {
+     "file": "Cinzel-Bold.ttf",
+     "size": 76988,
+     "sha256": "df843051dcdc4627f2ae7ec9d41a5cfa519dae2fbbebc579434d8f5734716cac"
+    }
+   ]
+  },
+  {
+   "id": "creepster",
+   "name": "Creepster",
+   "group": "show",
+   "license": "SIL OFL 1.1",
+   "files": [
+    {
+     "file": "Creepster-Regular.ttf",
+     "size": 62724,
+     "sha256": "402aeb734586c74aecd3dbdc454589b1fb12e2e1c71f782fd019ae68066d9f44"
+    }
+   ]
+  }
+ ]
+}

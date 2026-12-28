@@ -129,6 +129,12 @@ export const CATEGORIES = [
     ],
   },
   {
+    id: 'sysicons', icon: 'shapes', target: 'icons',
+    groups: [
+      { id: 'sysicons', open: true, target: 'icons', controls: [{ kind: 'custom', macro: 'sysicons', key: 'sysIcons', labelKey: 'cat.sysicons' }] },
+    ],
+  },
+  {
     id: 'text', icon: 'type', target: 'title',
     groups: [
       { id: 'font', open: true, target: 'title', controls: [S('systemFont', { labelKey: 'ctl.systemFont' }), S('fontStyle')] },

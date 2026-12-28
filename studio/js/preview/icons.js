@@ -71,6 +71,15 @@ export function padButton(id, size, color) {
   return `<span style="flex:none;display:inline-grid;place-items:center;min-width:${size}px;height:${size}px;padding:0 ${Math.round(size * 0.2)}px;box-sizing:border-box;border:${Math.max(2, Math.round(size / 18))}px solid ${col};border-radius:${Math.round(size * 0.3)}px;font:700 ${Math.round(size * 0.42)}px/1 system-ui,sans-serif;color:${col}">${esc(label)}</span>`;
 }
 
+/** the PS5's icon name behind a symbol field: x -> controller_key_face_cross, id:ps_plus -> ps_plus (buttonIcon() in theme.js) */
+const PAD_IDS = { x: 'face_cross', cross: 'face_cross', circle: 'face_circle', square: 'face_square', triangle: 'face_triangle', r1: 'r1', r2: 'r2', r3: 'r3', l1: 'l1', l2: 'l2', l3: 'l3',
+  options: 'options', create: 'create', ps: 'ps', touchpad: 'touchpad', up: 'arrow_up', down: 'arrow_down', left: 'arrow_left', right: 'arrow_right' };
+export function systemIconId(v) {
+  const id = String(v || '').trim().toLowerCase();
+  if (id.startsWith('id:')) return id.slice(3);
+  return Object.hasOwn(PAD_IDS, id) ? `controller_key_${PAD_IDS[id]}` : id;
+}
+
 /** profile avatar: a round demo picture */
 export function avatar(size) {
   return `<span style="display:block;width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#ffcf6b,#e0562f 70%);box-shadow:inset 0 0 0 2px rgba(255,255,255,.4)"><svg width="${size}" height="${size}" viewBox="0 0 48 48"><circle cx="24" cy="19" r="9" fill="#2a1a3a" opacity=".85"/><path d="M5 48c2-14 36-14 38 0z" fill="#2a1a3a" opacity=".85"/><circle cx="20.5" cy="18" r="1.6" fill="#ffd9a0"/><circle cx="27.5" cy="18" r="1.6" fill="#ffd9a0"/></svg></span>`;

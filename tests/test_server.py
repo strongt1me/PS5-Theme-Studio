@@ -27,6 +27,7 @@ ROOT = os.path.dirname(HERE)
 APP = os.path.join(ROOT, 'app')
 sys.path.insert(0, APP)
 import server  # noqa: E402
+from studiolib.theme_text import sys_icon_files  # noqa: E402
 
 # how often a server thread looks whether it is to stop: shutdown() waits up to this long (0.5 s by default,
 # which made every test with three servers 1.5 s slower)
@@ -207,6 +208,26 @@ class PackRules(ServerCase):
         self.assertEqual(sorted(n for n in z.namelist() if n != 'theme.json'),
                          ['fonts/Foo-Bold.ttf', 'fonts/Foo-Italic.ttf', 'fonts/Foo-Regular.ttf'])
 
+    def test_every_font_of_the_studio_is_taken_and_packed(self):
+        """The files the Studio copies into a theme: accepted as fonts, and the export brings them all."""
+        folder = os.path.join(ROOT, 'studio', 'assets', 'fonts')
+        with open(os.path.join(folder, 'fonts.json'), encoding='utf-8') as f:
+            fonts = json.load(f)['fonts']
+        self.setup_theme([])
+        for font in fonts:
+            for x in font['files']:
+                with open(os.path.join(folder, x['file']), 'rb') as f:
+                    self.assertEqual(self.post('/font?name=' + x['file'], f.read())[0], 200, x['file'])
+        for font in fonts:
+            files = [x['file'] for x in font['files']]
+            with self.subTest(font=font['name']):
+                self.assertEqual(self.post('/theme.js', "var THEME = {\n    systemFont: '%s',\n  };\n" % files[0])[0], 200)
+                z, _ = self.export()
+                self.assertEqual(sorted(n for n in z.namelist() if n != 'theme.json'), sorted('fonts/' + n for n in files))
+                for n in files:
+                    with open(os.path.join(folder, n), 'rb') as f:
+                        self.assertEqual(z.read('fonts/' + n), f.read(), n)
+
     def test_missing_file_is_counted_not_packed(self):
         self.setup_theme([('wallpaperOn', 'true'), ('wallpaper', "'gone.png'")])
         st, _, body = self.get('/themes/pack?name=T1&check=1')
@@ -310,6 +331,20 @@ class Safety(ServerCase):
         self.assertEqual(st, 200, body)
         err, plan = store.pack_plan('Fine', clamp=True)
         self.assertEqual((err, json.loads(plan['json'])['settings']['tileSize']), ('', 150))     # already in range
+
+    def test_pack_plan_takes_the_pictures_of_own_system_icons(self):
+        # the same list as tests/studio/sysicons.test.mjs: the Studio, the engine and the export read a value the same way
+        with open(os.path.join(HERE, 'sysicons_cases.json'), encoding='utf-8') as f:
+            cases = json.load(f)
+        for value, icons in cases:
+            self.assertEqual(sorted(set(sys_icon_files(value))), sorted(set(icons.values())), value)
+        raw = theme_json('Icons', {'sysIcons': 'search=a.png;power=b.png;game=a.png;new=gone.png'})
+        st, _, body = self.install(make_pack({'theme.json': raw, 'icons/a.png': PNG, 'icons/b.png': PNG, 'icons/unused.png': PNG}))
+        self.assertEqual(st, 200, body)
+        err, plan = self.httpd.backend.store.pack_plan('Icons')
+        self.assertEqual(err, '')
+        self.assertEqual(sorted(rel for rel, _, _ in plan['files']), ['icons/a.png', 'icons/b.png'])
+        self.assertEqual(plan['missing'], 1)      # new=gone.png: said, not left out silently
 
     def test_clamp_number_leaves_unknown_or_typed_values_alone(self):
         self.assertEqual(server.clamp_number('notAField', '999999999'), '999999999')     # no bounds known
