@@ -1490,8 +1490,8 @@
   "You have the latest version.": "Du hast die neueste Version.",
   "Your colours for the native background behind Settings, Trophies and the other system screens (also the Home with no game art): base + glow": "Deine Farben für den nativen Hintergrund hinter Einstellungen, Trophäen und den anderen Systembildschirmen (auch der Startbildschirm ohne Spielbild): Basis + Leuchten",
   "Your colours for the native background behind Settings, Trophies and the other system screens (also the Home with no game art): base + glow ·": "Deine Farben für den nativen Hintergrund hinter Einstellungen, Trophäen und den anderen Systembildschirmen (auch der Startbildschirm ohne Spielbild): Basis + Leuchten ·",
-  "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold and italic texts keep the PS5 bold and italic": "Deine Schrift in jedem Text der PS5-Menüs: Startbildschirm, Einstellungen, Benachrichtigungen; kein Neustart. Nur lateinische Buchstaben. Fette und kursive Texte behalten das fette und kursive Schriftbild der PS5",
-  "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold and italic texts keep the PS5 bold and italic ·": "Deine Schrift in jedem Text der PS5-Menüs: Startbildschirm, Einstellungen, Benachrichtigungen; kein Neustart. Nur lateinische Buchstaben. Fette und kursive Texte behalten das fette und kursive Schriftbild der PS5 ·",
+  "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold texts take the bold file of the font if there is one": "Deine Schrift in jedem Text der PS5-Menüs: Startbildschirm, Einstellungen, Benachrichtigungen; ohne Neustart. Nur lateinische Buchstaben. Fette Texte nehmen die fette Datei der Schrift, falls es eine gibt",
+  "Your font in every text of the PS5 menus: Home, Settings, notifications; no restart. Latin letters only. Bold texts take the bold file of the font if there is one ·": "Deine Schrift in jedem Text der PS5-Menüs: Startbildschirm, Einstellungen, Benachrichtigungen; ohne Neustart. Nur lateinische Buchstaben. Fette Texte nehmen die fette Datei der Schrift, falls es eine gibt ·",
   "Your image everywhere (Home, hubs, library), or your .mp4 video behind the Home; off = game art": "Dein Bild überall (Startbildschirm, Spielseiten, Spielebibliothek) oder dein .mp4-Video hinter dem Startbildschirm; aus = Spielbild",
   "Your image everywhere (Home, hubs, library), or your .mp4 video behind the Home; off = game art ·": "Dein Bild überall (Startbildschirm, Spielseiten, Spielebibliothek) oder dein .mp4-Video hinter dem Startbildschirm; aus = Spielbild ·",
   "Your images…": "Deine Bilder…",
@@ -1660,7 +1660,10 @@
   "The whole theme.js with the values of this theme. Only the values are kept (theme.json on the PS5); changes made here only take effect after <b>Apply</b>.": "Die gesamte theme.js mit den Werten dieses Themes. Nur die Werte werden behalten (theme.json auf der PS5); hier vorgenommene Änderungen wirken erst nach <b>Übernehmen</b>.",
   "· PS5 theme editor": "· PS5-Theme-Editor",
   "This is a modified version of ZhiThemes (PS5 Theme Studio: multilingual editor). It is not the original. Original project: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.": "Dies ist eine geänderte Version von ZhiThemes (PS5 Theme Studio: mehrsprachiger Editor). Sie ist nicht das Original. Originalprojekt: <a href=\"https://github.com/itsRealZhi/ZhiThemes\" target=\"_blank\" rel=\"noopener\">ZhiThemes by Zhi</a>.",
-  "Fewer options ▲": "Weniger Optionen ▲"
+  "Fewer options ▲": "Weniger Optionen ▲",
+  "Own system icons": "Eigene Systemsymbole",
+  "System icons": "Systemsymbole",
+  "Your own pictures for the PS5's system icons, wherever the theme runs: icon name = uploaded .png, one after the other with \";\" (made on the System icons page of PS5 Theme Studio)": "Eigene Bilder für die Systemsymbole der PS5, überall dort, wo das Theme läuft: Symbolname = hochgeladenes .png, mehrere mit „;“ getrennt (entsteht auf der Seite „Systemsymbole“ im PS5 Theme Studio)"
  },
  "templates": {
   "A short description of {0}:": "Eine kurze Beschreibung von {0}:",

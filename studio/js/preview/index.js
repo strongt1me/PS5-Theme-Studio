@@ -22,6 +22,7 @@
                              settings[k] ?? ctx.defaults[k]. Cheap: call it on every slider tick (measured in the harness).
        ctx = { defaults: {key: stock value ...}  // required, the stock values of every field
                assetUrl(kind, file) -> url       // kind: 'wallpapers' | 'icons' | 'fonts'
+               hasAsset(kind, file) -> bool      // optional: finds the bold / italic file next to the system font
              }
      setScene('home' | 'hub' | 'settings' | 'trophies')
      setCompare(bool)        show the stock PS5 look (the overrides are ignored) without losing scene / selection state
@@ -87,7 +88,7 @@ export function createPreview(host, options = {}) {
     const ctx = S.ctx;
     const E = effective(S.compare ? {} : S.settings, ctx.defaults || {});
     const rt = { assetUrl: ctx.assetUrl || ((k, f) => f), texts: options.texts || null, reducedMotion: reduce, hidden: S.hidden };
-    fonts.update(E, rt.assetUrl);
+    fonts.update(E, rt.assetUrl, ctx.hasAsset);
     home.update(E, rt);
     home.root.querySelectorAll(':scope > .pv-ui').forEach((u) => { u.hidden = S.scene !== 'home'; });
     Object.keys(scenes).forEach((n) => { if (n !== 'home') scenes[n].root.hidden = n !== S.scene; });

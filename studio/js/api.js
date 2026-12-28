@@ -89,6 +89,7 @@ export const api = {
   // covers: the games of the console and the pictures they use (kind: 'tile' | 'bg')
   ps5Games: () => get('/ps5/games'),
   ps5IconUrl: path => `${BASE}/ps5/icon?p=${enc(path)}`,
+  ps5SysIconUrl: name => `${BASE}/ps5/sysicon?name=${enc(name)}`,
   covers: () => get('/ps5/covers'),
   coverUrl: (kind, name) => `${BASE}/ps5/covers/file?kind=${kind}&name=${enc(name)}`,
   uploadCover: (kind, name, blob, onProgress, signal) => upload(`/ps5/covers/file?kind=${kind}&name=${enc(name)}`, blob, onProgress, signal),

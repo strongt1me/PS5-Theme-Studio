@@ -199,6 +199,23 @@ def is_icon_key(k):
     return k in ICON_KEYS or re.fullmatch(r'deco[0-9]Icon', k) is not None or re.fullmatch(r'footerIcon[0-9]', k) is not None
 
 
+_SYS_ICON = re.compile(r'\s*([a-z0-9_]{1,80})\s*=\s*([A-Za-z0-9][A-Za-z0-9._-]{0,78})\s*')
+
+
+def sys_icon_files(v):
+    """The picture files of a sysIcons value ('search=my.png;power=other.png'), each once, by the engine's rules
+    (sysIconMap in theme.js): system icon name = uploaded .png / .jpg; the first entry of a name counts."""
+    names, files = set(), []
+    for part in v.split(';'):
+        m = _SYS_ICON.fullmatch(part)
+        if not m or not m.group(2).lower().endswith(('.png', '.jpg', '.jpeg')) or m.group(1) in names:
+            continue
+        names.add(m.group(1))
+        if m.group(2) not in files:
+            files.append(m.group(2))
+    return files
+
+
 def unquote(v):
     return v[1:-1] if len(v) >= 2 and v[0] == "'" and v[-1] == "'" else ''
 

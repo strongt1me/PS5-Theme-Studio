@@ -293,6 +293,8 @@ class Editor:
         self.panel_skip = js_regex(src, 'PANEL_SKIP')
         self.pack_wall = js_regex(src, 'PACK_WALL')
         self.pack_icon = js_regex(src, 'PACK_ICON')
+        # the names of the PS5's system icons (iconid_<name> in Sce.PlayStation.PUI_UI3.rco)
+        self.system_icons = re.search(r"var SYSTEM_ICONS = '([a-z0-9_,]+)'", src).group(1).split(',')
         self.pack_font = js_regex(src, 'PACK_FONT')
         self.audio_file = js_regex(src, 'AUDIO_FILE')
         self.select_re = jsre(re.search(r'else if \(/(Align\$\|\^elementFont[^\n]*?)/\.test\(f\.key\)\)', src).group(1))
@@ -882,6 +884,7 @@ def build():
     doc['colorKeys'] = color_keys
     doc['personalKeys'] = PERSONAL
     doc['rangeExceptions'] = exceptions
+    doc['systemIcons'] = ed.system_icons
     doc['fields'] = fields
     return doc, ed
 

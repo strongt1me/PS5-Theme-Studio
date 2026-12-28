@@ -1,0 +1,17 @@
+[
+ ["", {}],
+ ["search=my.png", {"search": "my.png"}],
+ ["search=my.png;power=other-1.PNG", {"search": "my.png", "power": "other-1.PNG"}],
+ [" search = my.png ; ;power=b.jpg;", {"search": "my.png", "power": "b.jpg"}],
+ ["search=a.png;search=b.png", {"search": "a.png"}],
+ ["search=same.png;power=same.png", {"search": "same.png", "power": "same.png"}],
+ ["search", {}],
+ ["search=", {}],
+ ["=a.png", {}],
+ ["Search=a.png", {}],
+ ["search=a.gif;power=b.webp;game=c.jpeg", {"game": "c.jpeg"}],
+ ["search=.a.png;power=_a.png;game=-a.png", {}],
+ ["search=a=b.png", {}],
+ ["search=a b.png", {}],
+ ["search=a.png,power=b.png", {}]
+]

@@ -29,6 +29,12 @@ original ZhiThemes source tree (<https://github.com/itsRealZhi/ZhiThemes>), not 
 
 - **Empty tab picture** (`theme/particles/ui_empty_box.png`): "box open" by Royyan Wijaya from [Noun Project](https://thenounproject.com/) (CC BY 3.0).
 
+## Fonts of the Studio
+
+The 24 fonts to choose from (`studio/assets/fonts/`) come from [Google Fonts](https://github.com/google/fonts), commit `d50d12f162efc7bde4ce60f64b03949c56c9f317`. All are under the SIL Open Font License 1.1, Permanent Marker under the Apache License 2.0; the licence of each font is in `studio/assets/fonts/licenses/`. Caveat, Cinzel, Montserrat, Nunito and Oxanium are changed: `tools/build_fonts.py` makes fixed Regular and Bold cuts from the variable fonts, because the PS5 shows one cut per file. The other files are unchanged.
+
+**Caveat** by Impallari Type, **Patrick Hand** by Patrick Wagesreiter, **Shadows Into Light** by Kimberly Geswein, **Indie Flower** by Kimberly Geswein, **Architects Daughter** by Kimberly Geswein, **Permanent Marker** by Font Diner, **Orbitron** by Matt McInerney, **Audiowide** by Astigmatic, **Oxanium** by Severin Meyer, **Rajdhani** by Indian Type Foundry, **Press Start 2P** by CodeMan38, **VT323** by Peter Hull, **Montserrat** by Julieta Ulanovsky, Sol Matas, Juan Pablo del Peral, Jacques Le Bailly, **Poppins** by Indian Type Foundry, Jonny Pinhorn, Ninad Kale, **Nunito** by Vernon Adams, Cyreal, Jacques Le Bailly, **Quicksand** by Andrew Paglinawan, **Comfortaa** by Johan Aakerlund, **Barlow** by Jeremy Tribby, **Bebas Neue** by Ryoichi Tsunekawa, **Bangers** by Vernon Adams, **Righteous** by Astigmatic, **Lobster** by Impallari Type, **Cinzel** by Natanael Gama, **Creepster** by Sideshow.
+
 ## Example themes
 
 The ready-made themes in `ZhiThemes-themes.zip` on the Releases page (previews in `default_themes/previews/` of the ZhiThemes source). Each picture, video and font keeps its own license; the links below are where they come from.

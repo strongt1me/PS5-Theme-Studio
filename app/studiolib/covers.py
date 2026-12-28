@@ -23,6 +23,7 @@ CHOICE_ENTRY = {
     'customBgChoice': re.compile(r'^([A-Za-z]{4}[0-9]{5}):([0-9]{1,6})$'),
 }
 FOCUS_SHAPES = ('', 'vertical', 'steam')
+SYS_ICON = re.compile(r'[a-z0-9_]{1,80}')     # the name of a system icon: the payload reads its picture from the console
 ICON_ROOTS = ('/user/app/', '/user/appmeta/', '/system_ex/rnps/apps/')
 IMAGE_MIME = {'png': 'image/png', 'jpg': 'image/jpeg', 'svg': 'image/svg+xml'}
 IMAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'"
@@ -120,6 +121,9 @@ class CoversApi:
         if sub == 'icon' and not rest:
             only('GET')
             return self._cv_icon(q)
+        if sub == 'sysicon' and not rest:
+            only('GET')
+            return self._cv_sysicon(q)
         if sub == 'covers':
             if not rest:
                 only('GET')
@@ -202,6 +206,14 @@ class CoversApi:
         data = self._cv_fetch('/icon?p=' + urllib.parse.quote(p, safe='/'), 'no such icon', 4 << 20,
                               ('png', 'jpg', 'svg'))
         self._cv_image(data, 300)
+
+    def _cv_sysicon(self, q):
+        """The console's own picture of a system icon (Systemsymbole page). It is only passed on, never stored."""
+        name = q.get('name', '')
+        if not SYS_ICON.fullmatch(name):
+            raise ApiError(400, 'bad-name', 'not a system icon name')
+        data = self._cv_fetch('/sysicon?name=' + name, 'no such icon on this firmware', 4 << 20, ('png', 'jpg', 'svg'))
+        self._cv_image(data, 86400)
 
     def _cv_fetch(self, path, missing, limit, kinds):
         """A picture from the console: its bytes, or an ApiError (404 / 502). The answer must be a picture of `kinds`."""

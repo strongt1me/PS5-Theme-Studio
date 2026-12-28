@@ -9,6 +9,8 @@ import { F, field, stock, effective, normalize, displayFactor, toDisplay, fromDi
 import { openColorPicker, DEFAULT_SWATCHES } from './colorpicker.js';
 import { toast, menu } from './kit.js';
 import { MUSIC_ACCEPT } from '../music.js';
+import { bundledFont, bundledFonts, loadBundledFonts, takeBundledFont } from '../fonts.js';
+import { pickFont } from './fontpicker.js';
 
 export function inferKind(f) {
   if (f.kind) return f.kind;
@@ -359,23 +361,40 @@ function fileField(spec, f, ctx) {
   return { el: c.el, refresh, keys: [k] };
 }
 
-// ------------------------------------------------------------------ font (system fonts + upload)
+// ------------------------------------------------------------------ font (the PS5's, the Studio's, upload)
 function fontField(spec, f, ctx) {
   const k = f.key, s = ctx.session;
   const sel = h('select', { class: 'select', 'aria-label': fieldText(f).label });
   const fileInput = h('input', { type: 'file', hidden: true, accept: '.otf,.ttf,.ttc' });
   const up = h('button', { class: 'btn sm', type: 'button', onClick: () => fileInput.click() }, icon('upload'), t('font.upload'));
-  const c = chrome(spec, f, ctx, [k], h('div', { class: 'col', style: { gap: '8px' } }, sel, h('div', { class: 'row' }, up), fileInput));
+  const look = h('button', { class: 'btn sm', type: 'button', onClick: async () => { const font = await pickFont(String(s.get(k) || '')); if (font) take(font); } }, icon('type'), t('font.gallery'));
+  const c = chrome(spec, f, ctx, [k], h('div', { class: 'col', style: { gap: '8px' } }, sel, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, look, up), fileInput));
   const build = () => {
     const cur = String(s.get(k) || '');
     const sys = optionsOf(f, {});
     const own = s.assets.filter(a => a.kind === 'fonts').map(a => a.file);
-    sel.replaceChildren(...sys.map(o => h('option', { value: o.value }, o.value === '' ? t('font.stock') : o.label)),
-      ...own.filter(x => !sys.some(o => o.value === x)).map(x => h('option', { value: x }, `${x} (${t('font.yours')})`)));
+    const group = (label, list) => (list.length ? [h('optgroup', { label }, list)] : []);
+    const opt = (value, label) => h('option', { value }, label);
+    look.hidden = !bundledFonts().length;
+    sel.replaceChildren(opt('', t('font.stock')),
+      ...group(t('font.ours'), bundledFonts().map(x => opt(x.files[0].file, x.name))),
+      ...group(t('font.ps5'), sys.filter(o => o.value !== '').map(o => opt(o.value, o.label))),
+      ...group(t('font.yours'), own.filter(x => !bundledFont(x) && !sys.some(o => o.value === x)).map(x => opt(x, x))));
     if (cur && ![...sel.options].some(o => o.value === cur)) sel.append(h('option', { value: cur }, cur));
     sel.value = cur;
   };
-  sel.addEventListener('change', () => s.set(k, sel.value, { label: fieldText(f).label }));
+  /* one of the Studio's fonts: its files go into the theme first, then the field points at them */
+  async function take(font) {
+    sel.disabled = look.disabled = true;
+    try { s.set(k, await takeBundledFont(s, font), { label: fieldText(f).label }); }
+    catch (e) { toast(t('font.failed', { name: font.name }), { kind: 'err' }); console.warn(e); build(); }
+    finally { sel.disabled = look.disabled = false; }
+  }
+  sel.addEventListener('change', () => {
+    const font = bundledFont(sel.value);
+    if (font) take(font); else s.set(k, sel.value, { label: fieldText(f).label });
+  });
+  if (!bundledFonts().length) loadBundledFonts().then(build, e => console.warn(e));
   fileInput.addEventListener('change', async () => {
     const file = fileInput.files[0];
     if (!file) return;

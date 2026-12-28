@@ -1,13 +1,15 @@
 /* Custom fonts of a theme (systemFont, systemFontBold/Italic/BoldItalic, elementFont) loaded with the FontFace API.
    The preview only sets CSS variables; text uses the classes .pv-fn / .pv-fb / .pv-fi / .pv-fbi / .pv-fe (preview.css). */
 
+import { bundledFont, styleSibling } from '../fonts.js';
+
 const STOCK = '"SST","Segoe UI Variable Display","Segoe UI","Helvetica Neue",Arial,system-ui,sans-serif';
 const KINDS = [
-  ['n', 'systemFont'],
-  ['b', 'systemFontBold'],
-  ['i', 'systemFontItalic'],
-  ['bi', 'systemFontBoldItalic'],
-  ['e', 'elementFont']
+  ['n', 'systemFont', ''],
+  ['b', 'systemFontBold', 'Bold'],
+  ['i', 'systemFontItalic', 'Italic'],
+  ['bi', 'systemFontBoldItalic', 'BoldItalic'],
+  ['e', 'elementFont', '']
 ];
 
 /* the PS5's own font files (font fields offer them without a file in the theme): the preview has no copy,
@@ -31,7 +33,9 @@ export function createFonts(root) {
     const entry = { file, url, family: '', face: null };
     loaded.set(kind, entry);
     try {
-      const face = new FontFace(family, `url("${url}")`);
+      /* a variable font shows its default cut on the PS5: the same one here */
+      const cut = bundledFont(file)?.weight;
+      const face = new FontFace(family, `url("${url}")`, cut ? { weight: String(cut) } : {});
       entry.face = face;
       face.load().then(() => {
         if (loaded.get(kind) !== entry) return;
@@ -44,10 +48,15 @@ export function createFonts(root) {
   }
 
   /** set the --pv-fam-* variables from the effective settings; returns true when something changed */
-  function update(E, assetUrl) {
+  function update(E, assetUrl, hasAsset) {
     const owner = { E, assetUrl };
-    KINDS.forEach(([k, key]) => {
-      const file = typeof E[key] === 'string' ? E[key] : '';
+    const has = (file) => !!hasAsset && hasAsset('fonts', file);
+    const base = typeof E.systemFont === 'string' ? E.systemFont : '';
+    KINDS.forEach(([k, key, style]) => {
+      let file = typeof E[key] === 'string' ? E[key] : '';
+      /* no file of its own for bold / italic: apply_system_font() of the payload takes the one next to the system font,
+         else the system font without the style, or the PS5's own (systemFontMissing 'system') */
+      if (!file && style && base) file = styleSibling(base, style, has) || (E.systemFontMissing === 'system' ? '' : base);
       const e = loaded.get(k);
       const url = file && !PS5_FONTS.has(file) ? assetUrl('fonts', file) : '';
       if (!e || e.file !== file || e.url !== url) {
@@ -64,7 +73,7 @@ export function createFonts(root) {
     const normal = fam('n') || STOCK;
     const set = (name, v) => { if (rootEl._f && rootEl._f[name] === v) return; (rootEl._f || (rootEl._f = {}))[name] = v; rootEl.style.setProperty(name, v); };
     set('--pv-fam-n', normal);
-    // bold / italic use the PS5's own fonts unless the theme brings one
+    // no system font: bold / italic are the PS5's own
     set('--pv-fam-b', fam('b') || STOCK);
     set('--pv-w-b', fam('b') ? '400' : '700');
     set('--pv-fam-i', fam('i') || STOCK);

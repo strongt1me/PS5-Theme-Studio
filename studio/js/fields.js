@@ -1,6 +1,6 @@
 // Field metadata (data/fields.json) + value helpers. A theme stores only the keys that differ from stock.
 
-export const F = { list: [], byKey: Object.create(null), sections: [], colorGroups: [], personal: new Set(), ready: false };
+export const F = { list: [], byKey: Object.create(null), sections: [], colorGroups: [], personal: new Set(), systemIcons: [], ready: false };
 
 export async function loadFields() {
   if (F.ready) return F;
@@ -12,6 +12,7 @@ export async function loadFields() {
   F.sections = d.sections;
   F.colorGroups = d.colorKeys || [];
   F.personal = new Set(d.personalKeys || []);
+  F.systemIcons = d.systemIcons || [];
   F.ready = true;
   return F;
 }

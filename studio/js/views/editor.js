@@ -2,7 +2,7 @@
 
 import { h, cx, mount, throttleRaf, debounce, clamp, downloadBlob } from '../util.js';
 import { icon } from '../icons.js';
-import { t, onLang, fieldText, sectionTitle, lang, optionLabel } from '../i18n.js';
+import { t, has, onLang, fieldText, sectionTitle, lang, optionLabel } from '../i18n.js';
 import { api } from '../api.js';
 import { app, emit, on, go } from '../state.js';
 import { F, field, isVisible } from '../fields.js';
@@ -40,6 +40,8 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   let palette = [], wallLum = null, pv = null;
   const registry = new Set(); // built controls currently in the panel
   const openGroups = new Set(JSON.parse(localStorage.getItem('studio.open') || '["presets","accent","rounding","shape","count","focus","wallpaper","fade","tabs","quick","font","title","glow","anims","music","videosound","sys","offline","hiderow"]'));
+  /* a page with one group only starts with it open */
+  for (const c of CATEGORIES) if (c.groups.length === 1) openGroups.add(c.groups[0].id);
 
   // ------------------------------------------------------------------ control context
   const ctx = {
@@ -114,7 +116,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   const pvHost = h('div', { style: { position: 'absolute', inset: 0 } });
   const frame = h('div', { class: 'stage-frame' }, pvHost);
   const defaults = Object.fromEntries(F.list.map(f => [f.key, f.default]));
-  const pctx = { defaults, assetUrl: (kind, file) => session.assetUrl(kind, file) };
+  const pctx = { defaults, assetUrl: (kind, file) => session.assetUrl(kind, file), hasAsset: (kind, file) => session.assets.some(a => a.kind === kind && a.file === file) };
   const updatePreview = throttleRaf(() => { if (pv) pv.update(session.settings, pctx); });
 
   async function mountPreview() {
@@ -152,7 +154,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     rail.replaceChildren(...CATEGORIES.map(c => {
       const n = c.advanced ? Object.keys(session.settings).filter(k => field(k) && !field(k).personal).length : session.changedCount(categoryKeys(c));
       const b = h('button', { type: 'button', 'aria-current': String(state.cat === c.id), 'data-tip': t(`cat.${c.id}.desc`), onClick: () => { setCategory(c.id); editorEl.classList.add('panel-open'); } },
-        icon(c.icon), h('span', null, t(`cat.${c.id}`)), n ? h('span', { class: 'badge-dot', 'aria-label': String(n) }, String(n)) : null);
+        icon(c.icon), h('span', null, t(has(`cat.${c.id}.rail`) ? `cat.${c.id}.rail` : `cat.${c.id}`)), n ? h('span', { class: 'badge-dot', 'aria-label': String(n) }, String(n)) : null);
       if (c.id === 'advanced') b.style.marginTop = 'auto';
       return b;
     }));

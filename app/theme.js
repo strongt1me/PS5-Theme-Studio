@@ -204,6 +204,8 @@
     profileDetachedX: 1740,  /* detached profile: distance from the left (1740) */
     profileDetachedY: 960,   /* detached profile: distance from the top (960) */
     iconsNav: true,          /* controller: icons moved out of the top bar are reached from the row and from each other by where they are (true) */
+    /* --- system icons --- */
+    sysIcons: '',            /* your own pictures for the PS5's system icons, wherever the theme runs: 'search=my.png;settings=other.png' (icon name = uploaded .png); empty = stock ('') */
     /* --- clock --- */
     clockGap: 0,             /* extra space between the icons and the clock (0) */
     clockX: 0,               /* move only the clock, + = right (0) */
@@ -1106,6 +1108,55 @@
   }
   function iconComponent() {
     return T.IconPS || (T.rn && T.rn.IconPS) || null;
+  }
+  /* ---- own pictures for system icons (sysIcons) ----
+     'search=my.png;power=other.png' -> {search: '<theme>/icons/my.png', ...}.
+     Every IconPS element with one of these names gets the picture's path as
+     its iconId, the way searchIcon / settingsIcon already draw a .png. Only
+     the IconPS element itself: the buttons around it keep the PS5's name
+     (the top bar code compares it). */
+  var sysIconMemo = null;
+  function sysIconMap() {
+    var v = typeof THEME.sysIcons === 'string' ? THEME.sysIcons : '';
+    if (sysIconMemo && sysIconMemo.text === v) return sysIconMemo;
+    var map = Object.create(null), n = 0;
+    v.split(';').forEach(function (part) {
+      var m = /^\s*([a-z0-9_]{1,80})\s*=\s*([A-Za-z0-9][A-Za-z0-9._-]{0,78})\s*$/.exec(part);
+      if (!m || !/\.(png|jpe?g)$/i.test(m[2]) || map[m[1]]) return;
+      map[m[1]] = ztPath('icons', m[2]);
+      n++;
+    });
+    if (n) log('system icons: ' + n + ' own pictures');
+    return (sysIconMemo = { text: v, map: map, n: n });
+  }
+  function sysIconsUsed() { return sysIconMap().n > 0; }
+  /* the picture's path for a system icon name, '' = stock */
+  function sysIconPath(id) {
+    return (typeof id === 'string' && sysIconMap().map[id]) || '';
+  }
+  function isIconPS(type) {
+    return !!type && (type === T.IconPS || typeName(type) === 'IconPS');
+  }
+  function swapSysIcon(type, props) {
+    var id = props.iconId;
+    if (typeof id !== 'string' || !id) return;
+    /* debug log: which icon names an app draws, and with what component */
+    if (DEBUG.on && !T.done['icon drawn ' + id]) {
+      T.done['icon drawn ' + id] = true;
+      log('icon drawn: ' + id + ' (' + (isIconPS(type) ? 'IconPS' : typeName(type)) + ')', 'D');
+    }
+    var own = sysIconPath(id);
+    if (!own || !isIconPS(type)) return;
+    props.iconId = own;
+    if (!T.done['system icon ' + id]) done('system icon ' + id + ' = ' + own);
+  }
+  /* a system icon the theme draws itself: the own picture as an Image (null = stock) */
+  function sysIconImage(id, key, style) {
+    var own = sysIconPath(id);
+    if (!own || !T.React || !T.rn || !T.rn.Image) return null;
+    var p = { source: { uri: 'file://' + own }, resizeMode: 'contain', style: style };
+    if (key) p.key = key;
+    return T.React.createElement(T.rn.Image, p);
   }
 
   /* ---- fonts: weight and italic ----
@@ -8834,6 +8885,14 @@
                           : text;
           var iconId = buttonIcon(THEME['footerIcon' + (i + 1)]);
           var Icon = iconId ? iconComponent() : null;
+          var ownSt = { width: THEME.footerIconSize || 40, height: THEME.footerIconSize || 40, marginRight: 12 };
+          if (items.length) ownSt.marginLeft = THEME.footerSpacing;
+          var ownIcon = iconId ? sysIconImage(iconId, 'b' + i, ownSt) : null;
+          if (ownIcon) {
+            items.push(pulseWrap('b' + i, THEME['footerIcon' + (i + 1)], ownIcon));
+            items.push(withShadow(React, rn, 'r' + i, text, t, shadowPx('footerShadow')));
+            return;
+          }
           if (iconId && !Icon && !T.done['IconPS missing']) {
             T.done['IconPS missing'] = true;
             log('footer: IconPS not found');
@@ -9077,7 +9136,8 @@
       var n = String(t.e[i] | 0) + (THEME.fakeTrophiesTotals && t.d ? '/' + (t.d[i] | 0) : '');
       items.push(React.createElement(rn.View, { key: 'g' + i, style: { flexDirection: 'row', alignItems: 'center',
                                                                       marginLeft: i ? Math.round(px * 0.9) : 0 } }, [
-        Icon ? React.createElement(Icon, { key: 'i', iconId: id, style: { width: size, height: size, marginRight: Math.round(px * 0.3) } }) : null,
+        sysIconImage(id, 'i', { width: size, height: size, marginRight: Math.round(px * 0.3) }) ||
+          (Icon ? React.createElement(Icon, { key: 'i', iconId: id, style: { width: size, height: size, marginRight: Math.round(px * 0.3) } }) : null),
         React.createElement(rn.Text, { key: 'n', style: text }, n)
       ]));
     });
@@ -9175,6 +9235,8 @@
       return rn.Image ? React.createElement(rn.Image, { source: { uri: 'file://' + path }, resizeMode: 'contain',
                                                          style: { width: size, height: size } }) : null;
     }
+    var ownIcon = sysIconImage(buttonIcon(v) || v.trim(), '', { width: size, height: size });
+    if (ownIcon) return ownIcon;
     var Icon = iconComponent(), id = iconOnThisFw(Icon, buttonIcon(v) || v.trim());
     if (!id) return null;
     var st = { width: size, height: size };
@@ -11665,6 +11727,9 @@
     if (typeof fn !== 'function' || fn.__theme) return fn;
     var wrapped = function (type, props) {
       if (props && typeof props.testID === 'string') bbTestId(props.testID);
+      if (props && typeof props === 'object' && props.iconId && (sysIconsUsed() || DEBUG.on)) {
+        try { swapSysIcon(type, props); } catch (e) { T.errors++; logE('system icon: ' + e); }
+      }
       if (SYS_APP) {
         if (props && typeof props === 'object') {
           if (DEBUG.sys) {
@@ -12281,7 +12346,7 @@
     if (!T.Fragment && exp && exp.Fragment) T.Fragment = exp.Fragment;
     var needed = (APP === 'home' && !PLAIN) || APP === 'library' || SYS_APP || (APP === 'media' && (THEME.hideMediaButtons || THEME.hideHints || THEME.titleX || THEME.titleY ||
                                                                                              THEME.titleFontSize || THEME.titleColor || THEME.titleFontStyle)) || THEME.measureScreen || DEBUG.on || titleMode() !== 'game' || THEME.fontStyle ||
-                 THEME.tileNameFontStyle || THEME.searchIcon || THEME.settingsIcon ||
+                 THEME.tileNameFontStyle || THEME.searchIcon || THEME.settingsIcon || sysIconsUsed() ||
                  THEME.searchDetached || THEME.settingsDetached || THEME.profileDetached || THEME.iconsNav ||
                  THEME.fakeTrophies || THEME.folders || THEME.menuMove || THEME.menuNoDim ||
                  THEME.tabsPillOn || THEME.playInfoOn || THEME.animToast || THEME.animButtons || THEME.debugOverlay ||
@@ -12940,6 +13005,10 @@
         findReact(exp);
         hookOptionsMenu(exp);
         return;
+      }
+      /* own system icons: the icon component, also in the apps that return below */
+      if (!T.IconPS && sysIconsUsed()) {
+        try { if (exp.IconPS && typeof exp.IconPS !== 'string') T.IconPS = exp.IconPS; } catch (e) {}
       }
       /* settings (NPXS40008) and trophies (NPXS40025): only their own look */
       if (SYS_APP) {

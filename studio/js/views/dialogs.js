@@ -11,6 +11,7 @@ import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { renderThumb } from '../gfx.js';
 import { makeThumb } from './thumbs.js';
 import { openReport } from './submit.js';
+import { iconLabel } from '../ui/sysicons.js';
 
 const dotFor = s => ({ online: 'ok', checking: 'busy', offline: 'err' }[s] || '');
 
@@ -231,6 +232,7 @@ export async function openSend(name, session) {
 // ---------------------------------------------------------------- health
 export function openHealth(session, ctx, onFix) {
   const items = checkTheme(session, ctx);
+  for (const { vars } of items) if (vars?.icons) vars.names = vars.icons.slice(0, 5).map(iconLabel).join(', ') + (vars.icons.length > 5 ? ' …' : '');
   const ico = { ok: 'check', info: 'info', warn: 'warn', err: 'warn' };
   const list = h('div', { class: 'health-list' }, items.map(it => h('div', { class: cx('health-item', it.level) }, icon(ico[it.level], 18),
     h('div', { class: 'grow' }, h('b', null, t(`health.${it.id}.title`, it.vars)), h('p', null, t(`health.${it.id}.text`, it.vars))),

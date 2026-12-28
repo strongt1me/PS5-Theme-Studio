@@ -218,7 +218,7 @@ class Ps5Api:
     def _api_ps5(self, method, parts, only, q=None):
         be = self.be
         sub = parts[1] if len(parts) > 1 else ''
-        if sub in ('games', 'icon', 'covers'):
+        if sub in ('games', 'icon', 'sysicon', 'covers'):
             return self._api_covers(method, parts, only, q or {})
         if sub in ('home', 'live'):
             return self._api_home(method, parts, only, q or {})

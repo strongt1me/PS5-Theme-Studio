@@ -983,6 +983,49 @@ def main():
           b'    sys_lang = 1;\n'
           b'  snprintf(req.message, sizeof(req.message), "%s", zt_i18n::prefixed(text, sys_lang).c_str());\n',
           count=2)
+    # the pictures of sysIcons ('search=my.png;power=other.png') go into a .ztheme made on the PS5 too
+    # (the same rules as sys_icon_files() in app/studiolib/theme_text.py and sysIconMap() in theme.js)
+    patch(install,
+          b'/* the editor\'s packUsed: is the field\'s picture / video shown? */\n',
+          b'/* PS5 Theme Creator edition: the picture files of a sysIcons value */\n'
+          b'std::vector<std::string> sys_icon_files(const std::string &v) {\n'
+          b'  std::vector<std::string> names, files;\n'
+          b'  auto trim = [](const std::string &s) {\n'
+          b'    const size_t a = s.find_first_not_of(" \\t"), b = s.find_last_not_of(" \\t");\n'
+          b'    return a == std::string::npos ? std::string() : s.substr(a, b - a + 1);\n'
+          b'  };\n'
+          b'  size_t at = 0;\n'
+          b'  while (at <= v.size()) {\n'
+          b'    size_t end = v.find(\';\', at);\n'
+          b'    if (end == std::string::npos)\n'
+          b'      end = v.size();\n'
+          b'    const std::string part = v.substr(at, end - at);\n'
+          b'    at = end + 1;\n'
+          b'    const size_t eq = part.find(\'=\');\n'
+          b'    if (eq == std::string::npos)\n'
+          b'      continue;\n'
+          b'    const std::string id = trim(part.substr(0, eq)), file = trim(part.substr(eq + 1));\n'
+          b'    bool ok = !id.empty() && id.size() <= 80 && name_ok(file) && ends_any(file, {".png", ".jpg", ".jpeg"});\n'
+          b'    for (char c : id)\n'
+          b'      ok = ok && ((c >= \'a\' && c <= \'z\') || (c >= \'0\' && c <= \'9\') || c == \'_\');\n'
+          b'    if (!ok || std::find(names.begin(), names.end(), id) != names.end())\n'
+          b'      continue;\n'
+          b'    names.push_back(id);\n'
+          b'    if (std::find(files.begin(), files.end(), file) == files.end())\n'
+          b'      files.push_back(file);\n'
+          b'  }\n'
+          b'  return files;\n'
+          b'}\n'
+          b'\n'
+          b'/* the editor\'s packUsed: is the field\'s picture / video shown? */\n',
+          done=b'std::vector<std::string> sys_icon_files(')
+    patch(install,
+          b'      else if (pack_font(k) && std::find(fonts.begin(), fonts.end(), v) != fonts.end()) {\n',
+          b'      else if (k == "sysIcons") {\n'
+          b'        for (const std::string &f : sys_icon_files(v))\n'
+          b'          add("icons", f);\n'
+          b'      } else if (pack_font(k) && std::find(fonts.begin(), fonts.end(), v) != fonts.end()) {\n',
+          done=b'k == "sysIcons"')
 
     # 9. another HEN loaded after this one: our module leaves before the other one's goes in
     patch(main_cpp,
