@@ -826,7 +826,7 @@
   "cat.sysicons.rail": "Icônes système",
   "cat.sysicons.desc": "Vos propres images pour les icônes de la PS5.",
   "grp.sysicons": "Icônes personnelles",
-  "sysicons.note": "Cliquez sur une icône et choisissez votre image (PNG à fond transparent ou SVG). Valable sur l’écran d’accueil, la page du jeu, dans la bibliothèque, les Paramètres et les Trophées, pas dans le Centre de contrôle. Expérimental : vérifiez le résultat sur votre PS5.",
+  "sysicons.note": "Cliquez sur une icône et choisissez votre image (PNG à fond transparent ou SVG). Valable sur l’écran d’accueil, la page du jeu, dans la bibliothèque et les Paramètres, pas dans le Centre de contrôle ; pas encore testé dans les Trophées. Expérimental : vérifiez le résultat sur votre PS5.",
   "sysicons.noConsole": "La PS5 ne répond pas : ses icônes n’apparaissent ici que par leur nom. Vous pouvez quand même choisir vos images.",
   "sysicons.search": "Chercher une icône",
   "sysicons.show": "Icônes affichées",

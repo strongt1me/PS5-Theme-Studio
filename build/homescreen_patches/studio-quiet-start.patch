@@ -1,0 +1,100 @@
+From 2f417669b4271928f4cba7036420bfe0aac11535 Mon Sep 17 00:00:00 2001
+From: strongt1me <279990554+strongt1me@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 23:31:40 +0100
+Subject: [PATCH] Keep the menu closed when PS5 Theme Studio starts the program
+
+The payload of PS5 Theme Studio starts Home Screen Manager next to its
+theme. With "always open" in the settings (the default, so it is there
+for everyone who used Home Screen Manager on its own before), the menu
+opened in the console's browser each time, although nobody asked for it.
+
+The payload now leaves studio_start.txt in the data folder just before
+the start. The file is taken away at once, and the menu stays closed for
+that one start. The settings are not changed, and every other start works
+as before. A file older than five minutes does not count.
+---
+ src/main.c         | 22 +++++++++++++++++++---
+ tests/test_host.py | 29 +++++++++++++++++++++++++++++
+ 2 files changed, 48 insertions(+), 3 deletions(-)
+
+diff --git a/src/main.c b/src/main.c
+index 59c0b11..7013a62 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -4710,6 +4710,20 @@ static int first_start_since_boot(void) {
+   return first;
+ }
+ 
++/* PS5 Theme Studio's payload starts this program next to its theme; nobody asked for the menu then. It leaves
++ * studio_start.txt in the data folder just before it does, and the menu stays closed for that one start, whatever the
++ * settings say (they are not changed). The file is taken away at once; one that is older than five minutes belongs to
++ * a start that never came and does not count. */
++static int started_by_studio(void) {
++  char path[320];
++  struct stat st;
++  snprintf(path, sizeof(path), "%s/studio_start.txt", g_data_dir);
++  if (stat(path, &st)) return 0;
++  if (unlink(path)) hh_log("startup: studio_start.txt can't be removed (%s)", strerror(errno));
++  long age = (long)(time(NULL) - st.st_mtime);
++  return age > -60 && age <= 300;
++}
++
+ static int open_server(void) {
+   int s = socket(AF_INET, SOCK_STREAM, 0);
+   if (s < 0) return -1;
+@@ -5818,10 +5832,12 @@ int main(void) {
+ 
+   if (g_cfg.auto_check && g_cfg.repo[0]) upd_start_check(1);
+ 
+-  int open_menu = (g_cfg.open_browser == 1 ||
++  int by_studio = started_by_studio();
++  int open_menu = !by_studio && (g_cfg.open_browser == 1 ||
+                    (g_cfg.open_browser == 2 && (was_running || !first_boot_start)));
+-  hh_log("startup: menu mode %d, already running %d, first start since boot %d -> %s",
+-         g_cfg.open_browser, was_running, first_boot_start, open_menu ? "open menu" : "quiet");
++  hh_log("startup: menu mode %d, already running %d, first start since boot %d%s -> %s",
++         g_cfg.open_browser, was_running, first_boot_start, by_studio ? ", started by PS5 Theme Studio" : "",
++         open_menu ? "open menu" : "quiet");
+   if (open_menu && plat_launch_browser(url))
+     plat_notify(nt("Home Screen Manager: couldn't open the browser.\nUse http://%s:%d from a phone/PC."),
+                 ip[0] ? ip : "<PS5-IP>", HH_PORT);
+diff --git a/tests/test_host.py b/tests/test_host.py
+index 3144c7f..1ddaede 100755
+--- a/tests/test_host.py
++++ b/tests/test_host.py
+@@ -1072,6 +1072,35 @@ def startup_mode_tests(tmp):
+     check(http("GET", "/api/status")[1]["settings"]["open_browser"] == 1, "unknown value treated as 'open'")
+     menu = http("GET", "/", raw=True)[1]
+     check(b"Quiet when started by Autoload" in menu and b"sw_autoclose" not in menu, "menu shows the three choices")
++    s.stop()
++
++    # started by the payload of PS5 Theme Studio, which leaves studio_start.txt first: quiet once, in every mode
++    note = os.path.join(data, "studio_start.txt")
++    settings = os.path.join(data, "settings.txt")
++
++    def leave_note(age=0):
++        with open(note, "w") as f:
++            f.write("1\n")
++        os.utime(note, (time.time() - age, time.time() - age))
++
++    for mode, boot in ((1, "boot-4"), (2, "boot-4")):   # 2 on a second start in the same boot would open it too
++        s = Server(appdb, data, {"HH_BOOT_ID": boot})
++        http("POST", "/api/settings?open_browser=%d" % mode)
++        s.stop()
++        leave_note()
++        before = open(settings).read()
++        s = Server(appdb, data, {"HH_BOOT_ID": boot})
++        check(not opened(s), "started by PS5 Theme Studio, menu mode %d: no window" % mode)
++        check(", started by PS5 Theme Studio -> quiet" in http("GET", "/api/diag", raw=True)[1].decode(), "decision logged")
++        check(not os.path.exists(note), "its note is gone at once")
++        check(open(settings).read() == before, "the settings stay as they were")
++        s.stop()
++        s = Server(appdb, data, {"HH_BOOT_ID": boot})
++        check(opened(s), "the next start without the note opens the menu as set")
++        s.stop()
++    leave_note(age=3600)
++    s = Server(appdb, data, {"HH_BOOT_ID": "boot-4"})
++    check(opened(s) and not os.path.exists(note), "a note from an hour ago doesn't count, and goes away")
+ 
+     # the menu's collapsible sections, in order, and what is in each
+     m = menu.decode()

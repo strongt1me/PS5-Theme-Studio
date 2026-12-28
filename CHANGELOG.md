@@ -7,12 +7,16 @@
 
 ## Unreleased
 
+- **System icons (experimental):** Under *System icons* in the editor you replace the PS5's own icons, for example the magnifier, the gear or the icons in Settings, by pictures of your own (PNG or SVG), up to 40 per theme. They work in the top bar, the Game Library, on the game page and in Settings, not in the Control Center. While a button is selected, the PS5 may tint the picture.
+- **24 fonts:** *Browse fonts* shows 24 freely licensed fonts, each in its own look. The one you choose goes into the theme.
 - **Start-up sound (experimental):** Under Home screen > Start-up sound you replace the sound the PS5 makes when it is switched on, or the one when it comes back from rest mode, by a WAV or MP3 file of your own, up to 32 MB. Your sound is converted on the PS5 to exactly the format and length of the original; you can adjust its volume.
 - **Restore original:** Before anything is written, Home Screen Manager saves the original on the console and checks that copy; without a checked copy nothing is written. "Restore original" puts the file back byte for byte, and so does "Undo everything I changed" in Home Screen Manager.
-- **Tested:** On two PS5s with firmware 12.00 and 13.60 the power-on sound and the wake-up sound were replaced, heard, and restored byte for byte. The power-on sound also plays after a restart. On 13.60 only Home Screen Manager ran for this, not the whole payload. Other firmware has not been tried.
+- **Tested:** On two PS5s with firmware 12.00 and 13.60 the power-on sound and the wake-up sound were replaced, heard, and restored byte for byte. The power-on sound also plays after a restart. On 13.60 the whole payload has now been tried too: sending a theme, a supplied font, own system icons in the four places named above, and the start of Home Screen Manager. Own system icons have not been tried on 12.00 nor in Trophies; other firmware has not been tried at all.
+- **No window after loading:** Home Screen Manager no longer opens its menu in the PS5 browser when the payload starts it, even if it had been used without PS5 Theme Studio before. Its own setting for this stays as it is and still counts when you start it yourself.
+- **Other programs are left alone:** After a restart of the PS5, the payload could end another program while loading, for example the ELF loader; then Home Screen Manager did not start, and other apps could not reach the loader. It now ends only an earlier start of itself. The mistake was in the original ZhiThemes and in every version before this one.
 - **Restart needed:** A Home Screen Manager that is running already stays the old one. Restart the PS5 after the update and load PS5 Theme Studio again.
-- **Source:** The start-up sound is a part PS5 Theme Studio adds to Home Screen Manager 2.5 (`build/homescreen_patches/studio-boot-sound.patch`); the changed source is attached to the release.
-- **Guides:** The quick start guide, the manual and the FAQ describe the start-up sound in all five languages.
+- **Source:** The start-up sound and the start without the menu are parts PS5 Theme Studio adds to Home Screen Manager 2.5 (`build/homescreen_patches/studio-boot-sound.patch` and `studio-quiet-start.patch`); the changed source is attached to the release.
+- **Guides:** The quick start guide, the manual and the FAQ describe the start-up sound in all five languages, the manual also the system icons and the fonts.
 
 ## 1.0.12 – 2026-12-28
 

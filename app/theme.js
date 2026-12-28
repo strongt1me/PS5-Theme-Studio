@@ -1112,9 +1112,13 @@
   /* ---- own pictures for system icons (sysIcons) ----
      'search=my.png;power=other.png' -> {search: '<theme>/icons/my.png', ...}.
      Every IconPS element with one of these names gets the picture's path as
-     its iconId, the way searchIcon / settingsIcon already draw a .png. Only
-     the IconPS element itself: the buttons around it keep the PS5's name
-     (the top bar code compares it). */
+     its iconId, the way searchIcon / settingsIcon already draw a .png, and so
+     does the PS5's own (native) part of a button, which gets the name as
+     "icon". A Settings row (RCTMenuListButton icon="network") only passes
+     that on and draws from a picture address (cxml://ui3/iconid_network) in
+     another field: seen on 13.60, where the row kept the stock icon with a
+     path in "icon". The parts around them keep the PS5's name: apps compare
+     it. The buttons of the top bar get theirs in topIcons() (barIcon). */
   var sysIconMemo = null;
   function sysIconMap() {
     var v = typeof THEME.sysIcons === 'string' ? THEME.sysIcons : '';
@@ -1137,17 +1141,63 @@
   function isIconPS(type) {
     return !!type && (type === T.IconPS || typeName(type) === 'IconPS');
   }
+  function isNativePart(type) { return typeof type === 'string' && type.slice(0, 3) === 'RCT'; }
   function swapSysIcon(type, props) {
-    var id = props.iconId;
+    var native = isNativePart(type);
+    swapIconProp(type, props, 'iconId', isIconPS(type) || native);
+    if (!native) return;
+    var name = props.icon;
+    swapIconProp(type, props, 'icon', true);
+    /* a part with an own picture but no address in it: what it has, once, for finding out how it draws */
+    if (!swapIconUris(props) && props.icon !== name && !T.done['icon fields ' + type]) {
+      T.done['icon fields ' + type] = true;
+      log('system icon ' + name + ': no picture address in ' + type + ' (' + Object.keys(props).map(function (k) {
+        return k === 'children' ? k : k + '=' + sysValue(props[k]);
+      }).join(' ').slice(0, 1500) + ')');
+    }
+  }
+  /* cxml://ui3/iconid_<name> in a native part's fields: a string, { uri } or a list of those */
+  function ownIconUri(v) {
+    var m = typeof v === 'string' && /^cxml:\/\/[^\/]+\/iconid_([a-z0-9_]+)$/.exec(v), own = m && sysIconPath(m[1]);
+    if (!own) return '';
+    if (!T.done['system icon ' + m[1]]) done('system icon ' + m[1] + ' = ' + own);
+    return 'file://' + own;
+  }
+  function ownIconSource(v) {
+    var uri = ownIconUri(v && typeof v === 'object' ? v.uri : v);
+    if (!uri || typeof v === 'string') return uri;
+    var out = {};
+    for (var k in v) out[k] = v[k];
+    out.uri = uri;
+    return out;
+  }
+  function swapIconUris(props) {
+    var n = 0;
+    for (var k in props) {
+      var v = props[k], own;
+      if (!v || k === 'children' || k === 'style' || (typeof v !== 'string' && typeof v !== 'object')) continue;
+      if (Array.isArray(v)) {
+        if (v.length > 8) continue;
+        own = v.map(function (x) { return ownIconSource(x) || x; });
+        if (own.every(function (x, i) { return x === v[i]; })) continue;
+      } else if (!(own = ownIconSource(v))) continue;
+      props[k] = own;
+      n++;
+    }
+    return n;
+  }
+  function swapIconProp(type, props, key, draws) {
+    var id = props[key];
     if (typeof id !== 'string' || !id) return;
     /* debug log: which icon names an app draws, and with what component */
-    if (DEBUG.on && !T.done['icon drawn ' + id]) {
-      T.done['icon drawn ' + id] = true;
-      log('icon drawn: ' + id + ' (' + (isIconPS(type) ? 'IconPS' : typeName(type)) + ')', 'D');
+    if (DEBUG.on) {
+      var by = isIconPS(type) ? 'IconPS' : typeName(type), line = 'icon drawn: ' + id + ' (' + by + ')';
+      if (!T.iconsDrawn) T.iconsDrawn = Object.create(null);
+      if (!T.iconsDrawn[line]) { T.iconsDrawn[line] = true; log(line, 'D'); }
     }
-    var own = sysIconPath(id);
-    if (!own || !isIconPS(type)) return;
-    props.iconId = own;
+    var own = draws && sysIconPath(id);
+    if (!own) return;
+    props[key] = own;
     if (!T.done['system icon ' + id]) done('system icon ' + id + ' = ' + own);
   }
   /* a system icon the theme draws itself: the own picture as an Image (null = stock) */
@@ -3711,6 +3761,13 @@
     if (/\.(png|jpe?g|dds)$/i.test(v)) return ztPath('icons', v);
     return v;
   }
+  /* the symbol of a top bar button: the field's own, else the PS5's (id); a
+     name with a picture in sysIcons becomes that picture. The button takes it
+     itself: what it draws inside is not an IconPS element with an iconId */
+  function barIcon(v, id) {
+    var n = iconValue(v) || id;
+    return sysIconPath(n) || n;
+  }
   /* where an icon is on the screen: free ones at their X/Y, the bar ones at
      the stock place (measured: search 1358, settings 1462, profile 1566, y 35)
      plus the bar and icon offsets */
@@ -4133,8 +4190,8 @@
         setTimeout(function () { ls.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
       }
       var preI = props.testID === 'system-search' ? 'search' : 'settings';
-      var v = iconValue(THEME[preI + 'Icon']);
-      if (v && 'iconId' in props) {
+      var v = barIcon(THEME[preI + 'Icon'], preI);
+      if (v !== preI && 'iconId' in props) {
         props.iconId = v;
         if (!T.done['icon ' + preI]) done('icon ' + preI + ' = ' + v);
       }
@@ -4143,16 +4200,16 @@
     if (!THEME.iconsNav) return;
     /* module 270 Button (search / settings): icon = the iconId */
     if (props.iconSize && props.icon != null && 'legacy' in props && typeof props.onFocus === 'function') {
-      var pre = props.icon === (iconValue(THEME.searchIcon) || 'search') ? 'search'
-              : props.icon === (iconValue(THEME.settingsIcon) || 'settings') ? 'settings' : null;
+      var pre = props.icon === barIcon(THEME.searchIcon, 'search') ? 'search'
+              : props.icon === barIcon(THEME.settingsIcon, 'settings') ? 'settings' : null;
       if (pre) {
         props.ref = keepRef(pre, props.ref);
         iconKeys(pre, props);
         return;
       }
       /* the extra bar buttons (same Button): their ref, for left from the row */
-      var bpre = THEME.powerBtnOn && props.icon === (iconValue(THEME.powerBtnIcon) || 'power') ? 'powerBtn'
-               : THEME.trophyBtnOn && props.icon === (iconValue(THEME.trophyBtnIcon) || 'trophies') ? 'trophyBtn' : null;
+      var bpre = THEME.powerBtnOn && props.icon === barIcon(THEME.powerBtnIcon, 'power') ? 'powerBtn'
+               : THEME.trophyBtnOn && props.icon === barIcon(THEME.trophyBtnIcon, 'trophies') ? 'trophyBtn' : null;
       if (bpre) {
         props.ref = keepRef(bpre, props.ref);
         ['up', 'down', 'left', 'right'].forEach(function (d) {
@@ -4344,7 +4401,7 @@
     };
     if (THEME.powerBtnOn && Btn) {
       out.push(place('zt-bar-power', 'powerBtn', THEME.powerBtnX, THEME.powerBtnY, powerRef,
-        [button('power', iconValue(THEME.powerBtnIcon) || 'power', tx('power'), function () {
+        [button('power', barIcon(THEME.powerBtnIcon, 'power'), tx('power'), function () {
           var m = menuRef.current;
           if (!T.done['power menu ref']) done('power menu ref (' + (m ? Object.keys(m).concat(Object.keys(Object.getPrototypeOf(m) || {})).join(',').slice(0, 200) : 'none') + ')');
           try { if (m && typeof m.open === 'function') m.open(); else log('power menu: no open()'); } catch (e) { log('power menu open: ' + e); }
@@ -4365,7 +4422,7 @@
     if (THEME.trophyBtnOn && Btn) {
       if (T.useLink) out.push(React.createElement(TrophyOpener, { key: 'zt-bar-trophy-link' }));
       out.push(place('zt-bar-trophy', 'trophyBtn', THEME.trophyBtnX, THEME.trophyBtnY, null,
-        button('trophy', iconValue(THEME.trophyBtnIcon) || 'trophies', 'Trophies', function () {
+        button('trophy', barIcon(THEME.trophyBtnIcon, 'trophies'), 'Trophies', function () {
           log('trophies button: ' + TROPHY_LINK + (typeof T.trophyOpen === 'function' ? '' : ' (no useLink)'));
           try { if (typeof T.trophyOpen === 'function') T.trophyOpen(); } catch (e) { log('trophies button: ' + e); }
         })));
@@ -11727,7 +11784,7 @@
     if (typeof fn !== 'function' || fn.__theme) return fn;
     var wrapped = function (type, props) {
       if (props && typeof props.testID === 'string') bbTestId(props.testID);
-      if (props && typeof props === 'object' && props.iconId && (sysIconsUsed() || DEBUG.on)) {
+      if (props && typeof props === 'object' && (props.iconId || (isNativePart(type) && (props.icon || props.source))) && (sysIconsUsed() || DEBUG.on)) {
         try { swapSysIcon(type, props); } catch (e) { T.errors++; logE('system icon: ' + e); }
       }
       if (SYS_APP) {

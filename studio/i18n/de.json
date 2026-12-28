@@ -826,7 +826,7 @@
   "cat.sysicons.rail": "System­symbole",
   "cat.sysicons.desc": "Eigene Bilder für die Symbole der PS5.",
   "grp.sysicons": "Eigene Symbole",
-  "sysicons.note": "Klicke auf ein Symbol und wähle dein Bild (PNG mit durchsichtigem Hintergrund oder SVG). Gilt auf dem Startbildschirm, der Spielseite, in Bibliothek, Einstellungen und Trophäen, nicht im Kontrollzentrum. Experimentell: Prüfe das Ergebnis auf deiner PS5.",
+  "sysicons.note": "Klicke auf ein Symbol und wähle dein Bild (PNG mit durchsichtigem Hintergrund oder SVG). Gilt auf dem Startbildschirm, der Spielseite, in Bibliothek und Einstellungen, nicht im Kontrollzentrum; in den Trophäen noch nicht geprüft. Experimentell: Prüfe das Ergebnis auf deiner PS5.",
   "sysicons.noConsole": "Die PS5 antwortet nicht: Ihre Symbole erscheinen hier nur mit Namen. Eigene Bilder kannst du trotzdem wählen.",
   "sysicons.search": "Symbol suchen",
   "sysicons.show": "Angezeigte Symbole",

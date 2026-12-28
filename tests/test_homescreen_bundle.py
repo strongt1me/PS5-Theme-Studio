@@ -119,7 +119,7 @@ class Bundle(unittest.TestCase):
 
     def test_the_studio_s_own_addition_is_named_too(self):
         """the start-up sounds are no pull request: they are described in words wherever the source is"""
-        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch",))
+        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch", "studio-quiet-start.patch"))
         with open(os.path.join(hb.PATCH_DIR, hb.ADDITIONS[0]), "rb") as f:
             patch = f.read()
         files = sorted(set(re.findall(rb"^\+\+\+ b/(\S+)$", patch, re.M)))
@@ -136,6 +136,19 @@ class Bundle(unittest.TestCase):
         self.assertEqual(sorted(set(re.findall(rb'"(\w+\.at9)"', added))), [b"sfx_coldboot.at9", b"sfx_warmboot.at9"])
         for doc, word in (("NOTICE", "start-up sound"), ("MODIFICATIONS.md", "start-up sound"), ("CREDITS.md", "start-up sound"),
                           ("README.md", "start-up sound"), ("README.de.md", "Startton")):
+            with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
+                self.assertIn(word, f.read(), doc)
+
+    def test_the_quiet_start_is_named_too(self):
+        with open(os.path.join(hb.PATCH_DIR, "studio-quiet-start.patch"), "rb") as f:
+            patch = f.read()
+        files = sorted(set(re.findall(rb"^\+\+\+ b/(\S+)$", patch, re.M)))
+        self.assertEqual(files, [b"src/main.c", b"tests/test_host.py"])
+        part = hb.STUDIO_CHANGES[hb.STUDIO_CHANGES.index("## A start without the menu"):hb.STUDIO_CHANGES.index("Nothing else was changed")]
+        for word in ("`src/main.c`", "`tests/test_host.py`", "`studio_start.txt`"):
+            self.assertIn(word, part)
+        for doc, word in (("NOTICE", "keeps its menu"), ("MODIFICATIONS.md", "studio-quiet-start.patch"), ("CREDITS.md", "without its menu"),
+                          ("README.md", "without its menu"), ("README.de.md", "ohne Fenster")):
             with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
                 self.assertIn(word, f.read(), doc)
 
@@ -526,12 +539,25 @@ class Patches(unittest.TestCase):
         self.assertTrue(retire.endswith("  return false;\n}\n"))
 
     def test_first_settings_are_written_only_when_there_are_none(self):
-        first = self.src[self.src.index("void zt_hh_first_settings() {"):self.src.index("bool zt_send_elf(")]
+        first = self.src[self.src.index("const char *zt_hh_data_dir() {"):self.src.index("bool zt_send_elf(")]
         self.assertIn('write_text(file, "open_browser=2\\n")', first)
         self.assertIn("if (stat(file.c_str(), &st) == 0)\n    return;", first)
         self.assertLess(first.index("if (stat(file.c_str(), &st) == 0)"), first.index("write_text("))
         self.assertIn('"/user/data/homescreenmanager"', first)
         self.assertIn('"/user/data/homehider"', first)
+
+    def test_the_start_by_the_payload_never_opens_the_menu(self):
+        # the note goes next to the settings right before the ELF, and away again when the ELF could not be sent
+        start = self.src[self.src.index("bool zt_hh_start(const char *why) {"):self.src.index("bool zt_ls_wanted()")]
+        self.assertIn('return std::string(zt_hh_data_dir()) + "/studio_start.txt"', self.src)
+        self.assertLess(start.index("zt_hh_first_settings();"), start.index('write_text(note, "1\\n")'))
+        self.assertLess(start.index('write_text(note, "1\\n")'), start.index("zt_send_elf("))
+        self.assertLess(start.index("zt_send_elf("), start.index("unlink(note.c_str());"))
+        self.assertEqual(self.src.count("unlink(note.c_str());"), 1)
+        # Home Screen Manager reads the same name
+        self.assertIn("studio-quiet-start.patch", hb.ADDITIONS)
+        with open(os.path.join(hb.PATCH_DIR, "studio-quiet-start.patch"), encoding="utf-8") as f:
+            self.assertIn('+  snprintf(path, sizeof(path), "%s/studio_start.txt", g_data_dir);', f.read())
 
     def test_liveshell_only_while_it_is_wanted_and_its_port_is_free(self):
         ls = self.src[self.src.index("bool zt_ls_wanted()"):self.src.index('"""', self.src.index("bool zt_ls_wanted()"))]

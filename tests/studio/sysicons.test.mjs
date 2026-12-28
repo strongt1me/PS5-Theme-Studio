@@ -24,11 +24,12 @@ function engine(sysIcons, { debug = false } = {}) {
   const IconPS = function IconPS() {};
   const T = { done: {}, IconPS, rn: { Image: 'Image' }, React: { createElement: (type, props) => ({ type, props }) } };
   const typeName = x => (typeof x === 'string' ? x : x.displayName || x.name || 'anon');
-  const api = new Function('THEME', 'T', 'DEBUG', 'ztPath', 'typeName', 'log', 'done',
+  const sysValue = v => (typeof v === 'function' ? 'fn' : JSON.stringify(v));
+  const api = new Function('THEME', 'T', 'DEBUG', 'ztPath', 'typeName', 'log', 'done', 'sysValue',
     `${cut(ENGINE, '  function iconComponent() {', '  /* ---- fonts: weight and italic ----')}
      return { sysIconMap, sysIconsUsed, sysIconPath, swapSysIcon, sysIconImage };`)(
     { sysIcons }, T, { on: debug }, (kind, name) => `/theme/${kind}/${name}`, typeName,
-    m => logs.push(String(m)), m => { T.done[m] = true; logs.push(`done: ${m}`); });
+    m => logs.push(String(m)), m => { T.done[m] = true; logs.push(`done: ${m}`); }, sysValue);
   return Object.assign(api, { logs, IconPS });
 }
 const swap = (x, type, iconId) => { const p = { iconId }; x.swapSysIcon(type, p); return p.iconId; };
@@ -96,9 +97,42 @@ test('engine: only the icon element itself changes, and only once', () => {
   assert.equal(swap(x, { displayName: 'IconPS' }, 'search'), '/theme/icons/my.png');
   assert.equal(swap(x, x.IconPS, 'settings'), 'settings');
   assert.equal(swap(x, function Button() {}, 'search'), 'search');
-  assert.equal(swap(x, 'RCTView', 'search'), 'search');
   assert.equal(swap(x, x.IconPS, '/theme/icons/my.png'), '/theme/icons/my.png');
   for (const id of ['constructor', '__proto__', 'toString', '', null, 5, {}]) assert.equal(swap(x, x.IconPS, id), id);
+});
+
+test('engine: the PS5\'s own (native) parts get the name as "icon": Settings rows, buttons in the library and Media', () => {
+  const x = engine('network=n.png;search=s.png');
+  const icon = (type, props) => { const p = { ...props }; x.swapSysIcon(type, p); return p; };
+  assert.deepEqual(icon('RCTMenuListButton', { itemId: 'id_network', icon: 'network' }), { itemId: 'id_network', icon: '/theme/icons/n.png' });
+  assert.deepEqual(icon('RCTButton', { icon: 'search', testID: 'mc-utility-search-btn' }).icon, '/theme/icons/s.png');
+  assert.equal(icon('RCTImageView', { iconId: 'search' }).iconId, '/theme/icons/s.png');
+  assert.equal(icon('RCTMenuListButton', { icon: 'sound' }).icon, 'sound');
+  // the parts around them keep the PS5's name, and only a name is replaced
+  assert.equal(icon(function MenuListButton() {}, { icon: 'network' }).icon, 'network');
+  assert.equal(icon('Button', { icon: 'network' }).icon, 'network');
+  for (const v of [32, null, undefined, '', { uri: 'network' }, '/theme/icons/n.png']) assert.equal(icon('RCTMenuListButton', { icon: v }).icon, v);
+});
+
+test('engine: a Settings row draws from a picture address, in whatever field it is', () => {
+  const x = engine('network=n.png');
+  const part = (type, props) => { const p = { ...props }; x.swapSysIcon(type, p); return p; };
+  const stock = Object.freeze({ uri: 'cxml://ui3/iconid_network', width: 48 }), own = { uri: 'file:///theme/icons/n.png', width: 48 };
+  const row = part('RCTMenuListButton', { icon: 'network', image: stock, label: { type: 'Text' }, iconUri: 'cxml://ui3/iconid_network', onPress() {} });
+  assert.deepEqual([row.image, row.iconUri, row.label], [own, 'file:///theme/icons/n.png', { type: 'Text' }]);
+  assert.equal(stock.uri, 'cxml://ui3/iconid_network');
+  assert.deepEqual(part('RCTImageView', { source: stock, src: [stock] }), { source: own, src: [own] });
+  // other pictures, other icons, and the parts around the native one stay
+  for (const uri of ['cxml://ui3/iconid_sound', 'cxml://CommonAssets/system_assets_avatarBackGround', '/x/iconid_network', 'cxml://ui3/iconid_constructor']) {
+    const p = { source: { uri }, src: [{ uri }] };
+    assert.deepEqual(part('RCTImageView', p), p);
+  }
+  assert.deepEqual(part(function Image() {}, { source: stock }).source, stock);
+  assert.ok(!x.logs.some(l => l.includes('no picture address')));
+  // a part that shows no address says once what it has
+  part('RCTMenuListItem', { icon: 'network', itemId: 'a' }); part('RCTMenuListItem', { icon: 'network', itemId: 'b' });
+  assert.deepEqual(x.logs.filter(l => l.includes('no picture address')),
+    ['system icon network: no picture address in RCTMenuListItem (icon="/theme/icons/n.png" itemId="a")']);
 });
 
 test('engine: icons the theme draws itself, and the names in the debug log', () => {
@@ -108,7 +142,8 @@ test('engine: icons the theme draws itself, and the names in the debug log', () 
     { type: 'Image', props: { key: 'i', source: { uri: 'file:///theme/icons/g.png' }, resizeMode: 'contain', style: { width: 9 } } });
   const d = engine('', { debug: true });
   swap(d, d.IconPS, 'network'); swap(d, d.IconPS, 'network'); swap(d, function Row() {}, 'sound');
-  assert.deepEqual(d.logs, ['icon drawn: network (IconPS)', 'icon drawn: sound (Row)']);
+  d.swapSysIcon('RCTMenuListButton', { icon: 'network' });
+  assert.deepEqual(d.logs, ['icon drawn: network (IconPS)', 'icon drawn: sound (Row)', 'icon drawn: network (RCTMenuListButton)']);
 });
 
 /* the whole engine in a stand-in app: a small webpack runtime with React Native, React and the jsx runtime */
@@ -134,6 +169,8 @@ function run(app, value, extra = '') {
         exports.many = j.jsxs(IconPS, { iconId: 'network' }).props.iconId;
         exports.stock = j.jsx(IconPS, { iconId: 'sound' }).props.iconId;
         exports.row = j.jsx(Row, { iconId: 'network' }).props.iconId;
+        exports.list = j.jsx('RCTMenuListButton', { icon: 'network' }).props.icon;
+        exports.uri = j.jsx('RCTImageView', { source: { uri: 'cxml://ui3/iconid_network' } }).props.source.uri;
       } };
     const cache = {};
     function req(id) { if (cache[id]) return cache[id].exports; const m = cache[id] = { i: id, exports: {} }; mods[id].call(m.exports, m, m.exports, req); return m.exports; }
@@ -147,8 +184,36 @@ test('the whole engine swaps the icon in every app the theme runs in', () => {
   const own = '/user/data/ZhiThemes/Themes/T/icons/n.png';
   for (const app of ['home', 'hub', 'media', 'library', 'settings', 'trophy']) {
     const r = run(app, 'network=n.png');
-    assert.deepEqual(r.out, { icon: own, many: own, stock: 'sound', row: 'network' }, `${app}\n${r.logs.join('\n')}`);
+    assert.deepEqual(r.out, { icon: own, many: own, stock: 'sound', row: 'network', list: own, uri: `file://${own}` }, `${app}\n${r.logs.join('\n')}`);
     assert.ok(!r.errors, app);
-    assert.deepEqual(run(app, '').out, { icon: 'network', many: 'network', stock: 'sound', row: 'network' }, app);
+    assert.deepEqual(run(app, '').out, { icon: 'network', many: 'network', stock: 'sound', row: 'network', list: 'network', uri: 'cxml://ui3/iconid_network' }, app);
   }
+});
+
+test('the top bar: Search and Settings are buttons that draw their icon inside, so the button gets the picture', () => {
+  const dir = '/user/data/ZhiThemes/Themes/T/icons/';
+  const bar = (value, fields = {}) => {
+    const T = { done: {}, sysBtn: 1 }, THEME = { sysIcons: value, iconsNav: true, searchIcon: '', settingsIcon: '', powerBtnIcon: '', trophyBtnIcon: '', powerBtnOn: true, trophyBtnOn: true, ...fields };
+    const refs = [];
+    const topIcons = new Function('THEME', 'T', 'DEBUG', 'ztPath', 'typeName', 'log', 'done', 'keepRef', 'iconKeys', 'barKey',
+      `${cut(ENGINE, '  function iconComponent() {', '  /* ---- fonts: weight and italic ----')}
+       ${cut(ENGINE, '  function iconValue(v) {', '  /* where an icon is on the screen')}
+       ${cut(ENGINE, '  function topIcons(props, type) {', '  function seeRow(props) {')}
+       return topIcons;`)(THEME, T, {}, (kind, name) => `/user/data/ZhiThemes/Themes/T/${kind}/${name}`, () => 'anon', () => {}, m => { T.done[m] = true; },
+      pre => { refs.push(pre); return pre; }, () => {}, () => () => {});
+    const icon = id => { const p = { testID: `system-${id}`, iconId: id }; topIcons(p, function Button() {}); return p.iconId; };
+    const known = value => { const p = { iconSize: 1, icon: value, legacy: false, onFocus() {} }; topIcons(p); return p.ref; };
+    return { search: icon('search'), settings: icon('settings'), known };
+  };
+  assert.deepEqual((({ search, settings }) => ({ search, settings }))(bar('')), { search: 'search', settings: 'settings' });
+  const own = bar('search=s.png;settings=z.png;power=p.png;trophies=t.png');
+  assert.deepEqual([own.search, own.settings], [`${dir}s.png`, `${dir}z.png`]);
+  // moving between the icons with the controller still knows the buttons, now by their picture
+  assert.deepEqual(['s.png', 'z.png', 'p.png', 't.png'].map(f => own.known(dir + f)), ['search', 'settings', 'powerBtn', 'trophyBtn']);
+  const stock = bar('');
+  assert.deepEqual(['search', 'settings', 'power', 'trophies'].map(stock.known), ['search', 'settings', 'powerBtn', 'trophyBtn']);
+  // the older field goes first; a system icon named there can have a picture of its own
+  assert.equal(bar('search=s.png', { searchIcon: 'mine.png' }).search, `${dir}mine.png`);
+  assert.equal(bar('trophy=t.png', { searchIcon: 'trophy' }).search, `${dir}t.png`);
+  assert.equal(bar('search=s.png', { searchIcon: 'trophy' }).search, 'trophy');
 });

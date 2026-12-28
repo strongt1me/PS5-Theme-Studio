@@ -75,7 +75,9 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    opens its menu in the PS5 browser at every start unless its settings say
                    otherwise: when it has none yet, the payload writes open_browser=2 (quiet on the
                    first start after a boot, its Autoload mode); settings made in it are never
-                   changed. The Tools menu gets "Home Screen Manager: <address>" (opens its menu in
+                   changed. The start by the payload itself is always quiet: it leaves
+                   studio_start.txt in the data folder just before, and our Home Screen Manager
+                   keeps its menu closed for that one start. The Tools menu gets "Home Screen Manager: <address>" (opens its menu in
                    the PS5 browser) and an on/off item; turning it on asks the payload
                    (ZhiThemes/homehider_start) to start it within 3 s.
                    LiveShell (the live wallpaper) is started the same way while
@@ -120,6 +122,11 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    crash it). The log says which step failed, with its errno. The injector's own English
                    notification ("ELF failed to inject!") is gone: it came before the second try, and
                    the payload says it itself when both failed, now after a ShellUI restart too.
+15. main.cpp       the payload ends an earlier start of itself, nothing else. The original ends whatever
+                   program has the number in watcher.pid; the file outlives a restart of the PS5, and
+                   the numbers are given out again: on a PS5 with firmware 13.60 it was the ELF loader's.
+                   Now the program must have this payload's name and must have been running already when
+                   the file was written; the log names a program that was left alone.
 """
 import os
 import sys
@@ -255,6 +262,40 @@ static std::string zt_open_browser(const std::string &url) {
   }
   pthread_detach(t);
   return "";
+}
+
+"""
+
+# 15. only an earlier start of this payload is ended (main.cpp, before stop_previous_watcher())
+WATCHER_FUNCS = r"""
+std::string proc_entries(pid_t pid, bool threads);
+template <typename F> void each_entry(const std::string &buf, F f);
+
+/* PS5 Theme Studio: watcher.pid outlives a restart of the PS5, and the numbers
+   are given out again from the start. On 29/12 the number of the watcher from
+   before the restart belonged to the ELF loader: it was ended, and Home Screen
+   Manager could not be started. The program with that number is an earlier start
+   of this payload only when it has this payload's name and was already running
+   when the file was written; every other one is left alone. (A real old watcher
+   this does not recognise stops by itself, see still_the_watcher().) */
+bool zt_is_old_watcher(pid_t pid) {
+  long start = 0;
+  std::string name, own;
+  each_entry(proc_entries(pid, false), [&](const struct kinfo_proc &kp) {
+    if (start)
+      return;
+    start = (long)kp.ki_start.tv_sec;
+    name.assign(kp.ki_comm, strnlen(kp.ki_comm, sizeof(kp.ki_comm)));
+  });
+  each_entry(proc_entries(getpid(), false), [&](const struct kinfo_proc &kp) {
+    if (own.empty())
+      own.assign(kp.ki_comm, strnlen(kp.ki_comm, sizeof(kp.ki_comm)));
+  });
+  struct stat st = {};
+  if (stat(kPidFile, &st) == 0 && start > 0 && start <= (long)st.st_mtime && name == own)
+    return true;
+  logf("pid %d in watcher.pid is another program now (%s), left alone", (int)pid, name.empty() ? "?" : name.c_str());
+  return false;
 }
 
 """
@@ -551,7 +592,7 @@ bool zt_hh_retire_old() {
    are never changed. Home Hider's folder is moved to the new place by Home
    Screen Manager itself at its first start, and only while the new one is not
    there: so the line goes where the data is. */
-void zt_hh_first_settings() {
+const char *zt_hh_data_dir() {
   static const char kDirNew[] = "/user/data/homescreenmanager";
   static const char kDirOld[] = "/user/data/homehider";
   struct stat st = {};
@@ -560,6 +601,19 @@ void zt_hh_first_settings() {
     mkdir(kDirNew, 0777);
     dir = kDirNew;
   }
+  return dir;
+}
+
+/* The start by this payload never opens the menu, whatever those settings say
+   (someone who used Home Screen Manager before has "always open" in them):
+   this note next to them keeps it closed for one start. Our Home Screen
+   Manager takes the note away when it starts
+   (build/homescreen_patches/studio-quiet-start.patch). */
+std::string zt_hh_quiet_note() { return std::string(zt_hh_data_dir()) + "/studio_start.txt"; }
+
+void zt_hh_first_settings() {
+  struct stat st = {};
+  const char *dir = zt_hh_data_dir();
   const std::string file = std::string(dir) + "/settings.txt";
   if (stat(file.c_str(), &st) == 0)
     return;
@@ -638,7 +692,11 @@ bool zt_hh_start(const char *why) {
     return false;
   }
   zt_hh_first_settings();
+  const std::string note = zt_hh_quiet_note();
+  if (!write_text(note, "1\n"))
+    logf("homescreen: cannot write %s: %s (its menu may open)", note.c_str(), strerror(errno));
   if (!zt_send_elf("Home Screen Manager " ZT_HH_VERSION, zt_hh_elf, (size_t)(zt_hh_elf_end - zt_hh_elf), ZT_HH_SIZE)) {
+    unlink(note.c_str());
     notify("ZhiThemes: Home Screen Manager could not be started (no ELF loader on port %d).", kLoaderPort);
     return false;
   }
@@ -1105,6 +1163,15 @@ def main():
           b'    return zt_open_browser(std::string("http://") + (net ? ip : "127.0.0.1") + ":4444");\n'
           b'  }\n' % rel.HOMEPAGE.encode(),
           done=b'static std::string zt_open_browser(')
+
+    # 15. the number in watcher.pid can belong to another program after a restart of the PS5
+    patch(main_cpp,
+          b'\nvoid stop_previous_watcher() {\n',
+          WATCHER_FUNCS.encode('utf-8') + b'void stop_previous_watcher() {\n',
+          done=b'bool zt_is_old_watcher(pid_t pid) {')
+    patch(main_cpp,
+          b'    if (old > 1 && old != getpid() && kill(old, 0) == 0) {\n',
+          b'    if (old > 1 && old != getpid() && kill(old, 0) == 0 && zt_is_old_watcher(old)) {\n')
 
     # 14. a second try when the module does not go in, and which step failed
     injector = os.path.join(src, "libNineS", "src", "injector.c")

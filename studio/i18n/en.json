@@ -826,7 +826,7 @@
   "cat.sysicons.rail": "System icons",
   "cat.sysicons.desc": "Your own pictures for the PS5’s icons.",
   "grp.sysicons": "Own icons",
-  "sysicons.note": "Click an icon and choose your picture (a PNG with a see-through background or an SVG). Works on the Home screen, the game page, in the library, Settings and Trophies, not in the Control Center. Experimental: check the result on your PS5.",
+  "sysicons.note": "Click an icon and choose your picture (a PNG with a see-through background or an SVG). Works on the Home screen, the game page, in the library and Settings, not in the Control Center; not tried in Trophies yet. Experimental: check the result on your PS5.",
   "sysicons.noConsole": "The PS5 does not answer: its icons appear here by name only. You can still choose your own pictures.",
   "sysicons.search": "Search icons",
   "sysicons.show": "Icons shown",

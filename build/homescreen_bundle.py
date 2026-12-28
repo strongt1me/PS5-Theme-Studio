@@ -10,8 +10,8 @@ screen; Home Hider had it built in, Home Screen Manager has not, so the payload 
 PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with three changes:
 only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out, two fixes
 that are not in a release yet are applied (PATCHES, the pull requests 24 and 29 of its repository), and
-the Studio adds a part of its own (ADDITIONS): the start-up sounds, which the Studio's Home screen view
-changes through it (experimental). (Up
+the Studio adds two parts of its own (ADDITIONS): the start-up sounds, which the Studio's Home screen view
+changes through it (experimental), and a start without its window when the payload starts it. (Up
 to 2.4 it also added the languages of the menu; since 2.5 Home Screen Manager has them itself.) When a
 new release has one of the fixes, take its patch out of PATCHES and of build/homescreen_patches/; one
 that no longer fits the source stops the build. LiveShell is
@@ -69,12 +69,12 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
 # compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
-ELF_SHA256 = "73461d592a589eae4fe1d8f44e1eae2f162b3a3757922c6c339a76693ba4f159"
+ELF_SHA256 = "fe10554f022dfcbae18ebc615b7bff49e1bda9f593e3cb5d1ab97b339b5c26d5"
 ELF_SIZE = 2755760
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "46cc51fce47fad8e0d9b15ba414c47fcb6ee64284c804a20f8468acf7469c60e"
+SOURCE_TREE_SHA256 = "96e839b617899e1ce1154e15645afc6530091702f94839eca07ec3dbe49b1202"
 CHANGED = "2026-12-25"      # the day the fonts were left out of the source (STUDIO-CHANGES.md)
 PATCHED = "2026-12-28"      # the day the fixes were put in
 ADDED = "2026-12-28"        # the day the start-up sounds were added
@@ -98,7 +98,7 @@ PAGES = {"web/index.html": ("src/webui_html.h", "WEBUI_HTML"), "web/folder.html"
 PATCH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_patches")
 PATCHES = ("24-big-thread-stack.patch", "29-leave-folder-page.patch")
 # what PS5 Theme Studio adds after them, written the same way: its own, not a pull request to Home Screen Manager
-ADDITIONS = ("studio-boot-sound.patch",)
+ADDITIONS = ("studio-boot-sound.patch", "studio-quiet-start.patch")
 
 LS_NAME = "LiveShell"
 LS_VERSION = "1.7.0"
@@ -193,6 +193,14 @@ changed" puts both sounds back too. When it was added it had only run on the des
 (`make host`) and its tests, not on a console.
 (New: `src/sysboot.c`, `src/sysboot.h`. Changed: `src/main.c`, `src/atrac9.c`, `src/atrac9.h`,
 `Makefile`, `tests/test_host.py`.)
+
+## A start without the menu (%(added)s)
+
+The payload of PS5 Theme Studio starts Home Screen Manager next to its theme. Nobody asked for the menu
+then, so it stays closed for that one start, whatever the settings say: the payload leaves
+`studio_start.txt` in the data folder just before, and Home Screen Manager takes it away when it starts.
+The settings are not changed, and every other start works as before. (Changed: `src/main.c`,
+`tests/test_host.py`.)
 
 Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
 original. Two things of the original repository that are not part of the program are missing here:
