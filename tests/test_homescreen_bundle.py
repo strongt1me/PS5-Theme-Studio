@@ -72,7 +72,7 @@ class Bundle(unittest.TestCase):
         self.assertEqual(after["src/fonts_data.h"], b"/* 3 fonts */\n")      # generated again, line ends of Linux
         self.assertIn(b"Black Ops One", after["third_party/fonts/NOTICE.txt"])
         changes = after["STUDIO-CHANGES.md"].decode()
-        for part in (hb.COMMIT, hb.CHANGED, "with one change", "Seven of the ten", hb.FONT_COLLECTION, "GPL-3.0"):
+        for part in (hb.COMMIT, hb.CHANGED, hb.PATCHED, "Seven of the ten", hb.FONT_COLLECTION, "GPL-3.0"):
             self.assertIn(part, changes)
         # nothing else is touched, and the tree given stays as it was
         same = [n for n in before if n in after and before[n] == after[n]]
@@ -83,6 +83,68 @@ class Bundle(unittest.TestCase):
         self.assertEqual(sorted(set(before) - set(after)), sorted([hb.FONT_COLLECTION, "assets/banner.png", "assets/screenshot001.png"]
                                                                    + ["third_party/fonts/%s.ttf" % f for f in hb.DROP_FONTS]))
         self.assertEqual(before, tree())
+
+    def test_a_patch_fits_line_by_line_or_not_at_all(self):
+        before = {"a.c": b"one\ntwo\nthree\nfour\nfive\n", "b.c": b"x\n"}
+        patch = (b"From 1 Mon Sep 17 00:00:00 2001\nSubject: [PATCH] text\n---\n a.c | 4 +++-\n\ndiff --git a/a.c b/a.c\nindex 1..2 100644\n"
+                 b"--- a/a.c\n+++ b/a.c\n@@ -1,3 +1,4 @@ int main\n one\n-two\n+TWO\n+more\n three\n@@ -5 +6,2 @@\n five\n+six\n"
+                 b"diff --git a/new/c.c b/new/c.c\nnew file mode 100644\n--- /dev/null\n+++ b/new/c.c\n@@ -0,0 +1,2 @@\n+int c;\n+\n-- \n2.50\n\n")
+        after = hb.apply_patch(before, patch)
+        self.assertEqual(after, {"a.c": b"one\nTWO\nmore\nthree\nfour\nfive\nsix\n", "b.c": b"x\n", "new/c.c": b"int c;\n\n"})
+        self.assertEqual(before["a.c"], b"one\ntwo\nthree\nfour\nfive\n")         # the tree given stays as it was
+        self.assertEqual(hb.apply_patch(before, patch.replace(b"\n", b"\r\n")), after)  # a checkout with the line ends of Windows
+        for files, text in ((dict(before, **{"a.c": b"one\n2\nthree\nfour\nfive\n"}), patch),          # another line there
+                            (dict(before, **{"a.c": b"zero\n" + before["a.c"]}), patch),               # moved by one line
+                            (dict(before, **{"a.c": before["a.c"][:-1]}), patch), ({"b.c": b"x\n"}, patch),
+                            (after, patch), (dict(before, **{"new/c.c": b""}), patch), (before, b"no patch\n"),
+                            (before, patch[:patch.index(b" three")]), (before, patch.replace(b"@@ -5 +6,2 @@", b"@@ -5 +7,2 @@")),
+                            (before, patch + b"diff --git a/b.c b/d.c\nrename from b.c\nrename to d.c\n")):
+            with self.assertRaises(SystemExit) as stop:
+                hb.apply_patch(files, text, "the test patch")
+            self.assertIn("the test patch does not fit the source", str(stop.exception))
+
+    def test_the_fixes_are_named_wherever_the_source_is_described(self):
+        there = sorted(n for n in os.listdir(hb.PATCH_DIR) if n.endswith(".patch"))
+        self.assertEqual(there, sorted(hb.PATCHES))                         # none left over, none missing
+        for name in hb.PATCHES:
+            with open(os.path.join(hb.PATCH_DIR, name), "rb") as f:
+                self.assertTrue(f.read().startswith(b"From "), name)
+            number = name.split("-")[0]
+            self.assertIn("/pull/%s:" % number, hb.STUDIO_CHANGES)
+            for doc in ("NOTICE", "MODIFICATIONS.md", "CREDITS.md", "README.md", "README.de.md"):
+                with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
+                    self.assertRegex(f.read(), r"(?is)pull[ -]requests?.{0,200}\b%s\b" % number, doc)
+
+    def test_a_patched_page_goes_into_its_header(self):
+        embed = b'import sys\nopen(sys.argv[2], "w").write("/* %s %s */\\n" % (sys.argv[3], open(sys.argv[1]).read().strip()))\n'
+        files = {"tools/embed.py": embed, "web/index.html": b"menu\n", "web/folder.html": b"old\n",
+                 "src/webui_html.h": b"/* as it was */\n", "src/folder_html.h": b"/* FOLDER_HTML old */\n"}
+        folder = os.path.join(self.tmp, "patches")
+        os.makedirs(folder)
+        with open(os.path.join(folder, "1-x.patch"), "wb") as f:
+            f.write(b"--- a/web/folder.html\n+++ b/web/folder.html\n@@ -1 +1 @@\n-old\n+new\n")
+        with mock.patch.multiple(hb, PATCH_DIR=folder, PATCHES=("1-x.patch",)):
+            after = hb.apply_patches(files)
+        self.assertEqual(after["src/folder_html.h"], b"/* FOLDER_HTML new */\n")
+        self.assertEqual(after["src/webui_html.h"], b"/* as it was */\n")     # its page is the same
+
+    def test_another_source_is_built_again(self):
+        """an ELF from before a change to the source must not go into the payload under the old pin"""
+        elf, built = b"\x7fELF home screen manager", []
+
+        def make(args, cwd=None, stdout=None, stderr=None):
+            built.append(args)
+            with open(os.path.join(cwd, hb.ELF_NAME), "wb") as f:
+                f.write(elf)
+            return mock.Mock(returncode=0)
+        files = dict({n: b"" for n in hb.GENERATED}, Makefile=b"all:\n")
+        work = os.path.join(self.tmp, "work")
+        for text, runs in ((b"1", 1), (b"1", 1), (b"2", 2)):
+            tree_now = dict(files, **{"src/main.c": text})
+            with mock.patch.multiple(hb, prepared=lambda cache: tree_now, SOURCE_TREE_SHA256=hb.tree_hash(tree_now),
+                                     ELF_SHA256=hashlib.sha256(elf).hexdigest()), mock.patch.object(hb.subprocess, "run", make):
+                hb.build(work, sdk=self.tmp)
+            self.assertEqual(len(built), runs)
 
     def test_a_source_that_is_not_the_expected_one_is_refused(self):
         for change in (lambda f: f.pop("third_party/fonts/%s.ttf" % hb.DROP_FONTS[0]),
@@ -346,6 +408,11 @@ class Bundle(unittest.TestCase):
             for page, header in (("web/index.html", "src/webui_html.h"), ("web/folder.html", "src/folder_html.h"), ("web/i18n.js", "src/lang_data.h")):
                 numbers = re.search(rb"\[\] = \{([0-9,\s]+)\}", files[header]).group(1)
                 self.assertEqual(bytes(int(b) for b in numbers.replace(b"\n", b"").split(b",") if b.strip()).rstrip(b"\0"), files[page], page)
+            # the fixes are in: the page closes itself through Home Screen Manager, the two threads have a big stack
+            self.assertIn(b"function leaveFolder()", files["web/folder.html"])
+            self.assertIn(b'"/api/folders/leave"', files["src/main.c"])
+            for thread in (b"&wd, rehide_watchdog", b"&t, folder_job_worker"):
+                self.assertIn(b"create_big_thread(" + thread, files["src/main.c"])
             for code in ("de", "es", "fr", "it", "pt", "tr"):        # Home Screen Manager's own languages
                 self.assertIn("web/lang/%s.json" % code, files)
 

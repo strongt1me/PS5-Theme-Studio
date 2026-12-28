@@ -337,6 +337,8 @@ menu. Les réglages que vous avez faits dans Home Screen Manager, ou auparavant 
 les polices sous licence libre ; vous pouvez ajouter vos propres polices dans son menu.</li>
 <li>Son menu et ses messages existent en français, anglais, allemand, espagnol, italien, portugais et turc. Il prend la langue système de la PS5 ;
 en haut à droite du menu, vous pouvez en choisir une autre.</li>
+<li>Les dossiers de jeux se créent dans son menu, sous <span class="menu">Dossiers et vignettes</span>, avec <span class="ui">Créer un nouveau dossier</span>. Un dossier s’ouvre comme une page dans le navigateur de la PS5.
+Si vous y lancez un jeu, la page se ferme toute seule ; la touche rond vous ramène à l’écran d’accueil.</li>
 </ul>
 <div class="box warn"><span class="t">Port 9797</span>Si une autre app utilise déjà le port 9797, Home Screen Manager n’est pas lancé et la PS5
 le signale. Si vous chargez Home Screen Manager vous-même (via l’autoload, par exemple), désactivez son lancement dans <span class="menu">Outils</span>,
@@ -400,7 +402,8 @@ afin qu’il ne soit pas lancé deux fois.</div>
 <li>Sur la PS5 : <span class="menu">Options &gt; PS5 Theme Studio &gt; Mises à jour &gt; Rechercher des mises à jour</span>. Si
 <span class="ui">Vérifier automatiquement</span> est activé, la PS5 vous signale d’elle-même une nouvelle version.</li>
 <li><span class="ui">Télécharger et installer</span>. La PS5 n’accepte que les mises à jour signées avec la clé de PS5 Theme Studio.</li>
-<li>La nouvelle version démarre tout de suite ou après un redémarrage de la PS5. La PS5 vous indique ce qu’il en est.</li>
+<li>La nouvelle version démarre tout de suite ou après un redémarrage de la PS5. La PS5 vous indique ce qu’il en est.
+Si la mise à jour apporte un nouveau Home Screen Manager, redémarrez ensuite la PS5 une fois et rechargez la payload : un Home Screen Manager déjà lancé reste l’ancien.</li>
 </ol>
 <p>Si vous chargez la payload via l’autoload, remplacez-y l’ELF par la nouvelle version ; le menu vous le rappelle. Dans le payload
 manager, la nouvelle version apparaît peu après la release.</p>
@@ -477,7 +480,7 @@ L’éditeur classique peut aussi rechercher des fonds d’écran sur motionbgs.
 Elle n’accepte que les mises à jour signées.</li>
 <li>La payload n’accepte les modifications via son éditeur (port 4444) que depuis la page de l’éditeur et depuis le Studio ; les autres pages web ouvertes dans un navigateur de votre réseau ne peuvent rien modifier sur la PS5.</li>
 <li>Les thèmes ne contiennent que des valeurs et des fichiers, pas de code. Les thèmes de la galerie sont vérifiés avant d’être chargés.</li>
-<li>La payload contient Home Screen Manager 2.5, compilé par PS5 Theme Studio à partir du code source avec seulement les trois polices sous licence libre, et LiveShell 1.7.0, compilé à partir de son code source inchangé. « Discover », la liste en ligne du LiveShell déjà compilé, n’y figure pas, car cette partie n’est pas publiée. Le code source des deux est fourni avec chaque release.</li>
+<li>La payload contient Home Screen Manager 2.5, compilé par PS5 Theme Studio à partir du code source avec seulement les trois polices sous licence libre et avec deux corrections qui manquent encore à sa version 2.5, et LiveShell 1.7.0, compilé à partir de son code source inchangé. « Discover », la liste en ligne du LiveShell déjà compilé, n’y figure pas, car cette partie n’est pas publiée. Le code source des deux est fourni avec chaque release.</li>
 <li>Les polices, images et vidéos des thèmes appartiennent à leurs auteurs. Ne partagez que ce que vous avez le droit de partager.</li>
 </ul>
 <div class="box warn"><span class="t">À vos propres risques</span>PS5 Theme Studio est un projet amateur sans lien avec Sony

@@ -1,0 +1,366 @@
+From e5abacde0ab0dd5a812e8cebab3c9027ebbbe70b Mon Sep 17 00:00:00 2001
+From: strongt1me <279990554+strongt1me@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 09:14:17 +0100
+Subject: [PATCH] Close the folder page after a game start, no empty screen
+ when leaving it
+
+A page can't close the PS5 browser, but the console closes it when it goes
+to the home screen. After a game start the folder page now asks Home Screen
+Manager for that, and the running game is brought to the front. Circle goes
+to the home screen the same way, which avoids the empty screen a folder
+opened from the Game Library left.
+---
+ CHANGELOG.md                  |  5 ++++
+ Makefile                      |  9 +++++-
+ src/main.c                    | 55 ++++++++++++++++++++++++++++++++++-
+ src/platform.h                |  7 +++++
+ src/platform_host.c           | 14 +++++++++
+ src/platform_ps5.c            | 32 ++++++++++++++++++--
+ src/stubs/libSceShellUIUtil.c | 11 +++++++
+ tests/test_host.py            | 16 +++++++++-
+ web/folder.html               | 25 +++++++++++++++-
+ 9 files changed, 168 insertions(+), 6 deletions(-)
+ create mode 100644 src/stubs/libSceShellUIUtil.c
+
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 1d827a7..e89be7d 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,11 @@
+ 
+ Every release has an entry here. `make release` copies the entry for the current version into the release note.
+ 
++## Unreleased
++
++- **The folder closes by itself when you start a game from it.** The game started behind the PS5 browser, and the folder had to be closed with circle. A page can't close the PS5 browser, but the console closes it when it goes to the home screen. So Home Screen Manager now does that, the way the PS button does it, and then brings the started game to the front.
++- **Leaving a folder no longer gives an empty screen.** A folder opened with the media hub's Start button from the Game Library left an empty screen when it was closed with circle. Circle now goes to the home screen in the same way. If that doesn't work, the next press closes the browser as before.
++
+ ## 2.5
+ 
+ - **Built with a newer PS5 payload SDK** that supports firmware up to 14.23.
+diff --git a/Makefile b/Makefile
+index 2fd4a8a..37c807e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -47,12 +47,19 @@ PS5_CC := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
+ PS5_STRIP := $(PS5_PAYLOAD_SDK)/bin/prospero-strip
+ PS5_LIBS := -lSceSystemService -lSceUserService -lSceHttp2 -lSceSsl -lSceNet \
+             -lSceAppInstUtil -lpthread
++# The SDK has no stub for the shell's helper library (plat_go_home), so one is built here.
++SHELLUI_STUB := $(BUILD)/ps5/libSceShellUIUtil.so
++PS5_LIBS += -L$(BUILD)/ps5 -lSceShellUIUtil
+ 
+ $(BUILD)/ps5/sqlite3.o: third_party/sqlite/sqlite3.c
+ 	@mkdir -p $(dir $@)
+ 	$(PS5_CC) -Os $(SQLITE_DEFS) -c -o $@ $<
+ 
+-$(ELF): $(SRCS) src/platform_ps5.c $(HEADERS) $(BUILD)/ps5/sqlite3.o
++$(SHELLUI_STUB): src/stubs/libSceShellUIUtil.c
++	@mkdir -p $(dir $@)
++	$(PS5_CC) -shared -fPIC -nodefaultlibs -Wl,--no-pie -Wl,-soname,libSceShellUIUtil.sprx -o $@ $<
++
++$(ELF): $(SRCS) src/platform_ps5.c $(HEADERS) $(BUILD)/ps5/sqlite3.o $(SHELLUI_STUB)
+ 	$(PS5_CC) -Os $(WARN) $(DEFS) -I. -o $@ $(SRCS) src/platform_ps5.c \
+ 	    $(BUILD)/ps5/sqlite3.o $(PS5_LIBS)
+ 	$(PS5_STRIP) $@
+diff --git a/src/main.c b/src/main.c
+index 00b15d8..d1f0627 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -771,6 +771,58 @@ static void handle_folder_page(int fd, const char *query) {
+   hh_close(&h);
+ }
+ 
++/* Closes the folder page. A page can't close the PS5 browser, but going to the home screen does. That is used for
++ *   - circle: when the folder was opened with the media hub's Start button from the Game Library, the browser closing by itself
++ *     leaves an empty screen;
++ *   - a game started from the folder (game=<title id>): it runs behind the browser, so it is brought to the front afterwards. */
++static int g_leaving;
++static int create_big_thread(pthread_t *th, void *(*fn)(void *), void *arg);
++
++static void *folder_leave_worker(void *arg) {
++  char *game = arg; /* "" = only to the home screen */
++  usleep(200000);   /* the page gets its answer first */
++  int rc = plat_go_home();
++  if (!game[0] || rc) {
++    hh_log("folder page: closed, home screen asked for (0x%08x)", (unsigned)rc);
++  } else {
++    int open = 1, runs = 0, ms = 0;
++    for (; ms < 4000 && (open || !runs); ms += 100) {
++      char t[64] = "";
++      uint32_t id = 0;
++      usleep(100000);
++      open = plat_browser_open();
++      runs = plat_running_game(t, sizeof(t), &id) == 0 && !strcmp(t, game);
++    }
++    /* not running (an app that closes itself right away, say): the link would start it a second time */
++    if (runs) rc = plat_show_game(game);
++    hh_log("folder page: closed for %s after %d ms (browser %s), %s (0x%08x)", game, ms, open ? "still open" : "gone",
++           runs ? "brought to the front" : "not running, left alone", (unsigned)rc);
++  }
++  free(game);
++  __atomic_store_n(&g_leaving, 0, __ATOMIC_RELEASE);
++  return NULL;
++}
++
++static void handle_folder_leave(int fd, const char *query) {
++  char game[32] = "";
++  if (!http_query_get(query, "game", game, sizeof(game)) && !hh_valid_tid(game)) {
++    send_error(fd, 400, "Missing or invalid title id.");
++    return;
++  }
++  if (!__atomic_exchange_n(&g_leaving, 1, __ATOMIC_ACQ_REL)) {
++    pthread_t th;
++    char *a = strdup(game);
++    if (!a || create_big_thread(&th, folder_leave_worker, a) != 0) {
++      free(a);
++      __atomic_store_n(&g_leaving, 0, __ATOMIC_RELEASE);
++      send_error(fd, 500, "Couldn't start the job.");
++      return;
++    }
++    pthread_detach(th);
++  }
++  send_ok(fd, "ok");
++}
++
+ static void handle_folder_take_out(int fd, const char *query) {
+   if (g_import_running) {
+     send_error(fd, 409, "Another long job (an import or a bulk change) is running. Please wait until it has finished.");
+@@ -1392,7 +1444,6 @@ static void cover_after(hh_t *h, const char *id_sent, const char *out_id, int on
+   }
+ }
+ 
+-static int create_big_thread(pthread_t *th, void *(*fn)(void *), void *arg);
+ 
+ static void *folder_job_worker(void *arg) {
+   fjob_args_t *a = arg;
+@@ -4353,6 +4404,8 @@ static void handle_client(int fd) {
+     handle_folder_delete(fd, r.query);
+   } else if (post && !strcmp(p, "/api/folders/page")) {
+     handle_folder_page(fd, r.query);
++  } else if (!strcmp(p, "/api/folders/leave")) {
++    handle_folder_leave(fd, r.query);
+   } else if (!strcmp(p, "/api/folders/take_out")) {
+     handle_folder_take_out(fd, r.query);
+   } else if (!strcmp(p, "/api/clientlog")) {
+diff --git a/src/platform.h b/src/platform.h
+index 83c5b06..127fb08 100644
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -18,6 +18,13 @@ void plat_app_dir_state(char *out, size_t n);
+ void plat_notify(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+ /* Opens the PS5 web browser at url. Returns 0 on success. */
+ int  plat_launch_browser(const char *url);
++/* Goes to the home screen like the PS button does; the console closes its web browser on the way. Can take a moment, so not
++ * on the menu server's thread. Returns the console's code (0 = accepted), -1 without a user or the call. */
++int  plat_go_home(void);
++/* Brings the game that is already running to the front (the link its own tile has). Returns the same as plat_go_home. */
++int  plat_show_game(const char *title_id);
++/* 0 when the console's web browser is closed. */
++int  plat_browser_open(void);
+ /* one line about the filesystem a path is on (type, device, read-only or writable) for the log; "" when unknown */
+ void plat_describe_mount(const char *path, char *out, size_t n);
+ /* the flags of the filesystem a path is on, as a short text (hex value and the main flags); "" when unknown */
+diff --git a/src/platform_host.c b/src/platform_host.c
+index 2548700..fd33ca2 100644
+--- a/src/platform_host.c
++++ b/src/platform_host.c
+@@ -36,6 +36,20 @@ int plat_launch_browser(const char *url) {
+   return 0;
+ }
+ 
++int plat_go_home(void) {
++  printf("[home] would go to the home screen\n");
++  fflush(stdout);
++  return 0;
++}
++
++int plat_show_game(const char *title_id) {
++  printf("[home] would show %s\n", title_id);
++  fflush(stdout);
++  return 0;
++}
++
++int plat_browser_open(void) { return 0; }
++
+ void plat_describe_mount(const char *path, char *out, size_t n) {
+   (void)path;
+   snprintf(out, n, "host build: no mount information");
+diff --git a/src/platform_ps5.c b/src/platform_ps5.c
+index 6b9ed47..1e46d2a 100644
+--- a/src/platform_ps5.c
++++ b/src/platform_ps5.c
+@@ -41,6 +41,10 @@ int sceKernelSendNotificationRequest(int device, notify_request_t *req,
+                                      size_t size, int blocking);
+ int sceUserServiceInitialize(void *);
+ int sceSystemServiceLaunchWebBrowser(const char *uri, void *);
++/* the shell's helper library: linked (src/stubs), not loaded while running, because loading a module can hang every thread */
++typedef struct { uint32_t size, user_id; } shellui_uri_param_t;
++int sceShellUIUtilInitialize(void) __attribute__((weak));
++int sceShellUIUtilLaunchByUri(const char *uri, shellui_uri_param_t *param) __attribute__((weak));
+ int sceUserServiceGetForegroundUser(int *user_id);
+ int sceUserServiceGetUserName(int user_id, char *name, size_t size);
+ 
+@@ -122,6 +126,25 @@ int plat_launch_browser(const char *url) {
+   return sceSystemServiceLaunchWebBrowser(url, 0) == 0 ? 0 : -1;
+ }
+ 
++/* gives the shell a link, as if the user in front had chosen it */
++static int shell_link(const char *uri) {
++  static int ready;
++  int user = -1;
++  if (!sceShellUIUtilInitialize || !sceShellUIUtilLaunchByUri) return -1;
++  if (sceUserServiceGetForegroundUser(&user) != 0 || user <= 0) return -1;
++  if (!ready) ready = sceShellUIUtilInitialize() == 0; /* failed: tried again the next time */
++  shellui_uri_param_t p = { sizeof(p), (uint32_t)user };
++  return sceShellUIUtilLaunchByUri(uri, &p);
++}
++
++int plat_go_home(void) { return shell_link("pshomeui:navigateToHome?bootCondition=psButton"); }
++
++int plat_show_game(const char *title_id) {
++  char uri[40];
++  snprintf(uri, sizeof(uri), "psgm:play?id=%s", title_id);
++  return shell_link(uri);
++}
++
+ void plat_describe_mount(const char *path, char *out, size_t n) {
+   struct statfs sf;
+   if (statfs(path, &sf)) {
+@@ -543,7 +566,8 @@ int plat_fw_version(char *out, size_t n) {
+   return 0;
+ }
+ 
+-int plat_shellui_pid(void) {
++/* 0 when no process has this name, -1 when the list can't be read */
++static int pid_by_name(const char *name) {
+   int mib[4] = {CTL_KERN, KERN_PROC, KERN_PROC_PROC, 0};
+   size_t size = 0;
+   if (sysctl(mib, 4, NULL, &size, NULL, 0) || !size) return -1;
+@@ -558,13 +582,17 @@ int plat_shellui_pid(void) {
+   for (char *p = buf; p + sizeof(int) <= buf + size;) {
+     struct kinfo_proc *ki = (struct kinfo_proc *)p;
+     if (ki->ki_structsize <= 0) break;
+-    if (strcmp(ki->ki_comm, "SceShellUI") == 0) target = ki->ki_pid;
++    if (strcmp(ki->ki_comm, name) == 0) target = ki->ki_pid;
+     p += ki->ki_structsize;
+   }
+   free(buf);
+   return (int)target;
+ }
+ 
++int plat_shellui_pid(void) { return pid_by_name("SceShellUI"); }
++
++int plat_browser_open(void) { return pid_by_name("SceNKWebProcess") != 0; }
++
+ int plat_reload_shellui(void) {
+   int target = plat_shellui_pid();
+   if (target <= 0) return -1;
+diff --git a/src/stubs/libSceShellUIUtil.c b/src/stubs/libSceShellUIUtil.c
+new file mode 100644
+index 0000000..578ef1a
+--- /dev/null
++++ b/src/stubs/libSceShellUIUtil.c
+@@ -0,0 +1,11 @@
++/* Link stub for libSceShellUIUtil.sprx, which the payload SDK does not ship. The Makefile builds it, and it never runs: it only
++ * gives the linker the two names platform_ps5.c uses and records the module as needed. The console's own module is loaded at
++ * the start, like every other one Home Screen Manager links, and the calls go there. */
++
++int sceShellUIUtilInitialize(void) { return 0; }
++
++int sceShellUIUtilLaunchByUri(const char *uri, void *param) {
++  (void)uri;
++  (void)param;
++  return 0;
++}
+diff --git a/tests/test_host.py b/tests/test_host.py
+index 775d2dc..cbc140d 100644
+--- a/tests/test_host.py
++++ b/tests/test_host.py
+@@ -731,6 +731,12 @@ def folder_page_tests(tmp):
+     fj = json.loads(zipfile.ZipFile(io.BytesIO(z)).read("folders.json"))
+     check([x for x in fj if x["name"] == "Order"][0].get("page", {}).get("sort") == "name_desc" and [x for x in fj if x["name"] == "Order"][0]["page"].get("tint") == 1,
+           "the backup carries each folder's page settings")
++    # circle on the console's own browser: Home Screen Manager goes to the home screen
++    check(http("GET", "/api/folders/leave")[0] == 405, "leaving a folder needs POST")
++    check(http("POST", "/api/folders/leave")[0] == 200 and wait_for(lambda: any("[home] would go" in l for l in s.out)),
++          "leaving a folder goes to the home screen")
++    check("if (!LOCAL || leaveFailed) return;" in page.split("function padKey")[1],
++          "circle leaves the folder through Home Screen Manager, only on the console")
+     code, _ = http("POST", "/api/folders/delete?id=" + fid)
+     sdb = [os.path.join(dp, f) for dp, _, fs in os.walk(data) for f in fs if f == "state.db"]
+     check(sdb and q(sdb[0], "SELECT count(*) FROM folder_page")[0][0] == 0, "deleting the folder removes its page settings")
+@@ -1194,6 +1200,14 @@ def launch_tests(tmp):
+     j = launch("PPSA01325")
+     check(j["result"] == "ok" and j["note"].startswith("Starting ASTRO's PLAYROOM"), "game started, named")
+     check(any("would start PPSA01325" in l for l in s.out), "launcher asked")
++    check(http("POST", "/api/folders/leave?game=PPSA01325")[0] == 200 and wait_for(lambda: any("[home] would show PPSA01325" in l for l in s.out)),
++          "the folder closes and the started game comes to the front")
++    said = [l.strip() for l in s.out if "[home]" in l]
++    check(said == ["[home] would go to the home screen", "[home] would show PPSA01325"], "home screen first (it closes the browser), then the game")
++    check(http("POST", "/api/folders/leave?game=../x")[0] == 400, "not a title id: refused")
++    check(http("POST", "/api/folders/leave?game=CUSA00900")[0] == 200 and
++          wait_for(lambda: "CUSA00900 after 4000 ms (browser gone), not running" in http("GET", "/api/diag", raw=True)[1].decode()) and
++          not any("would show CUSA00900" in l for l in s.out), "a game that isn't running is not started a second time")
+     j = launch("PPSA01325")
+     check(j["result"] == "ok" and j["note"].startswith("Switching to"), "already running counts as started")
+     j = launch("CUSA00900")
+@@ -1227,7 +1241,7 @@ def launch_tests(tmp):
+     check(b"launch_status" in page and b"close_running" in page and b"location.href = j.url" in page and
+           b"close=1" not in page,
+           "folder page polls, asks about the running game and opens web links")
+-    check(b"selfClose" in page and b"window.close" in page, "folder page closes itself after a game starts")
++    check(b"startedGame = id;" in page and b"leaveFolder(); else selfClose();" in page, "folder page closes itself after a game starts")
+     menu = http("GET", "/", raw=True)[1]
+     check(b"launch_status" in menu and b"close_running" in menu, "menu Open does the same")
+     s.stop()
+diff --git a/web/folder.html b/web/folder.html
+index 11ddb49..c92599d 100644
+--- a/web/folder.html
++++ b/web/folder.html
+@@ -497,7 +497,11 @@ <h1 id="title">Folder</h1>
+       return;
+     }
+     launching = false;
+-    if (j.result === 'ok') { toast(j.note + '…'); selfClose(); }
++    if (j.result === 'ok') {
++      toast(j.note + '…');
++      startedGame = id;
++      if (LOCAL && !leaveFailed) leaveFolder(); else selfClose();
++    }
+     else if (j.result === 'other_running') ask(j.other.name, id, name);
+     else toast(j.error);
+   });
+@@ -599,6 +603,19 @@ <h1 id="title">Folder</h1>
+   return tiles[j];
+ }
+ 
++/* A page can't close the PS5 browser, so Home Screen Manager is asked to go to the home screen, which closes it, and then to
++ * bring the game started here to the front. Circle does the same: when the folder was opened with the media hub's Start button
++ * from the Game Library, the browser closing by itself leaves an empty screen.
++ * If that doesn't work, circle closes the browser as before. */
++var leaving = false, leaveFailed = false, startedGame = '';
++function leaveFolder() {
++  if (leaving) return; /* a held button repeats */
++  leaving = true;
++  var failed = function () { leaving = false; leaveFailed = true; };
++  setTimeout(failed, 6000); /* still here */
++  req('POST', '/api/folders/leave' + (startedGame ? '?game=' + startedGame : ''), function (j) { if (!j.ok) failed(); });
++}
++
+ function padKey(e) {
+   var el = document.activeElement;
+   if (vmOpen()) { /* the view menu: up and down move through it, anything else closes it */
+@@ -624,6 +641,12 @@ <h1 id="title">Folder</h1>
+     }
+     return;
+   }
++  if (e.keyCode === 27) {
++    if (!LOCAL || leaveFailed) return; /* the browser's own way */
++    e.preventDefault();
++    leaveFolder();
++    return;
++  }
+   if (e.keyCode < 37 || e.keyCode > 40) return;
+   var next = null;
+   if (isOurs(el)) next = padTarget(el, e.keyCode);

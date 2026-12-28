@@ -1,9 +1,9 @@
 {
- "version": "1.0.11",
- "build": 1011,
+ "version": "1.0.12",
+ "build": 1012,
  "size": 15305376,
- "sha256": "8dca27c5759c062efb41b6b10ffcc7788a457719a74df246f1a6a3c48c873296",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.11/PS5-Theme-Studio-1.0.11.elf",
- "notes": "Made for firmware up to 14.42 now (new: 14.42; tested on 12.00 only), the live wallpaper included: LiveShell 1.7.0, built from its source; its online list \"Discover\" is missing, because that part is not published. Home Screen Manager 2.5: menu and messages in seven languages (new: Portuguese, Turkish) that follow the system language of the PS5, folder covers with random games, settings per folder.",
- "sig": "UdJzE+3m4Bhbo+ZXLxPERdz28Gfusm0M6Ic9SkGjD/wUPhpHy0B5dHjG6ZaBaLy5QmlaoELLp6W33eVpwLVIAg=="
+ "sha256": "a4bedd3ed718191f76b2e2ac132cce2713c3f45c99d41478c690d8a2212f2764",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.12/PS5-Theme-Studio-1.0.12.elf",
+ "notes": "Folders of Home Screen Manager: the folder page now closes by itself when you start a game from it, and leaving a folder opened from the Game Library no longer ends in an empty screen. Also fixed: a possible crash when a custom background is put back after a game update. After the update, restart the PS5 once and load PS5 Theme Studio again, because a Home Screen Manager that already runs stays the old one.",
+ "sig": "JEdupf3z2KcnB1FlskrYEKRV2uhtqzjHCD4MAcLEuBfJvUyPeYKIUiabytqq39oY+QOPzSISULrg/jaWdDJ1Dw=="
 }

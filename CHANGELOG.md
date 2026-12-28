@@ -5,6 +5,21 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## 1.0.12 – 2026-12-28
+
+Game folders of Home Screen Manager now close by themselves when you start a game, and leaving one no longer ends in an empty screen.
+
+- **Starting a game from a folder:** the folder page now closes by itself and the game comes to the front. Until now the PS5 browser with the folder stayed open over the game, and you had to close it with circle.
+- **Leaving a folder:** a folder opened from the Game Library no longer leaves an empty screen when you close it with circle; you get to the home screen.
+- **Custom backgrounds:** Home Screen Manager could crash when it put a custom background back, for example after a game update, because too little memory was set aside for that task. It now gets enough. So far this has been reproduced on a PC only.
+- **Tested:** starting a game from a folder and leaving one were tried on a PS5 with firmware 12.00.
+- **Restart needed:** a Home Screen Manager that is already running stays the old one. Restart the PS5 after the update and load PS5 Theme Studio again; then the new one runs.
+- **Source:** the three fixes are changes to Home Screen Manager 2.5, sent to its author as pull requests [24](https://github.com/lazyboy6791/PS5HomeScreenManager/pull/24) (taken over for his next version) and [29](https://github.com/lazyboy6791/PS5HomeScreenManager/pull/29). PS5 Theme Studio puts them in when it builds Home Screen Manager (`build/homescreen_patches/`); the source ZIP of the release contains them.
+
+Consoles running 1.0.0 to 1.0.11 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.12](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.12)
+
 ## 1.0.11 – 2026-12-25
 
 The payload is now made for firmware up to 14.42, the live wallpaper included, and brings Home Screen Manager 2.5.

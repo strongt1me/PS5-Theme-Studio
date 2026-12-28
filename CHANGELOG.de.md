@@ -5,6 +5,21 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## 1.0.12 – 28.12.2026
+
+Die Spielordner von Home Screen Manager schließen sich jetzt von selbst, wenn du ein Spiel startest, und beim Verlassen gibt es keinen leeren Bildschirm mehr.
+
+- **Spiel aus einem Ordner starten:** Die Ordnerseite schließt sich jetzt von selbst, und das Spiel kommt nach vorn. Bisher blieb der PS5-Browser mit dem Ordner über dem Spiel offen, und du musstest ihn mit Kreis schließen.
+- **Ordner verlassen:** Ein Ordner, den du aus der Spielebibliothek geöffnet hast, hinterlässt keinen leeren Bildschirm mehr, wenn du ihn mit Kreis schließt; du landest auf dem Startbildschirm.
+- **Eigene Hintergründe:** Home Screen Manager konnte abstürzen, wenn er einen eigenen Hintergrund wieder einsetzte, zum Beispiel nach einem Spiel-Update, weil für diese Aufgabe zu wenig Speicher vorgesehen war. Jetzt reicht er. Nachgestellt ist das bisher nur am PC.
+- **Getestet:** Der Spielstart aus einem Ordner und das Verlassen eines Ordners wurden auf einer PS5 mit Firmware 12.00 ausprobiert.
+- **Neustart nötig:** Ein Home Screen Manager, der schon läuft, bleibt der alte. Starte die PS5 nach dem Update neu und lade PS5 Theme Studio wieder; dann läuft der neue.
+- **Quelltext:** Die drei Korrekturen sind Änderungen an Home Screen Manager 2.5 und als Pull Requests [24](https://github.com/lazyboy6791/PS5HomeScreenManager/pull/24) (für die nächste Version übernommen) und [29](https://github.com/lazyboy6791/PS5HomeScreenManager/pull/29) an seinen Autor gegangen. PS5 Theme Studio setzt sie beim Bau von Home Screen Manager ein (`build/homescreen_patches/`); die Quelltext-ZIP des Releases enthält sie.
+
+Konsolen mit 1.0.0 bis 1.0.11 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.12](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.12)
+
 ## 1.0.11 – 25.12.2026
 
 Die Payload ist jetzt für Firmware bis 14.42 gemacht, der Live-Hintergrund eingeschlossen, und bringt Home Screen Manager 2.5 mit.

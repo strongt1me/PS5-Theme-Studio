@@ -7,9 +7,12 @@ screen's tiles, makes folders and more. The Studio's Home screen view works thro
 9797. LiveShell by ZiZc3 (GPL-3.0, https://github.com/ZiZc3/LiveShell) plays a video behind the Home
 screen; Home Hider had it built in, Home Screen Manager has not, so the payload carries it next to it.
 
-PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with one change:
-only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out. (Up to 2.4 it
-also added the languages of the menu; since 2.5 Home Screen Manager has them itself.) LiveShell is
+PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with two changes:
+only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out, and two fixes
+that are not in a release yet are applied (PATCHES, the pull requests 24 and 29 of its repository). (Up
+to 2.4 it also added the languages of the menu; since 2.5 Home Screen Manager has them itself.) When a
+new release has one of the fixes, take its patch out of PATCHES and of build/homescreen_patches/; one
+that no longer fits the source stops the build. LiveShell is
 built here too, from ZiZc3's published source, unchanged, inside the source tree of ZhiThemes (it uses
 the OnionHEN libraries of that tree). Every ELF carries the list of the firmware versions it runs on
 from the SDK it was built with: the ready-made HomeScreenManager.elf 2.5 ends at 14.23, the ready-made
@@ -31,7 +34,7 @@ published source, so a LiveShell built from it has none. The payload hands both 
   python build/homescreen_bundle.py check-source [DIR] is the source ZIP in DIR (default: the cache)?
   python build/homescreen_bundle.py pins               the tree SHA-256 of the changed source as it is now
 
-After a change to what goes into the source (COMMIT, KEEP_FONTS, STUDIO_CHANGES): put
+After a change to what goes into the source (COMMIT, KEEP_FONTS, PATCHES, STUDIO_CHANGES): put
 what "pins" prints into SOURCE_TREE_SHA256, build once with build/build_elf.sh and take ELF_SHA256 and
 ELF_SIZE from what it reports (build_elf.sh sets up the compiler of the releases; "build" called alone
 uses the system's clang, which can give a file that differs from run to run), then run "fetch" again
@@ -64,13 +67,14 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
 # compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
-ELF_SHA256 = "abf12a54b16dfb60f11f78b86ca628efc30701be6796065f5f0bbcae334c4fcb"
+ELF_SHA256 = "c21827222b1aa8ddf001663d020e61e5a0a21a135c6cc8aa77b4b78d160fc127"
 ELF_SIZE = 2722384
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "953ccf4451c7a21ce6137d6425f30fc0714289ae1dde677ebb3d52b7315f6880"
-CHANGED = "2026-12-25"      # the day of PS5 Theme Studio's change to the source (STUDIO-CHANGES.md)
+SOURCE_TREE_SHA256 = "9aaa67fbb27a99a2915360d785ef1caee22fe7171c93a18f53794836d9c02ca2"
+CHANGED = "2026-12-25"      # the day the fonts were left out of the source (STUDIO-CHANGES.md)
+PATCHED = "2026-12-28"      # the day the fixes were put in
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 
@@ -85,6 +89,11 @@ FONT_COLLECTION = "assets/font_collection.zip"
 README_PICTURES = re.compile(r"assets/(?:banner|screenshot[0-9]+)\.png")
 # the headers that hold the pages, the languages and the fonts: generated, and part of the source
 GENERATED = ("src/webui_html.h", "src/folder_html.h", "src/lang_data.h", "src/fonts_data.h")
+# the pages whose header a patch has to bring along: page -> (header, its name in it), as the Makefile makes them
+PAGES = {"web/index.html": ("src/webui_html.h", "WEBUI_HTML"), "web/folder.html": ("src/folder_html.h", "FOLDER_HTML")}
+# the fixes put into the source, in this order: pull requests to Home Screen Manager, as git format-patch gives them
+PATCH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_patches")
+PATCHES = ("24-big-thread-stack.patch", "29-leave-folder-page.patch")
 
 LS_NAME = "LiveShell"
 LS_VERSION = "1.7.0"
@@ -137,13 +146,28 @@ STUDIO_CHANGES = """# Changes by PS5 Theme Studio
 
 This is the source of the Home Screen Manager that comes inside the PS5 payload of PS5 Theme Studio
 (https://github.com/strongt1me/PS5-Theme-Studio). It is Home Screen Manager %(v)s by lazyboy6791
-(%(home)s, commit %(commit)s, GPL-3.0) with one change, made on %(day)s:
+(%(home)s, commit %(commit)s, GPL-3.0) with these changes:
+
+## Fonts (%(day)s)
 
 Seven of the ten built-in system fonts were left out, because their files state no free license:
 Copperplate Gothic Bold, Batman Forever Alternate, Mortal Kombat 4, Angry Birds, Distant Galaxy,
 God of War and Homoarakhn. Black Ops One, Shojumaru and Firecat stay in. For this,
 `third_party/fonts/` holds three font files, `tools/embed_fonts.py` lists three fonts,
 `src/fonts_data.h` was generated again from them, and `third_party/fonts/NOTICE.txt` says so.
+
+## Fixes (%(patched)s)
+
+Two pull requests to Home Screen Manager were put in, which its release %(v)s does not have:
+
+- %(home)s/pull/24: the thread that puts custom backgrounds
+  back, and the one that makes a folder, get a big stack. With the console's default of 64 KB Home
+  Screen Manager could crash there. (`src/main.c`; taken over by its author for the next release.)
+- %(home)s/pull/29: the folder page closes by itself after a
+  game was started from it, and leaving a folder that was opened from the Game Library no longer gives
+  an empty screen. (`src/main.c`, `src/platform.h`, `src/platform_host.c`, `src/platform_ps5.c`,
+  `src/stubs/libSceShellUIUtil.c`, `web/folder.html`, `Makefile`, `tests/test_host.py`, `CHANGELOG.md`.)
+  `src/folder_html.h` was generated again from the page.
 
 Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
 original. Two things of the original repository that are not part of the program are missing here:
@@ -180,6 +204,11 @@ def sha256_file(path):
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
     return h.hexdigest()
+
+
+def open_text(path):
+    with open(path, encoding="ascii", errors="replace") as f:
+        return f.read()
 
 
 def run(args, **kw):
@@ -280,6 +309,87 @@ def fonts_header(files):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def page_header(files, page):
+    """The header of a page as tools/embed.py of the tree writes it (run on the tree, line ends as on Linux)."""
+    tmp = tempfile.mkdtemp(prefix="hsm-page-")
+    try:
+        for name, data in (("embed.py", files["tools/embed.py"]), ("page.html", files[page])):
+            with open(os.path.join(tmp, name), "wb") as f:
+                f.write(data)
+        out = os.path.join(tmp, "page.h")
+        run([sys.executable, "-I", os.path.join(tmp, "embed.py"), os.path.join(tmp, "page.html"), out, PAGES[page][1]])
+        with open(out, "rb") as f:
+            return f.read().replace(b"\r\n", b"\n")
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+HUNK = re.compile(rb"@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def apply_patch(files, patch, what="the patch"):
+    """The source tree {path: bytes} with a patch as git format-patch writes it (bytes). Every line has to be where
+    the patch says: a patch for another source is refused, never squeezed in."""
+    def refuse(why):
+        sys.exit("ERROR: %s does not fit the source: %s" % (what, why))
+    files, lines, at, name, hunks = dict(files), patch.replace(b"\r\n", b"\n").split(b"\n"), 0, None, 0
+    while at < len(lines):
+        line = lines[at]
+        if line.startswith((b"rename ", b"copy ", b"deleted file", b"GIT binary patch", b"Binary files ")):
+            refuse("%s is not supported" % line.decode("utf-8", "replace"))
+        if line.startswith(b"--- ") and at + 1 < len(lines) and lines[at + 1].startswith(b"+++ b/"):
+            name, new = lines[at + 1][6:].decode("utf-8"), line == b"--- /dev/null"
+            if new == (name in files) or (not new and line != b"--- a/" + name.encode("utf-8")):
+                refuse("%s %s" % (name, "is there already" if new else "is not there"))
+            old, done, moved = ([] if new else files[name].split(b"\n")), 0, 0
+            if old and old.pop() != b"":
+                refuse("%s does not end with a line end" % name)
+            result = []
+            at += 2
+            while at < len(lines) and lines[at].startswith(b"@@ "):
+                m = HUNK.match(lines[at])
+                start, count, start_new, count_new = (int(v) if v is not None else 1 for v in m.groups())
+                start -= 1 if count else 0
+                if start < done or start_new - (1 if count_new else 0) != start + moved:
+                    refuse("%s, the part at line %d" % (name, start + 1))
+                result += old[done:start]
+                done, end, end_new = start, start + count, len(result) + count_new
+                at += 1
+                while done < end or len(result) < end_new:
+                    kind, text = (lines[at][:1], lines[at][1:]) if at < len(lines) else (b"", b"")
+                    if kind in (b" ", b"-"):
+                        if done >= len(old) or old[done] != text:
+                            refuse("%s, line %d is another one" % (name, done + 1))
+                        done += 1
+                    if kind in (b" ", b"+"):
+                        result.append(text)
+                    elif kind != b"-":
+                        refuse("%s, the part at line %d is cut off" % (name, start + 1))
+                    at += 1
+                if done != end or len(result) != end_new or lines[at:at + 1] and lines[at].startswith(b"\\"):
+                    refuse("%s, the part at line %d" % (name, start + 1))
+                moved += count_new - count
+                hunks += 1
+            files[name] = b"\n".join(result + old[done:]) + b"\n"
+            continue
+        at += 1
+    if not hunks:
+        refuse("there is nothing in it")
+    return files
+
+
+def apply_patches(files):
+    """The fixes of PATCHES in the source tree {path: bytes}, with the headers of the pages they change made again."""
+    before = files
+    for name in PATCHES:
+        with open(os.path.join(PATCH_DIR, name), "rb") as f:
+            files = apply_patch(files, f.read(), "build/homescreen_patches/" + name)
+    for page, (header, _) in PAGES.items():
+        if files.get(page) != before.get(page):
+            files[header] = page_header(files, page)
+    return files
+
+
 def liveshell_version(liveshell):
     """The version that LiveShell's source tree {path: bytes} gives on its own page, or None."""
     found = re.search(rb"<b>LiveShell Engine v([0-9.]+)</b>", liveshell.get("src/liveshell_page.html", b""))
@@ -287,7 +397,7 @@ def liveshell_version(liveshell):
 
 
 def prepare(files, liveshell):
-    """PS5 Theme Studio's change to the source tree {path: bytes}: only the fonts with a free license stay in.
+    """What goes into the source ZIP of the (patched) source tree {path: bytes}: only the fonts with a free license.
     LiveShell's source tree goes next to it; the pictures of the README and the font collection do not come along."""
     if liveshell_version(liveshell) != LS_VERSION or "src/CMakeLists.txt" not in liveshell or "LICENSE" not in liveshell:
         sys.exit("ERROR: this is not the source of LiveShell %s" % LS_VERSION)
@@ -313,7 +423,7 @@ def prepare(files, liveshell):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
-    notes = {"v": VERSION, "day": CHANGED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
+    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
              "lshome": LS_HOMEPAGE, "lscommit": LS_COMMIT}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")
@@ -343,7 +453,7 @@ def source_zip(files):
 
 
 def prepared(cache=CACHE):
-    return prepare(read_tree(fetch_upstream(cache)), read_tree(fetch_liveshell(cache)))
+    return prepare(apply_patches(read_tree(fetch_upstream(cache))), read_tree(fetch_liveshell(cache)))
 
 
 def check_source(folder=CACHE):
@@ -410,7 +520,8 @@ def build(work, cache=CACHE, sdk=None, jobs=4):
             tree_hash(files), SOURCE_TREE_SHA256))
     out = os.path.join(work, "out")
     done = os.path.join(out, ELF_NAME)
-    if check_elf(done) is None:
+    from_source = done + ".source"      # the tree the ELF there was built from: a pin of the source changed alone builds again
+    if check_elf(done) is None and os.path.isfile(from_source) and open_text(from_source) == SOURCE_TREE_SHA256:
         print("homescreen: %s %s is built already: %s" % (NAME, VERSION, done))
         return
     src = os.path.join(work, "src")
@@ -438,6 +549,8 @@ def build(work, cache=CACHE, sdk=None, jobs=4):
         sys.exit("ERROR: " + problem + "\n       (another compiler or SDK than the release was built with?)")
     os.makedirs(out, exist_ok=True)
     shutil.copyfile(built, done)
+    with open(from_source, "w", encoding="ascii") as f:
+        f.write(SOURCE_TREE_SHA256)
     print("homescreen: %s (%d bytes, SHA-256 %s)" % (done, os.path.getsize(done), ELF_SHA256))
 
 
@@ -531,7 +644,7 @@ def header_text(hsm_path, ls_path):
         "/* generated by build/homescreen_bundle.py: do not edit.\n"
         "   %(name)s %(v)s by lazyboy6791 (GPL-3.0), built by PS5 Theme Studio from\n"
         "   %(home)s (commit %(commit)s)\n"
-        "   with only the fonts that have a free license, and\n"
+        "   with only the fonts that have a free license and two fixes of its pull requests 24 and 29, and\n"
         "   LiveShell %(lsv)s by ZiZc3 (GPL-3.0), built by PS5 Theme Studio from its unchanged source:\n"
         "   %(lshome)s (commit %(lscommit)s)\n"
         "   (source of both: %(src)s) */\n"

@@ -31,9 +31,13 @@ source of the binary is.
   uploaded gets the still LiveShell keeps for each clip (`POST /thumb`) from the file on the PC (`studio/js/still.js`).
 - Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
   `build/homescreen_bundle.py`). Home Screen Manager 2.5 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
-  from its pinned commit (`39e92fdb28aa`) with one change, dated 2026-12-25 (`STUDIO-CHANGES.md` in its source says so);
-  the result is checked against its SHA-256. Seven of its ten built-in fonts, whose files state no free license, are left
-  out. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
+  from its pinned commit (`39e92fdb28aa`) with the changes that `STUDIO-CHANGES.md` in its source names; the result is
+  checked against its SHA-256. Seven of its ten built-in fonts, whose files state no free license, are left out
+  (2026-12-25). Two fixes that its release 2.5 does not have yet are put in (2026-12-28, `build/homescreen_patches/`): its
+  pull request 24 gives the threads that put custom backgrounds back and that make a folder a big stack (the console's
+  default of 64 KB was too small there and could end Home Screen Manager), and its pull request 29 closes the folder page
+  after a game was started from it and goes to the home screen when a folder is left with circle (one opened from the Game
+  Library left an empty screen). A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
   100 fonts to download, those seven among them) and the pictures of its README. The block of script that translated the
   menu of 2.4 in 1.0.10 (`build/homescreen_i18n/`) is gone: 2.5 speaks seven languages itself, takes the PS5's system
   language and shows its messages on the PS5 in it too.
