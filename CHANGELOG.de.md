@@ -5,6 +5,15 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Startton (experimentell):** Unter Startbildschirm > Startton ersetzt du den Ton beim Einschalten der PS5 oder den beim Aufwachen aus dem Ruhemodus durch eine eigene WAV- oder MP3-Datei, bis 32 MB. Dein Ton wird auf der PS5 genau in das Format und die Länge des Originals umgewandelt; die Lautstärke kannst du anpassen.
+- **Original zurückholen:** Bevor etwas geschrieben wird, sichert Home Screen Manager das Original auf der Konsole und prüft die Sicherung; ohne geprüfte Sicherung wird nichts geschrieben. „Original zurückholen“ stellt die Datei Byte für Byte wieder her, und „Alles rückgängig machen, was ich geändert habe“ in Home Screen Manager ebenso.
+- **Getestet:** Auf zwei PS5 mit Firmware 12.00 und 13.60 wurden Einschaltton und Aufwachton ersetzt, gehört und Byte für Byte zurückgeholt. Der Einschaltton kommt auch beim Neustart. Auf 13.60 lief dafür nur Home Screen Manager, nicht die ganze Payload. Andere Firmware ist nicht erprobt.
+- **Neustart nötig:** Ein Home Screen Manager, der schon läuft, bleibt der alte. Starte die PS5 nach dem Update neu und lade PS5 Theme Studio wieder.
+- **Quelltext:** Der Startton ist ein eigener Teil, den PS5 Theme Studio in Home Screen Manager 2.5 einfügt (`build/homescreen_patches/studio-boot-sound.patch`); der geänderte Quelltext liegt dem Release bei.
+- **Anleitungen:** Kurzanleitung, Handbuch und FAQ beschreiben den Startton in allen fünf Sprachen.
+
 ## 1.0.12 – 28.12.2026
 
 Die Spielordner von Home Screen Manager schließen sich jetzt von selbst, wenn du ein Spiel startest, und beim Verlassen gibt es keinen leeren Bildschirm mehr.

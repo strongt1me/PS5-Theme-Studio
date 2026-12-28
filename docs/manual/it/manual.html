@@ -289,7 +289,7 @@ Se carichi Home Hider con l'autoload, toglilo da lì.</div>
 <h3>Riquadri</h3>
 <figure class="shot" data-shot="home-tiles" data-marks="views filters hide rename order refresh"><figcaption>Schermata Home &gt; Riquadri</figcaption></figure>
 <ol class="legend">
-<li><span class="ui">Riquadri</span> o <span class="ui">Sfondo animato</span>.</li>
+<li><span class="ui">Riquadri</span>, <span class="ui">Sfondo animato</span> o <span class="ui">Suono di avvio</span>.</li>
 <li>Filtri: Tutti, Scheda Giochi, Scheda Media, Nascosti, Modificati.</li>
 <li><span class="ui">Nascondi</span> o <span class="ui">Mostra</span>.</li>
 <li><span class="ui">Rinomina</span>. Un nome vuoto riporta il nome originale.</li>
@@ -319,6 +319,21 @@ incluso nel payload di PS5 Theme Studio, che lo avvia quando lo sfondo animato �
 e la schermata Home non si riavvia. LiveShell resta caricato in background, senza video, fino al riavvio della PS5.</p>
 </div>
 </div>
+
+<h3>Suono di avvio (sperimentale)</h3>
+<figure class="shot" data-shot="home-sound" data-marks="pick volume restore"><figcaption>Schermata Home &gt; Suono di avvio</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Scegli il tuo suono …</span>: un file WAV o MP3, fino a 32 MB.</li>
+<li>Volume del prossimo suono rispetto all'originale.</li>
+<li><span class="ui">Ripristina l'originale</span>: rimette il suono originale della PS5, byte per byte.</li>
+</ol>
+<p>Puoi sostituire il suono di accensione e il suono di risveglio (quando la PS5 esce dalla modalità di riposo). Il tuo suono viene convertito
+sulla PS5 nel formato e nella durata dell'originale: uno più lungo sfuma alla fine, uno più corto viene completato con silenzio. Prima
+l'originale viene salvato sulla console e controllato; senza una copia controllata non viene scritto nulla. Se un aggiornamento del
+firmware sostituisce il file, questo vale di nuovo come originale e puoi rimettere il tuo suono.</p>
+<div class="box warn"><span class="t">Questo modifica un file di sistema</span>I suoni di avvio si trovano nell'area di sistema della PS5. Su due PS5 con firmware 12.00 e 13.60 entrambi i suoni sono
+stati sostituiti, ascoltati e ripristinati; altri firmware non sono ancora stati provati. La usi a tuo rischio. Il tuo suono resta anche senza
+il payload caricato: ripristina l'originale prima di smettere di usare PS5 Theme Studio.</div>
 
 <h3>Home Screen Manager e sfondo animato sulla PS5</h3>
 <div class="ps5"><div class="scr">
@@ -480,7 +495,7 @@ classico può anche cercare wallpaper su motionbgs.com.</li>
 Accetta solo aggiornamenti firmati.</li>
 <li>Il payload accetta modifiche tramite il suo editor (porta 4444) solo dalla pagina dell'editor stessa e dallo Studio; altre pagine web aperte in un browser della tua rete non possono modificare nulla sulla PS5.</li>
 <li>I temi contengono solo valori e file, nessun codice. I temi della galleria vengono controllati prima di essere caricati.</li>
-<li>Il payload include Home Screen Manager 2.5, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera e con due correzioni che mancano ancora nella sua versione 2.5, e LiveShell 1.7.0, compilato dal suo codice sorgente senza modifiche. Manca "Discover", l'elenco online del LiveShell già compilato, perché quella parte non è pubblicata. Il codice sorgente di entrambi è incluso in ogni release.</li>
+<li>Il payload include Home Screen Manager 2.5, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera con due correzioni che mancano ancora nella sua versione 2.5 e con l'aggiunta per il suono di avvio, e LiveShell 1.7.0, compilato dal suo codice sorgente senza modifiche. Manca "Discover", l'elenco online del LiveShell già compilato, perché quella parte non è pubblicata. Il codice sorgente di entrambi è incluso in ogni release.</li>
 <li>Font, immagini e video nei temi appartengono ai loro autori. Condividi solo ciò che hai il diritto di condividere.</li>
 </ul>
 <div class="box warn"><span class="t">A tuo rischio</span>PS5 Theme Studio è un progetto amatoriale e non è affiliato a Sony

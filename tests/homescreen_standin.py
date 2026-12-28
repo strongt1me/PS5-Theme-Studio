@@ -1,6 +1,7 @@
-"""A stand-in for Home Screen Manager (its HTTP API, v2.5), for LiveShell (its HTTP API, v1.7.0) and for the two
-live-wallpaper routes of the PS5 Theme Studio payload (GET /live, POST /live/power), for tests and for trying the
-Studio without a console. Only the answers are imitated; none of Home Screen Manager's or LiveShell's code is used.
+"""A stand-in for Home Screen Manager (its HTTP API, v2.5, with the Studio's start-up sound routes), for LiveShell
+(its HTTP API, v1.7.0) and for the two live-wallpaper routes of the PS5 Theme Studio payload (GET /live,
+POST /live/power), for tests and for trying the Studio without a console. Only the answers are imitated; none of
+Home Screen Manager's or LiveShell's code is used, and the start-up sounds are numbers only: no sound file is in here.
 
     python homescreen_standin.py [--hh-port 9797] [--live-port 9050] [--ctl-port 4445]
 """
@@ -16,6 +17,38 @@ import zlib
 # which made every test with three servers 1.5 s slower)
 POLL = 0.05
 VIDEO_DIR = '/data/LiveShell/video/'
+# the start-up sounds as a PS5 (firmware 12.00) has them: file, bytes, seconds (ATRAC9, 48 kHz, 6 channels, 300 kbit/s)
+BOOT_FILES = {'cold': ('sfx_coldboot.at9', 332100, 8.83), 'warm': ('sfx_warmboot.at9', 202500, 5.38)}
+BOOT_MAX = 32 << 20
+BOOT_BUSY = 'Another long job (an import or a bulk change) is running. Please wait until it has finished.'
+BOOT_WHICH = 'Say which sound: which=cold (switching on) or which=warm (coming back from rest mode).'
+
+
+def wav(seconds, rate=48000, level=8000):
+    """A 16-bit stereo WAV with a plain tone (level 0 = silence)."""
+    n = int(seconds * rate)
+    data = b''.join(struct.pack('<hh', v, v) for v in ((level if (i // 60) % 2 else -level) for i in range(n)))
+    return (b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 2, rate, rate * 4, 4, 16)
+            + b'data' + struct.pack('<I', len(data)) + data)
+
+
+def sound_seconds(data):
+    """How long a sound is and whether anything is to be heard: (seconds, loud), or None when it is no WAV or MP3.
+    Only what the stand-in needs to answer like Home Screen Manager; an MP3 counts as three seconds."""
+    if data[:4] == b'RIFF' and data[8:12] == b'WAVE':
+        try:
+            at = data.index(b'fmt ') + 8
+            _, channels, rate, _, _, bits = struct.unpack('<HHIIHH', data[at:at + 16])
+            at = data.index(b'data', at) + 8
+        except (ValueError, struct.error):
+            return None
+        if not channels or not rate or bits != 16:
+            return None
+        body = data[at:]
+        return len(body) / (rate * channels * 2), any(body)
+    if data[:3] == b'ID3' or (len(data) > 1 and data[0] == 0xff and data[1] & 0xe0 == 0xe0):
+        return 3.0, True
+    return None
 
 
 def png(rgb, size=64):
@@ -91,6 +124,12 @@ class HomeScreen:
              'snd': False, 'why': '', 'thumb': False},
         ]
         self.uploads = {}           # name -> bytes
+        # the start-up sounds (Home Screen Manager as PS5 Theme Studio builds it): what its /api/bootsound tells.
+        # boot_api False = a Home Screen Manager without them; boot_fail = the code the next job ends with;
+        # boot_busy = another long job runs; boot_written = every sound that reached the "console" (which, name)
+        self.boot = {k: self.boot_own() for k in BOOT_FILES}
+        self.boot_api, self.boot_fail, self.boot_busy, self.boot_written = True, '', False, []
+        self.boot_job = {'job': 0, 'done': True, 'i': 0, 'cancel': False, 'result': None, 'apply': None}
         self.stills = {}            # path of a video -> its picture as it came (POST /thumb)
         self.hits = []              # (port name, method, path with query, body, headers)
         self.refuse = {}            # path -> (status, body) answered instead (tests)
@@ -180,6 +219,104 @@ class HomeScreen:
     def find(self, tid):
         return next((t for t in self.tiles if t['id'] == tid), None)
 
+    # -- the start-up sounds
+    @staticmethod
+    def boot_own():
+        """A sound as the console came with it."""
+        return {'available': True, 'usable': True, 'why': '', 'why_code': '', 'custom': False, 'changed': False,
+                'broken': False, 'backup': 'none', 'name': '', 'sound_seconds': 0.0, 'cut': False, 'volume_db': 0.0, 'level_db': 0.0}
+
+    def boot_state(self):
+        sounds = {}
+        for key, (name, size, seconds) in BOOT_FILES.items():
+            b = self.boot[key]
+            ok = b['usable']
+            sounds[key] = dict(b, file=name, seconds=seconds if ok else 0, rate=48000 if ok else 0,
+                               channels=6 if ok else 0, kbps=300 if ok else 0, bytes=size if ok else 0)
+        return {'experimental': True, 'vol_min': -12, 'vol_max': 12, 'min_seconds': 0.5, 'max_upload': BOOT_MAX,
+                'sounds': sounds}
+
+    @staticmethod
+    def boot_no(code, error, status=200):
+        return status, {'ok': False, 'cancelled': code == 'cancelled', 'code': code, 'error': error}
+
+    def boot_route(self, method, path, q, body):
+        """GET /api/bootsound, POST /api/bootsound/prepare|cancel|reset and the job poll they share with the other
+        long jobs (GET /api/bulk/job). A job takes three looks: converting, saving the console's own sound, writing."""
+        job = self.boot_job
+        if method == 'GET' and path == '/api/bootsound':
+            return self.ok(**self.boot_state())
+        if method == 'GET' and path == '/api/bulk/job':
+            if q.get('job') != str(job['job']) or not job['job']:
+                return self.no('Unknown job.', 404)
+            if not job['done']:
+                job['i'] = {0: 100, 100: 500, 500: 920}.get(job['i'], 1000)
+                if job['cancel'] and job['i'] <= 920:
+                    job.update(done=True, result=self.boot_no('cancelled', 'Cancelled. The sound was not changed.')[1])
+                elif job['i'] == 1000:
+                    job.update(done=True, result=job['apply']())
+            out = {'done': job['done'], 'elapsed': 1, 'i': job['i'], 'n': 1000, 'phase': 'Converting your sound…'}
+            if job['done']:
+                out['result'] = job['result']
+            return self.ok(**out)
+        if method != 'POST':
+            return (405, b'', 'text/plain') if path.startswith('/api/bootsound/') else None
+        which = q.get('which', '')
+        if path == '/api/bootsound/cancel':
+            job['cancel'] = True
+            return self.ok(note='Cancelling…')
+        if path not in ('/api/bootsound/prepare', '/api/bootsound/reset'):
+            return None
+        if self.boot_busy or not job['done']:
+            return self.boot_no('busy', BOOT_BUSY, 409)
+        if which not in BOOT_FILES:
+            return self.boot_no('bad-which', BOOT_WHICH, 400)
+        b = self.boot[which]
+        if path == '/api/bootsound/reset':
+            if b['custom'] and b['backup'] != 'ok':
+                return self.boot_no('backup-damaged', 'The saved copy of the console\'s own sound is missing or damaged, '
+                                    'so nothing was written. Your sound stays in place.', 500)
+            note = ('changed', 'The sound on the console was changed after it was written here, so it was left as it is.') \
+                if b['changed'] else ('', '') if b['custom'] else ('none', 'The console\'s own sound is in place; there was '
+                                                                   'nothing to put back.')
+            self.boot[which] = self.boot_own()
+            return self.ok(note=note[1], note_code=note[0], **self.boot_state())
+        if len(body) > BOOT_MAX:
+            return self.boot_no('too-large', 'That file is too big: a WAV or MP3 sound of up to 32 MB.', 413)
+        if not body:
+            return self.boot_no('empty', 'No sound arrived: a WAV or MP3 sound of up to 32 MB.', 400)
+        try:
+            volume = float(q.get('volume') or 0)
+        except ValueError:
+            volume = 0.0
+        name, fail = q.get('name') or 'sound', self.boot_fail
+        self.boot_fail = ''
+
+        def apply():
+            """What the job ends with. Nothing is "written" before the console's own sound is "saved"."""
+            if not b['available']:
+                return self.boot_no('no-file', 'This console has no %s, so there is nothing to replace.' % BOOT_FILES[which][0])[1]
+            if not b['usable']:
+                return self.boot_no('bad-original', b['why'])[1]
+            if b['custom'] and b['backup'] != 'ok':
+                return self.boot_no('backup-damaged', 'The saved copy of the console\'s own sound is missing or damaged.')[1]
+            sound = sound_seconds(body)
+            if sound is None:
+                return self.boot_no('not-audio', 'That file is not a WAV or MP3 sound.')[1]
+            if sound[0] < 0.5:
+                return self.boot_no('too-short', 'That sound is shorter than half a second.')[1]
+            if not sound[1]:
+                return self.boot_no('silent', 'That sound is silent.')[1]
+            if fail:
+                return self.boot_no(fail, 'The stand-in was told to fail (%s).' % fail)[1]
+            own = BOOT_FILES[which][2]
+            b.update(custom=True, changed=False, broken=False, backup='ok', name=name, sound_seconds=round(sound[0], 2),
+                     cut=sound[0] > own, volume_db=volume, level_db=-23.0 + volume)
+            self.boot_written.append((which, name))
+            return {'ok': True, 'which': which}
+        job.update(job=job['job'] + 1, done=False, i=0, cancel=False, result=None, apply=apply)
+        return self.ok(job=job['job'])
+
     @staticmethod
     def ok(**kw):
         return 200, dict({'ok': True}, **kw)
@@ -217,6 +354,8 @@ class HomeScreen:
         if get and path == '/api/icon':
             t = self.find(q.get('id', ''))
             return (200, png(colour(t['id'])), 'image/png') if t else (404, b'', 'text/plain')
+        if self.boot_api and (path == '/api/bulk/job' or path.split('/')[2:3] == ['bootsound']):
+            return self.boot_route(method, path, q, body)
         if get:
             return None
         # POST

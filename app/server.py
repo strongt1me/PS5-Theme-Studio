@@ -61,6 +61,7 @@ from studiolib.ps5 import Ps5Api  # noqa: E402
 from studiolib.demo import games_json, measures  # noqa: E402
 from studiolib.covers import CoversApi, MAX_REFUSED_BODY  # noqa: E402
 from studiolib.home import HH_PORT, LIVE_PORT, HomeApi  # noqa: E402
+from studiolib.bootsound import BootSoundApi  # noqa: E402
 from studiolib.sgdb import LANG_FILE, MBG_SITE, SgdbApi, sgdb_grids_url, sgdb_img_check, sgdb_search_url  # noqa: E402
 from studiolib.gallery import GALLERY_BASE, GalleryApi  # noqa: E402
 from studiolib.library import LibraryApi, STORE_ERRORS  # noqa: E402
@@ -84,7 +85,7 @@ STUDIO_VERSION = '1.0.12'
 API_PREFIX = '/api/v1'
 
 
-class ApiMixin(Ps5Api, CoversApi, HomeApi, SgdbApi, GalleryApi, LibraryApi):
+class ApiMixin(Ps5Api, CoversApi, HomeApi, BootSoundApi, SgdbApi, GalleryApi, LibraryApi):
     """The Studio's REST API (/api/v1): JSON in, JSON out, errors as {"error": text, "code": slug}."""
 
     # -- plumbing

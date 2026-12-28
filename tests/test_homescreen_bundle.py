@@ -72,7 +72,7 @@ class Bundle(unittest.TestCase):
         self.assertEqual(after["src/fonts_data.h"], b"/* 3 fonts */\n")      # generated again, line ends of Linux
         self.assertIn(b"Black Ops One", after["third_party/fonts/NOTICE.txt"])
         changes = after["STUDIO-CHANGES.md"].decode()
-        for part in (hb.COMMIT, hb.CHANGED, hb.PATCHED, "Seven of the ten", hb.FONT_COLLECTION, "GPL-3.0"):
+        for part in (hb.COMMIT, hb.CHANGED, hb.PATCHED, hb.ADDED, "Seven of the ten", hb.FONT_COLLECTION, "GPL-3.0"):
             self.assertIn(part, changes)
         # nothing else is touched, and the tree given stays as it was
         same = [n for n in before if n in after and before[n] == after[n]]
@@ -105,15 +105,39 @@ class Bundle(unittest.TestCase):
 
     def test_the_fixes_are_named_wherever_the_source_is_described(self):
         there = sorted(n for n in os.listdir(hb.PATCH_DIR) if n.endswith(".patch"))
-        self.assertEqual(there, sorted(hb.PATCHES))                         # none left over, none missing
-        for name in hb.PATCHES:
+        self.assertEqual(there, sorted(hb.PATCHES + hb.ADDITIONS))          # none left over, none missing
+        for name in hb.PATCHES + hb.ADDITIONS:
             with open(os.path.join(hb.PATCH_DIR, name), "rb") as f:
-                self.assertTrue(f.read().startswith(b"From "), name)
+                patch = f.read()
+            self.assertTrue(patch.startswith(b"From "), name)
+        for name in hb.PATCHES:
             number = name.split("-")[0]
             self.assertIn("/pull/%s:" % number, hb.STUDIO_CHANGES)
             for doc in ("NOTICE", "MODIFICATIONS.md", "CREDITS.md", "README.md", "README.de.md"):
                 with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
                     self.assertRegex(f.read(), r"(?is)pull[ -]requests?.{0,200}\b%s\b" % number, doc)
+
+    def test_the_studio_s_own_addition_is_named_too(self):
+        """the start-up sounds are no pull request: they are described in words wherever the source is"""
+        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch",))
+        with open(os.path.join(hb.PATCH_DIR, hb.ADDITIONS[0]), "rb") as f:
+            patch = f.read()
+        files = sorted(set(re.findall(rb"^\+\+\+ b/(\S+)$", patch, re.M)))
+        self.assertEqual(files, [b"Makefile", b"src/atrac9.c", b"src/atrac9.h", b"src/main.c", b"src/sysboot.c", b"src/sysboot.h",
+                                 b"tests/test_host.py"])
+        for name in files:                                                   # every file it touches is listed for the reader
+            self.assertIn("`%s`" % name.decode(), hb.STUDIO_CHANGES)
+        self.assertIn(b"--- /dev/null\n+++ b/src/sysboot.c\n", patch)           # a part of its own, not a change to the music
+        self.assertNotIn(b"web/", patch)                                      # no page, no text of the menu: nothing to translate there
+        for part in ("sfx_coldboot.at9", "sfx_warmboot.at9", "experimental", "/api/bootsound"):
+            self.assertIn(part, hb.STUDIO_CHANGES)
+        program = patch.split(b"diff --git a/tests/test_host.py")[0]          # only two files are ever a target
+        added = b"\n".join(line for line in program.split(b"\n") if line.startswith(b"+"))
+        self.assertEqual(sorted(set(re.findall(rb'"(\w+\.at9)"', added))), [b"sfx_coldboot.at9", b"sfx_warmboot.at9"])
+        for doc, word in (("NOTICE", "start-up sound"), ("MODIFICATIONS.md", "start-up sound"), ("CREDITS.md", "start-up sound"),
+                          ("README.md", "start-up sound"), ("README.de.md", "Startton")):
+            with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
+                self.assertIn(word, f.read(), doc)
 
     def test_a_patched_page_goes_into_its_header(self):
         embed = b'import sys\nopen(sys.argv[2], "w").write("/* %s %s */\\n" % (sys.argv[3], open(sys.argv[1]).read().strip()))\n'
@@ -123,7 +147,7 @@ class Bundle(unittest.TestCase):
         os.makedirs(folder)
         with open(os.path.join(folder, "1-x.patch"), "wb") as f:
             f.write(b"--- a/web/folder.html\n+++ b/web/folder.html\n@@ -1 +1 @@\n-old\n+new\n")
-        with mock.patch.multiple(hb, PATCH_DIR=folder, PATCHES=("1-x.patch",)):
+        with mock.patch.multiple(hb, PATCH_DIR=folder, PATCHES=("1-x.patch",), ADDITIONS=()):
             after = hb.apply_patches(files)
         self.assertEqual(after["src/folder_html.h"], b"/* FOLDER_HTML new */\n")
         self.assertEqual(after["src/webui_html.h"], b"/* as it was */\n")     # its page is the same

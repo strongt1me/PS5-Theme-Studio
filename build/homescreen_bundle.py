@@ -7,9 +7,11 @@ screen's tiles, makes folders and more. The Studio's Home screen view works thro
 9797. LiveShell by ZiZc3 (GPL-3.0, https://github.com/ZiZc3/LiveShell) plays a video behind the Home
 screen; Home Hider had it built in, Home Screen Manager has not, so the payload carries it next to it.
 
-PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with two changes:
-only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out, and two fixes
-that are not in a release yet are applied (PATCHES, the pull requests 24 and 29 of its repository). (Up
+PS5 Theme Studio builds Home Screen Manager itself, from the source of one release with three changes:
+only the fonts with a free license stay in (KEEP_FONTS), the seven others are left out, two fixes
+that are not in a release yet are applied (PATCHES, the pull requests 24 and 29 of its repository), and
+the Studio adds a part of its own (ADDITIONS): the start-up sounds, which the Studio's Home screen view
+changes through it (experimental). (Up
 to 2.4 it also added the languages of the menu; since 2.5 Home Screen Manager has them itself.) When a
 new release has one of the fixes, take its patch out of PATCHES and of build/homescreen_patches/; one
 that no longer fits the source stops the build. LiveShell is
@@ -34,7 +36,7 @@ published source, so a LiveShell built from it has none. The payload hands both 
   python build/homescreen_bundle.py check-source [DIR] is the source ZIP in DIR (default: the cache)?
   python build/homescreen_bundle.py pins               the tree SHA-256 of the changed source as it is now
 
-After a change to what goes into the source (COMMIT, KEEP_FONTS, PATCHES, STUDIO_CHANGES): put
+After a change to what goes into the source (COMMIT, KEEP_FONTS, PATCHES, ADDITIONS, STUDIO_CHANGES): put
 what "pins" prints into SOURCE_TREE_SHA256, build once with build/build_elf.sh and take ELF_SHA256 and
 ELF_SIZE from what it reports (build_elf.sh sets up the compiler of the releases; "build" called alone
 uses the system's clang, which can give a file that differs from run to run), then run "fetch" again
@@ -67,14 +69,15 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
 # compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
-ELF_SHA256 = "c21827222b1aa8ddf001663d020e61e5a0a21a135c6cc8aa77b4b78d160fc127"
-ELF_SIZE = 2722384
+ELF_SHA256 = "73461d592a589eae4fe1d8f44e1eae2f162b3a3757922c6c339a76693ba4f159"
+ELF_SIZE = 2755760
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "9aaa67fbb27a99a2915360d785ef1caee22fe7171c93a18f53794836d9c02ca2"
+SOURCE_TREE_SHA256 = "46cc51fce47fad8e0d9b15ba414c47fcb6ee64284c804a20f8468acf7469c60e"
 CHANGED = "2026-12-25"      # the day the fonts were left out of the source (STUDIO-CHANGES.md)
 PATCHED = "2026-12-28"      # the day the fixes were put in
+ADDED = "2026-12-28"        # the day the start-up sounds were added
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 
@@ -94,6 +97,8 @@ PAGES = {"web/index.html": ("src/webui_html.h", "WEBUI_HTML"), "web/folder.html"
 # the fixes put into the source, in this order: pull requests to Home Screen Manager, as git format-patch gives them
 PATCH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_patches")
 PATCHES = ("24-big-thread-stack.patch", "29-leave-folder-page.patch")
+# what PS5 Theme Studio adds after them, written the same way: its own, not a pull request to Home Screen Manager
+ADDITIONS = ("studio-boot-sound.patch",)
 
 LS_NAME = "LiveShell"
 LS_VERSION = "1.7.0"
@@ -168,6 +173,26 @@ Two pull requests to Home Screen Manager were put in, which its release %(v)s do
   an empty screen. (`src/main.c`, `src/platform.h`, `src/platform_host.c`, `src/platform_ps5.c`,
   `src/stubs/libSceShellUIUtil.c`, `web/folder.html`, `Makefile`, `tests/test_host.py`, `CHANGELOG.md`.)
   `src/folder_html.h` was generated again from the page.
+
+## Start-up sounds (%(added)s, experimental)
+
+PS5 Theme Studio added a part of its own, which is not a pull request to Home Screen Manager: the sound
+the console plays when it is switched on (`/system_ex/vsh_asset/sfx_coldboot.at9`) and the one it plays
+when it comes back from rest mode (`sfx_warmboot.at9`) can be replaced by a sound of your own (WAV or
+MP3) and put back. It works the way Home Screen Manager's own home screen music does, with its ATRAC9
+encoder, and with more care: the new file repeats the console's own one in everything but the sound
+(the same header, the same length, the same size); nothing is written before a copy of the console's
+own file is on the console, with its SHA-256 next to it, and has been read back and compared; what is
+about to be written is noted first, so that a job cut short never leaves a sound of yours that could be
+taken for the console's own; the new file is read back before and after it takes its place; the saved
+copy is put back byte for byte, after a check against that SHA-256; and a saved copy is never deleted
+(once it has been put back it is moved to `bootsound/kept/` in the data folder). No other file of that
+folder is touched. It has no page in Home Screen Manager's menu: the Studio on the PC uses it through
+`GET /api/bootsound` and `POST /api/bootsound/prepare`, `/cancel` and `/reset`, and "Undo everything I
+changed" puts both sounds back too. When it was added it had only run on the desktop build
+(`make host`) and its tests, not on a console.
+(New: `src/sysboot.c`, `src/sysboot.h`. Changed: `src/main.c`, `src/atrac9.c`, `src/atrac9.h`,
+`Makefile`, `tests/test_host.py`.)
 
 Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
 original. Two things of the original repository that are not part of the program are missing here:
@@ -379,9 +404,10 @@ def apply_patch(files, patch, what="the patch"):
 
 
 def apply_patches(files):
-    """The fixes of PATCHES in the source tree {path: bytes}, with the headers of the pages they change made again."""
+    """The fixes of PATCHES and the Studio's ADDITIONS in the source tree {path: bytes}, with the headers of the pages
+    they change made again."""
     before = files
-    for name in PATCHES:
+    for name in PATCHES + ADDITIONS:
         with open(os.path.join(PATCH_DIR, name), "rb") as f:
             files = apply_patch(files, f.read(), "build/homescreen_patches/" + name)
     for page, (header, _) in PAGES.items():
@@ -423,7 +449,7 @@ def prepare(files, liveshell):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
-    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
+    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "added": ADDED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
              "lshome": LS_HOMEPAGE, "lscommit": LS_COMMIT}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")
@@ -644,7 +670,8 @@ def header_text(hsm_path, ls_path):
         "/* generated by build/homescreen_bundle.py: do not edit.\n"
         "   %(name)s %(v)s by lazyboy6791 (GPL-3.0), built by PS5 Theme Studio from\n"
         "   %(home)s (commit %(commit)s)\n"
-        "   with only the fonts that have a free license and two fixes of its pull requests 24 and 29, and\n"
+        "   with only the fonts that have a free license, two fixes of its pull requests 24 and 29 and the\n"
+        "   start-up sounds added by PS5 Theme Studio (experimental), and\n"
         "   LiveShell %(lsv)s by ZiZc3 (GPL-3.0), built by PS5 Theme Studio from its unchanged source:\n"
         "   %(lshome)s (commit %(lscommit)s)\n"
         "   (source of both: %(src)s) */\n"

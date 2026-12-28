@@ -290,7 +290,7 @@ Lädst du Home Hider per Autoload, nimm es dort heraus.</div>
 <h3>Kacheln</h3>
 <figure class="shot" data-shot="home-tiles" data-marks="views filters hide rename order refresh"><figcaption>Startbildschirm &gt; Kacheln</figcaption></figure>
 <ol class="legend">
-<li><span class="ui">Kacheln</span> oder <span class="ui">Live-Hintergrund</span>.</li>
+<li><span class="ui">Kacheln</span>, <span class="ui">Live-Hintergrund</span> oder <span class="ui">Startton</span>.</li>
 <li>Filter: Alle, Spiele-Tab, Medien-Tab, Ausgeblendet, Geändert.</li>
 <li><span class="ui">Ausblenden</span> oder <span class="ui">Einblenden</span>.</li>
 <li><span class="ui">Umbenennen</span>. Ein leerer Name stellt den Originalnamen wieder her.</li>
@@ -320,6 +320,21 @@ Er ist unabhängig vom Hintergrundvideo eines Themes. Schaltest du ihn aus, vers
 der Startbildschirm startet dabei nicht neu. LiveShell bleibt ohne Video im Hintergrund geladen, bis die PS5 neu startet.</p>
 </div>
 </div>
+
+<h3>Startton (experimentell)</h3>
+<figure class="shot" data-shot="home-sound" data-marks="pick volume restore"><figcaption>Startbildschirm &gt; Startton</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Eigenen Ton wählen …</span>: eine WAV- oder MP3-Datei, bis 32 MB.</li>
+<li>Lautstärke des nächsten Tons im Vergleich zum Original.</li>
+<li><span class="ui">Original zurückholen</span>: stellt den Ton der PS5 Byte für Byte wieder her.</li>
+</ol>
+<p>Ersetzen lassen sich der Einschaltton und der Aufwachton (wenn die PS5 aus dem Ruhemodus kommt). Dein Ton wird auf der PS5 in das
+Format und die Länge des Originals umgewandelt: Ein längerer wird am Ende ausgeblendet, ein kürzerer mit Stille aufgefüllt.
+Das Original wird vorher auf der Konsole gesichert und geprüft; ohne geprüfte Sicherung wird nichts geschrieben. Ersetzt ein
+Firmware-Update die Datei, gilt sie wieder als Original, und du kannst deinen Ton neu einsetzen.</p>
+<div class="box warn"><span class="t">Das ändert eine Systemdatei</span>Die Starttöne liegen im Systembereich der PS5. Auf zwei PS5 mit Firmware 12.00 und
+13.60 wurden beide Töne ersetzt, gehört und wieder zurückgeholt; andere Firmware ist noch nicht erprobt. Du nutzt die Funktion auf eigene Gefahr. Dein Ton bleibt
+auch ohne geladene Payload eingesetzt: Hol das Original zurück, bevor du PS5 Theme Studio nicht mehr nutzt.</div>
 
 <h3>Home Screen Manager und Live-Hintergrund auf der PS5</h3>
 <div class="ps5"><div class="scr">
@@ -481,7 +496,7 @@ Einstellungen schaltet das ab). Der klassische Editor kann außerdem Hintergrün
 Sie nimmt nur signierte Updates an.</li>
 <li>Änderungen über den Editor der Payload (Port 4444) nimmt sie nur von dessen eigener Seite und vom Studio an; andere Webseiten, die in einem Browser in deinem Netzwerk offen sind, können auf der PS5 nichts ändern.</li>
 <li>Themes enthalten nur Werte und Dateien, keinen Code. Galerie-Themes werden vor dem Laden geprüft.</li>
-<li>Die Payload enthält Home Screen Manager 2.5, von PS5 Theme Studio aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften und mit zwei Korrekturen, die seiner Version 2.5 noch fehlen, und LiveShell 1.7.0, aus dem unveränderten Quelltext gebaut. „Discover“, die Online-Liste des fertigen LiveShell, fehlt darin, weil dieser Teil nicht veröffentlicht ist. Der Quelltext von beiden liegt jedem Release bei.</li>
+<li>Die Payload enthält Home Screen Manager 2.5, von PS5 Theme Studio aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften mit zwei Korrekturen, die seiner Version 2.5 noch fehlen, und mit der Ergänzung für den Startton, und LiveShell 1.7.0, aus dem unveränderten Quelltext gebaut. „Discover“, die Online-Liste des fertigen LiveShell, fehlt darin, weil dieser Teil nicht veröffentlicht ist. Der Quelltext von beiden liegt jedem Release bei.</li>
 <li>Schriften, Bilder und Videos in Themes gehören ihren Urhebern. Teile nur, was du teilen darfst.</li>
 </ul>
 <div class="box warn"><span class="t">Auf eigene Gefahr</span>PS5 Theme Studio ist ein Hobbyprojekt und nicht mit Sony Interactive

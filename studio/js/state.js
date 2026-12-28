@@ -106,6 +106,6 @@ export function parseRoute() {
   if (h.startsWith('/welcome')) return { name: 'welcome' };
   if (h === '/covers' || h.startsWith('/covers/')) return { name: 'covers' };
   if (h === '/gallery') return { name: 'gallery' };
-  if (h === '/home' || h.startsWith('/home/')) return { name: 'home', tab: h === '/home/live' ? 'live' : 'tiles' };
+  if (h === '/home' || h.startsWith('/home/')) return { name: 'home', tab: h === '/home/live' ? 'live' : h === '/home/sound' ? 'sound' : 'tiles' };
   return { name: 'library' };
 }

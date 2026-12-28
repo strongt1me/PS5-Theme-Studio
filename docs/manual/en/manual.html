@@ -289,7 +289,7 @@ If you load Home Hider by autoload, take it out of the autoload list.</div>
 <h3>Tiles</h3>
 <figure class="shot" data-shot="home-tiles" data-marks="views filters hide rename order refresh"><figcaption>Home screen &gt; Tiles</figcaption></figure>
 <ol class="legend">
-<li><span class="ui">Tiles</span> or <span class="ui">Live wallpaper</span>.</li>
+<li><span class="ui">Tiles</span>, <span class="ui">Live wallpaper</span> or <span class="ui">Start-up sound</span>.</li>
 <li>Filters: All, Games tab, Media tab, Hidden, Changed.</li>
 <li><span class="ui">Hide</span> or <span class="ui">Show</span>.</li>
 <li><span class="ui">Rename</span>. An empty name brings the original name back.</li>
@@ -319,6 +319,21 @@ The live wallpaper is separate from a theme's wallpaper video. When you switch i
 and the home screen does not restart. LiveShell stays loaded in the background without a video until the PS5 restarts.</p>
 </div>
 </div>
+
+<h3>Start-up sound (experimental)</h3>
+<figure class="shot" data-shot="home-sound" data-marks="pick volume restore"><figcaption>Home screen &gt; Start-up sound</figcaption></figure>
+<ol class="legend">
+<li><span class="ui">Choose your sound …</span>: a WAV or MP3 file, up to 32 MB.</li>
+<li>Volume of the next sound compared with the original.</li>
+<li><span class="ui">Restore original</span>: puts the PS5's own sound back, byte for byte.</li>
+</ol>
+<p>You can replace the power-on sound and the wake-up sound (when the PS5 comes back from rest mode). Your sound is converted on the PS5
+to the format and length of the original: a longer one is faded out at the end, a shorter one is filled up with silence. The original
+is saved on the console and checked first; without a checked copy nothing is written. If a firmware update replaces the file, it counts
+as the original again, and you can put your sound back in.</p>
+<div class="box warn"><span class="t">This changes a system file</span>The start-up sounds are in the system area of the PS5. On two PS5s with firmware 12.00 and 13.60
+both sounds were replaced, heard and restored; other firmware has not been tried yet. Use it at your own risk. Your sound stays in place even
+without the payload loaded: restore the original before you stop using PS5 Theme Studio.</div>
 
 <h3>Home Screen Manager and live wallpaper on the PS5</h3>
 <div class="ps5"><div class="scr">
@@ -480,7 +495,7 @@ classic editor can also search wallpapers on motionbgs.com.</li>
 It only accepts signed updates.</li>
 <li>Changes through the payload's editor (port 4444) are only taken from its own page and from the Studio; other web pages open in a browser on your network cannot change anything on the PS5.</li>
 <li>Themes only hold values and files, no code. Gallery themes are checked before they are loaded.</li>
-<li>The payload carries Home Screen Manager 2.5, built from source by PS5 Theme Studio with only the three freely licensed fonts and with two fixes its version 2.5 does not have yet, and LiveShell 1.7.0, built from its unchanged source. "Discover", the online list of the ready-made LiveShell, is missing in it, because that part is not published. The source of both comes with every release.</li>
+<li>The payload carries Home Screen Manager 2.5, built from source by PS5 Theme Studio with only the three freely licensed fonts with two fixes its version 2.5 does not have yet, and with the addition for the start-up sound, and LiveShell 1.7.0, built from its unchanged source. "Discover", the online list of the ready-made LiveShell, is missing in it, because that part is not published. The source of both comes with every release.</li>
 <li>Fonts, pictures and videos in themes belong to their creators. Only share what you are allowed to share.</li>
 </ul>
 <div class="box warn"><span class="t">At your own risk</span>PS5 Theme Studio is a hobby project and not affiliated with Sony

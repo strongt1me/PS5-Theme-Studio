@@ -1,0 +1,2040 @@
+From 0b9fe118ef2705b1a5411789c3e769c86dd72076 Mon Sep 17 00:00:00 2001
+From: strongt1me <279990554+strongt1me@users.noreply.github.com>
+Date: Mon, 28 Dec 2026 21:46:27 +0100
+Subject: [PATCH] Add the console's start-up sounds (experimental, by PS5 Theme
+ Studio)
+
+The sound of switching on (sfx_coldboot.at9) and the one of coming back
+from rest mode (sfx_warmboot.at9) can be replaced by a WAV or MP3 and put
+back, the way the home screen music is, with more care:
+
+- the new file repeats the console's own one in everything but the sound
+  (the same header, the same number of superframes, the same size); a
+  longer sound is cut with a fade, a shorter one is filled up with silence
+- nothing is written before a copy of the console's own file is on the
+  console, with its SHA-256 next to it, read back from the drive and
+  compared
+- what is about to be written is noted first, so that a job cut short
+  by a power cut never leaves a sound of yours that could be taken for
+  the console's own; the note ends with the SHA-256 of its lines
+- the new file is read back before and after it takes its place, and the
+  console's own file is written back at once if the last look differs
+- "reset" and "Undo everything I changed" put the saved copy back byte
+  for byte, after checking it against that SHA-256
+- a saved copy is never deleted: once put back, or once a firmware
+  update brought another file, it is moved to bootsound/kept/
+
+No other file of /system_ex/vsh_asset is touched. There is no page for it
+in the menu: PS5 Theme Studio uses it through GET /api/bootsound and
+POST /api/bootsound/prepare, /cancel and /reset. It is not part of a
+release of Home Screen Manager, and it has only run on the desktop build
+(make host) so far, not on a console.
+---
+ Makefile           |   4 +-
+ src/atrac9.c       |  26 ++
+ src/atrac9.h       |  15 +
+ src/main.c         | 228 ++++++++++-
+ src/sysboot.c      | 964 +++++++++++++++++++++++++++++++++++++++++++++
+ src/sysboot.h      |  70 ++++
+ tests/test_host.py | 555 ++++++++++++++++++++++++++
+ 7 files changed, 1854 insertions(+), 8 deletions(-)
+ create mode 100644 src/sysboot.c
+ create mode 100644 src/sysboot.h
+
+diff --git a/Makefile b/Makefile
+index 37c807e..61588f1 100644
+--- a/Makefile
++++ b/Makefile
+@@ -18,9 +18,9 @@ BUILD   := build
+ HH_GITHUB_REPO ?= lazyboy6791/PS5HomeScreenManager
+ 
+ SRCS    := src/main.c src/hider.c src/http.c src/strbuf.c src/updater.c src/json.c src/sha256.c \
+-           src/folders.c src/icons.c src/log.c src/datadir.c src/backup.c src/usbpics.c src/launch.c src/custom.c src/texture.c src/arrange.c src/tabs.c src/sysbg.c src/sysicon.c src/atrac9.c src/audioin.c src/sysmusic.c src/sysredirect.c src/avatar.c src/font.c src/notify_text.c
++           src/folders.c src/icons.c src/log.c src/datadir.c src/backup.c src/usbpics.c src/launch.c src/custom.c src/texture.c src/arrange.c src/tabs.c src/sysbg.c src/sysicon.c src/atrac9.c src/audioin.c src/sysmusic.c src/sysboot.c src/sysredirect.c src/avatar.c src/font.c src/notify_text.c
+ HEADERS := src/notify_text.h src/hider.h src/datadir.h src/backup.h src/http.h src/strbuf.h src/platform.h src/updater.h src/json.h \
+-           src/sha256.h src/folders.h src/icons.h src/log.h src/usbpics.h src/launch.h src/custom.h src/texture.h src/arrange.h src/tabs.h src/sysbg.h src/sysicon.h src/atrac9.h src/atrac9_tables.h src/audioin.h src/sysmusic.h src/sysredirect.h src/avatar.h src/font.h third_party/minimp3/minimp3.h third_party/stb/stb_image.h third_party/stb/stb_image_write.h src/webui_html.h src/folder_html.h src/fonts_data.h src/lang_data.h
++           src/sha256.h src/folders.h src/icons.h src/log.h src/usbpics.h src/launch.h src/custom.h src/texture.h src/arrange.h src/tabs.h src/sysbg.h src/sysicon.h src/atrac9.h src/atrac9_tables.h src/audioin.h src/sysmusic.h src/sysboot.h src/sysredirect.h src/avatar.h src/font.h third_party/minimp3/minimp3.h third_party/stb/stb_image.h third_party/stb/stb_image_write.h src/webui_html.h src/folder_html.h src/fonts_data.h src/lang_data.h
+ DEFS    := -DHH_DEFAULT_REPO='"$(HH_GITHUB_REPO)"'
+ 
+ WARN    := -Wall -Wextra -Wno-unused-parameter
+diff --git a/src/atrac9.c b/src/atrac9.c
+index 5ba6ded..6f96fc8 100644
+--- a/src/atrac9.c
++++ b/src/atrac9.c
+@@ -1577,6 +1577,32 @@ int a9_stock_info(const uint8_t *stock, size_t stock_len, int *rate, int *channe
+   return 0;
+ }
+ 
++int a9_file_info(const uint8_t *file, size_t len, a9_info_t *info, char *err, size_t errsz) {
++  pthread_once(&g_once, tables_init);
++  jmp_buf jb;
++  t_jb = &jb;
++  t_err[0] = 0;
++  if (setjmp(jb)) {
++    t_jb = NULL;
++    if (err && errsz) snprintf(err, errsz, "%s", t_err);
++    return -1;
++  }
++  a9_file_t f;
++  file_parse(file, len, &f);
++  memset(info, 0, sizeof(*info));
++  info->rate = f.cfg.rate;
++  info->channels = f.cfg.nch;
++  info->block_bytes = f.cfg.sf_bytes;
++  info->block_samples = f.cfg.sf_samples;
++  info->blocks = f.superframes;
++  info->samples = f.has_fact ? (long)f.fact[0] : 0;
++  info->delay = f.has_fact ? (long)f.fact[2] : 0;
++  info->has_loop = f.has_loop;
++  info->header_bytes = f.data_off;
++  t_jb = NULL;
++  return 0;
++}
++
+ int a9_encode(const uint8_t *stock, size_t stock_len, const int16_t *left, const int16_t *right, size_t n_in, int intro,
+               a9_progress_fn progress, void *progress_ctx, uint8_t **out, size_t *out_len, char *err, size_t errsz) {
+   pthread_once(&g_once, tables_init);
+diff --git a/src/atrac9.h b/src/atrac9.h
+index e629374..434dbff 100644
+--- a/src/atrac9.h
++++ b/src/atrac9.h
+@@ -21,6 +21,21 @@ int a9_encode(const uint8_t *stock, size_t stock_len, const int16_t *left, const
+ /* The stock file's sample rate and channel count (what the input has to be converted to). 0 on success. */
+ int a9_stock_info(const uint8_t *stock, size_t stock_len, int *rate, int *channels, char *err, size_t errsz);
+ 
++/* What a console sound file is made of: the numbers a new file for the same place has to repeat. */
++typedef struct {
++  int rate, channels;
++  int block_bytes;     /* bytes of one superframe */
++  int block_samples;   /* samples of one superframe */
++  long blocks;         /* superframes in the file */
++  long samples;        /* samples the file plays (its fact chunk; 0 if it has none) */
++  long delay;          /* samples the decoder skips at the start (its fact chunk; 0 if it has none) */
++  int has_loop;        /* it loops (a smpl chunk with a loop) */
++  size_t header_bytes; /* everything before the audio data */
++} a9_info_t;
++
++/* Reads those numbers. 0 on success; err says why otherwise. */
++int a9_file_info(const uint8_t *file, size_t len, a9_info_t *info, char *err, size_t errsz);
++
+ /* Decodes up to max_samples of the front (stereo) pair of an .at9 file into malloc'd 16-bit buffers. 0 on success. */
+ int a9_decode_front(const uint8_t *stock, size_t stock_len, long max_samples, int16_t **left, int16_t **right, long *n, int *rate,
+                     char *err, size_t errsz);
+diff --git a/src/main.c b/src/main.c
+index d1f0627..59c0b11 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -36,6 +36,7 @@
+ #include "avatar.h"
+ #include "atrac9.h"
+ #include "sysmusic.h"
++#include "sysboot.h"
+ #include "sysredirect.h"
+ #include "http.h"
+ #include "json.h"
+@@ -3357,7 +3358,7 @@ static void bk_step(const char *what, int i, int n) {
+ static void *undo_everything_worker(void *arg) {
+   (void)arg;
+   hh_t h;
+-  int folders = 0, tabs = 0, order = 0, shown = 0, pics = 0, bgs = 0, names = 0, failed = 0, music = 0, links = 0, avatars = 0, fonts = 0;
++  int folders = 0, tabs = 0, order = 0, shown = 0, pics = 0, bgs = 0, names = 0, failed = 0, music = 0, links = 0, avatars = 0, fonts = 0, boot = 0;
+   long t0 = bk_now_ms();
+   char (*ids)[16] = calloc(BULK_MAX_TILES, 16);
+   if (ids && hh_open(&h, g_app_db, g_state_db) == 0) {
+@@ -3431,6 +3432,15 @@ static void *undo_everything_worker(void *arg) {
+       if (sysmusic_reset(note, sizeof(note), serr, sizeof(serr)) == 0) music = 1;
+       else failed++;
+     }
++    for (int k = 0; k < SYSBOOT_SOUNDS; k++) {
++      if (!sysboot_custom(k)) continue;
++      sysboot_err_t be = {"", ""}, bn = {"", ""};
++      bk_step("Putting the console's own start-up sounds back…", k + 1, SYSBOOT_SOUNDS);
++      if (sysboot_reset(k, &bn, &be) != 0) {
++        failed++;
++        hh_log("undo everything: boot sound %s not put back (%s: %s)", sysboot_key(k), be.code, be.msg);
++      } else if (!bn.code[0]) boot++; /* written back. A file that a firmware update replaced is left alone and not counted */
++    }
+     if (font_changed()) {
+       char serr[300];
+       bk_step("Putting the console's own font back…", 0, 0);
+@@ -3464,12 +3474,12 @@ static void *undo_everything_worker(void *arg) {
+   }
+   free(ids);
+   hh_log("undo everything: %d folder(s), %d moved tile(s), order %s, %d tile(s) shown, %d picture(s), %d background(s), "
+-         "%d name(s), font %s, %d failed, %ld ms",
+-         folders, tabs, order ? "cleared" : "unchanged", shown, pics, bgs, names, fonts ? "restored" : "unchanged", failed, bk_now_ms() - t0);
++         "%d name(s), font %s, %d start-up sound(s), %d failed, %ld ms",
++         folders, tabs, order ? "cleared" : "unchanged", shown, pics, bgs, names, fonts ? "restored" : "unchanged", boot, failed, bk_now_ms() - t0);
+   snprintf(g_bk.result, sizeof(g_bk.result),
+            "{\"ok\":true,\"folders\":%d,\"tabs\":%d,\"order\":%d,\"shown\":%d,\"pics\":%d,\"bgs\":%d,\"names\":%d,"
+-           "\"music\":%d,\"links\":%d,\"avatars\":%d,\"font\":%d,\"failed\":%d,\"ms\":%ld}",
+-           folders, tabs, order, shown, pics, bgs, names, music, links, avatars, fonts, failed, bk_now_ms() - t0);
++           "\"music\":%d,\"links\":%d,\"avatars\":%d,\"font\":%d,\"boot\":%d,\"failed\":%d,\"ms\":%ld}",
++           folders, tabs, order, shown, pics, bgs, names, music, links, avatars, fonts, boot, failed, bk_now_ms() - t0);
+   request_home_refresh_quick();
+   g_bk.done = 1;
+   g_import_running = 0;
+@@ -4168,6 +4178,202 @@ static void handle_music_reset(int fd, http_req_t *r) {
+   sb_free(&sb);
+ }
+ 
++/* ---- start-up sounds (experimental) ----
++ * One job at a time, shown through the same job poll as the home music (/api/bulk/job). The answers carry a short
++ * "code" next to the sentence, for programs that show their own text. */
++typedef struct {
++  unsigned char *data;
++  size_t len;
++  char name[200];
++  double volume;
++  int which;
++} bootjob_t;
++static volatile int g_boot_cancel;
++
++static int boot_progress(void *ctx, double f, const char *what) {
++  (void)ctx;
++  g_bk.i = (int)(f * 1000);
++  g_bk.n = 1000;
++  snprintf(g_bk.phase, sizeof(g_bk.phase), "%s", what);
++  return g_boot_cancel;
++}
++
++static void boot_error_json(strbuf_t *sb, const sysboot_err_t *e) {
++  sb_printf(sb, "{\"ok\":false,\"cancelled\":%s,\"code\":", !strcmp(e->code, "cancelled") ? "true" : "false");
++  sb_json_str(sb, e->code);
++  sb_puts(sb, ",\"error\":");
++  sb_json_str(sb, e->msg);
++  sb_puts(sb, "}");
++}
++
++/* A refusal for programs: the short code next to the English sentence. The menu has no page for these sounds, so
++ * these sentences are not in its language lists; whoever shows them has its own text for each code. */
++static void boot_refuse(int fd, int status, const char *code, const char *msg) {
++  sysboot_err_t e;
++  snprintf(e.code, sizeof(e.code), "%s", code);
++  snprintf(e.msg, sizeof(e.msg), "%s", msg);
++  strbuf_t sb;
++  sb_init(&sb);
++  boot_error_json(&sb, &e);
++  send_json(fd, status, &sb);
++  sb_free(&sb);
++}
++static const char k_boot_busy[] = "Another long job (an import or a bulk change) is running. Please wait until it has finished.";
++static const char k_boot_which[] = "Say which sound: which=cold (switching on) or which=warm (coming back from rest mode).";
++
++static void *boot_worker(void *arg) {
++  bootjob_t *j = arg;
++  sysboot_err_t e = {"", ""};
++  int rc = sysboot_apply(j->which, j->data, j->len, j->name, j->volume, boot_progress, NULL, &e);
++  free(j->data);
++  strbuf_t sb;
++  sb_init(&sb);
++  if (rc == 0) sb_printf(&sb, "{\"ok\":true,\"which\":\"%s\"}", sysboot_key(j->which)); /* GET /api/bootsound tells the rest */
++  else {
++    hh_log("boot sound: nothing was changed (%s: %s)", e.code, e.msg);
++    boot_error_json(&sb, &e);
++  }
++  snprintf(g_bk.result, sizeof(g_bk.result), "%s", sb.data ? sb.data : "{\"ok\":false}");
++  sb_free(&sb);
++  free(j);
++  g_bk.done = 1;
++  g_import_running = 0;
++  return NULL;
++}
++
++static void boot_state(strbuf_t *sb) {
++  sb_printf(sb, "\"experimental\":true,\"vol_min\":%.0f,\"vol_max\":%.0f,\"min_seconds\":%.1f,\"max_upload\":%u,\"sounds\":", SYSBOOT_VOLUME_MIN,
++            SYSBOOT_VOLUME_MAX, SYSBOOT_SOUND_MIN, SYSBOOT_MAX_UPLOAD);
++  sysboot_json(sb);
++}
++
++static void handle_boot_get(int fd) {
++  strbuf_t sb;
++  sb_init(&sb);
++  sb_puts(&sb, "{\"ok\":true,");
++  boot_state(&sb);
++  sb_puts(&sb, "}");
++  send_json(fd, 200, &sb);
++  sb_free(&sb);
++}
++
++/* Takes the rest of an upload that is not wanted, so that its sender gets to read why (http_drain gives up on big ones). */
++static void boot_discard(int fd, http_req_t *r) {
++  if (r->content_length <= 0 || r->content_length > (256L << 20)) return;
++  char sink[16384];
++  long left = r->content_length - (long)r->body_have;
++  while (left > 0) {
++    ssize_t n = recv(fd, sink, left > (long)sizeof(sink) ? sizeof(sink) : (size_t)left, 0);
++    if (n < 0 && errno == EINTR) continue;
++    if (n <= 0) break;
++    left -= n;
++  }
++}
++
++static void handle_boot_prepare(int fd, http_req_t *r) {
++  if (g_import_running || folders_busy()) {
++    boot_discard(fd, r);
++    boot_refuse(fd, 409, "busy", k_boot_busy);
++    return;
++  }
++  char wh[16] = "", vol[16] = "", name[200] = "";
++  http_query_get(r->query, "which", wh, sizeof(wh));
++  http_query_get(r->query, "volume", vol, sizeof(vol));
++  http_query_get(r->query, "name", name, sizeof(name));
++  int which = sysboot_which(wh);
++  if (which < 0) {
++    boot_discard(fd, r);
++    boot_refuse(fd, 400, "bad-which", k_boot_which);
++    return;
++  }
++  if (r->content_length > 0 && (size_t)r->content_length > SYSBOOT_MAX_UPLOAD) {
++    boot_discard(fd, r);
++    boot_refuse(fd, 413, "too-large", "That file is too big: a WAV or MP3 sound of up to 32 MB.");
++    return;
++  }
++  unsigned char *body = NULL;
++  size_t len = 0;
++  if (http_read_body(fd, r, &body, &len, SYSBOOT_MAX_UPLOAD)) {
++    boot_refuse(fd, 400, "empty", "No sound arrived: a WAV or MP3 sound of up to 32 MB.");
++    return;
++  }
++  bootjob_t *j = calloc(1, sizeof(*j));
++  if (!j) {
++    free(body);
++    boot_refuse(fd, 500, "failed", "Out of memory.");
++    return;
++  }
++  j->data = body;
++  j->len = len;
++  j->volume = vol[0] ? atof(vol) : 0;
++  j->which = which;
++  snprintf(j->name, sizeof(j->name), "%s", name[0] ? name : "sound");
++  g_boot_cancel = 0;
++  g_bk.job++;
++  g_bk.done = 0;
++  g_bk.i = 0;
++  g_bk.n = 1000;
++  g_bk.result[0] = '\0';
++  g_bk.t0 = time(NULL);
++  snprintf(g_bk.phase, sizeof(g_bk.phase), "Starting…");
++  g_import_running = 1;
++  hh_log("boot sound: starting (%s, %zu bytes, volume %+.1f dB)", sysboot_key(which), len, j->volume);
++  pthread_t th;
++  if (create_big_thread(&th, boot_worker, j) != 0) {
++    g_import_running = 0;
++    free(j->data);
++    free(j);
++    boot_refuse(fd, 500, "failed", "Couldn't start the job.");
++    return;
++  }
++  pthread_detach(th);
++  strbuf_t sb;
++  sb_init(&sb);
++  sb_printf(&sb, "{\"ok\":true,\"job\":%d}", g_bk.job);
++  send_json(fd, 200, &sb);
++  sb_free(&sb);
++}
++
++static void handle_boot_cancel(int fd, http_req_t *r) {
++  http_drain(fd, r);
++  g_boot_cancel = 1;
++  send_ok(fd, "Cancelling…");
++}
++
++static void handle_boot_reset(int fd, http_req_t *r) {
++  http_drain(fd, r);
++  if (g_import_running || folders_busy()) {
++    boot_refuse(fd, 409, "busy", k_boot_busy);
++    return;
++  }
++  char wh[16] = "";
++  http_query_get(r->query, "which", wh, sizeof(wh));
++  int which = sysboot_which(wh);
++  if (which < 0) {
++    boot_refuse(fd, 400, "bad-which", k_boot_which);
++    return;
++  }
++  sysboot_err_t e = {"", ""}, note = {"", ""};
++  strbuf_t sb;
++  sb_init(&sb);
++  if (sysboot_reset(which, &note, &e)) {
++    hh_log("boot sound: the console's own sound was not put back (%s: %s)", e.code, e.msg);
++    boot_error_json(&sb, &e);
++    send_json(fd, 500, &sb);
++    sb_free(&sb);
++    return;
++  }
++  sb_puts(&sb, "{\"ok\":true,\"note\":");
++  sb_json_str(&sb, note.msg);
++  sb_puts(&sb, ",\"note_code\":");
++  sb_json_str(&sb, note.code);
++  sb_puts(&sb, ",");
++  boot_state(&sb);
++  sb_puts(&sb, "}");
++  send_json(fd, 200, &sb);
++  sb_free(&sb);
++}
++
+ static void handle_client(int fd) {
+   struct timeval tv = {5, 0};
+   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+@@ -4188,9 +4394,10 @@ static void handle_client(int fd) {
+   int iinspect = post && !strcmp(p, "/api/import/inspect"); /* reads the backup file itself */
+   int bulk = post && !strncmp(p, "/api/bulk/", 10);      /* reads its own body */
+   int mprep = post && !strcmp(p, "/api/music/prepare");  /* reads the song itself */
++  int bprep = post && !strcmp(p, "/api/bootsound/prepare"); /* reads the sound itself */
+   int avset = post && (!strcmp(p, "/api/avatar/set") || !strcmp(p, "/api/avatar/pool_add")); /* reads the picture itself */
+   int fontadd = post && !strcmp(p, "/api/fonts/add");  /* reads the font itself */
+-  if (mprep) bulk = 1;
++  if (mprep || bprep) bulk = 1;
+   if (!fsave && !ficon && !cname && !cicon && !cbg && !fbg && !asave && !iinspect && !bulk && !avset && !fontadd) http_drain(fd, &r);
+ 
+   char sl[8];
+@@ -4280,6 +4487,8 @@ static void handle_client(int fd) {
+     handle_avatar_reset(fd, &r);
+   } else if (!strcmp(p, "/api/music")) {
+     handle_music_get(fd);
++  } else if (!post && !strcmp(p, "/api/bootsound")) {
++    handle_boot_get(fd);
+   } else if (!strcmp(p, "/api/redirect")) {
+     handle_redirect_get(fd);
+   } else if (!strcmp(p, "/api/redirect/set")) {
+@@ -4376,6 +4585,12 @@ static void handle_client(int fd) {
+     handle_music_cancel(fd, &r);
+   } else if (!strcmp(p, "/api/music/reset")) {
+     handle_music_reset(fd, &r);
++  } else if (bprep) {
++    handle_boot_prepare(fd, &r);
++  } else if (post && !strcmp(p, "/api/bootsound/cancel")) {
++    handle_boot_cancel(fd, &r);
++  } else if (post && !strcmp(p, "/api/bootsound/reset")) {
++    handle_boot_reset(fd, &r);
+   } else if (!strcmp(p, "/api/export/usb")) {
+     handle_export_usb(fd);
+   } else if (!strcmp(p, "/api/import/inspect")) {
+@@ -5490,6 +5705,7 @@ int main(void) {
+   sysbg_init(g_data_dir, getenv("HH_VSH_ASSET"));
+   sysicon_init(g_data_dir, getenv("HH_RNPS_LIVE"), getenv("HH_RNPS_SHIPPED"));
+   sysmusic_init(g_data_dir, getenv("HH_VSH_ASSET"));
++  sysboot_init(g_data_dir, getenv("HH_VSH_ASSET"));
+   avatar_init(g_data_dir, getenv("HH_PROFILE_ROOT"));
+   avatar_rotate_all(); /* a new start: another picture for the users who have a list */
+   if (g_cfg.music_random) {
+diff --git a/src/sysboot.c b/src/sysboot.c
+new file mode 100644
+index 0000000..266df41
+--- /dev/null
++++ b/src/sysboot.c
+@@ -0,0 +1,964 @@
++#include "sysboot.h"
++
++#include <errno.h>
++#include <fcntl.h>
++#include <math.h>
++#include <stdarg.h>
++#include <stdint.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/stat.h>
++#include <sys/statvfs.h>
++#include <time.h>
++#include <unistd.h>
++
++#include "atrac9.h"
++#include "audioin.h"
++#include "log.h"
++#include "samefile.h"
++#include "sha256.h"
++
++#define PATTERN_MIN 1.0   /* a console file shorter or longer than this (seconds) is not taken for a start-up sound */
++#define PATTERN_MAX 30.0
++#define FILE_MAX (8u << 20)
++#define NOTE_MAX 4096u
++#define FADE_IN 0.01
++#define FADE_OUT 0.3
++#define REF_FALLBACK 0.08 /* RMS to aim for when the console's own sound can't be measured */
++#define STALL_SECONDS 60  /* no progress for this long: the console probably slept */
++
++static const struct {
++  const char *key, *file, *what;
++} k_sound[SYSBOOT_SOUNDS] = {{"cold", "sfx_coldboot.at9", "power-on sound"}, {"warm", "sfx_warmboot.at9", "wake-up sound"}};
++
++static char g_dir[300] = "/data/homescreenmanager/bootsound";
++static char g_assets[300] = "/system_ex/vsh_asset";
++
++static void target_path(int k, char *o, size_t n) { snprintf(o, n, "%s/%s", g_assets, k_sound[k].file); }
++static void orig_path(int k, char *o, size_t n) { snprintf(o, n, "%s/%s.original.at9", g_dir, k_sound[k].key); }
++static void state_path(int k, char *o, size_t n) { snprintf(o, n, "%s/%s.txt", g_dir, k_sound[k].key); }
++static void seal_path(int k, char *o, size_t n) { snprintf(o, n, "%s/%s.original.sha256", g_dir, k_sound[k].key); }
++
++/* The desktop build can be told to fail at steps (HH_BOOT_FAULT, names with commas between), so that the tests see what
++ * happens then. */
++#ifdef HH_HOST
++static int fault(const char *step) {
++  const char *f = getenv("HH_BOOT_FAULT");
++  size_t n = step ? strlen(step) : 0;
++  while (f && n) {
++    if (!strncmp(f, step, n) && (f[n] == ',' || !f[n])) return 1;
++    f = strchr(f, ',');
++    if (f) f++;
++  }
++  return 0;
++}
++#else
++#define fault(step) 0
++#endif
++
++static void settle(int k);
++
++void sysboot_init(const char *data_dir, const char *asset_dir) {
++  snprintf(g_dir, sizeof(g_dir), "%s/bootsound", data_dir);
++  if (asset_dir && *asset_dir) snprintf(g_assets, sizeof(g_assets), "%s", asset_dir);
++  void (*const path[])(int, char *, size_t) = {target_path, orig_path, state_path, seal_path};
++  for (int k = 0; k < SYSBOOT_SOUNDS; k++) { /* left by a job that was cut short: never a file the console reads */
++    char p[400], tmp[440];
++    for (size_t i = 0; i < sizeof(path) / sizeof(path[0]); i++) {
++      path[i](k, p, sizeof(p));
++      snprintf(tmp, sizeof(tmp), "%s.hsmnew", p);
++      unlink(tmp);
++    }
++    settle(k);
++    if (sysboot_custom(k)) hh_log("boot sound: a %s of your own is noted for this console (%s)", k_sound[k].what, k_sound[k].file);
++  }
++}
++
++int sysboot_which(const char *name) {
++  for (int k = 0; k < SYSBOOT_SOUNDS; k++)
++    if (name && !strcmp(name, k_sound[k].key)) return k;
++  return -1;
++}
++
++const char *sysboot_key(int which) { return which >= 0 && which < SYSBOOT_SOUNDS ? k_sound[which].key : ""; }
++
++static int refuse(sysboot_err_t *err, const char *code, const char *fmt, ...) __attribute__((format(printf, 3, 4)));
++static int refuse(sysboot_err_t *err, const char *code, const char *fmt, ...) {
++  if (err) {
++    va_list ap;
++    va_start(ap, fmt);
++    snprintf(err->code, sizeof(err->code), "%s", code);
++    vsnprintf(err->msg, sizeof(err->msg), fmt, ap);
++    va_end(ap);
++  }
++  return -1;
++}
++
++static int exists(const char *p) {
++  struct stat st;
++  return stat(p, &st) == 0 && S_ISREG(st.st_mode);
++}
++
++static void mkdir_p(const char *dir) {
++  char t[400];
++  snprintf(t, sizeof(t), "%s", dir);
++  for (char *p = t + 1; *p; p++)
++    if (*p == '/') {
++      *p = 0;
++      mkdir(t, 0777);
++      *p = '/';
++    }
++  mkdir(t, 0777);
++}
++
++static int read_all(const char *path, unsigned char **buf, size_t *len, size_t max) {
++  *buf = NULL;
++  *len = 0;
++  FILE *f = fopen(path, "rb");
++  if (!f) return -1;
++  fseek(f, 0, SEEK_END);
++  long sz = ftell(f);
++  fseek(f, 0, SEEK_SET);
++  if (sz <= 0 || (size_t)sz > max) {
++    fclose(f);
++    return -1;
++  }
++  *buf = malloc((size_t)sz);
++  if (!*buf || fread(*buf, 1, (size_t)sz, f) != (size_t)sz) {
++    free(*buf);
++    *buf = NULL;
++    fclose(f);
++    return -1;
++  }
++  fclose(f);
++  *len = (size_t)sz;
++  return 0;
++}
++
++/* What was renamed in a folder is on the drive only once the folder is: a console switched off right after must not
++ * come up with half a file where its start-up sound was. */
++static void sync_dir_of(const char *path) {
++  char d[440];
++  snprintf(d, sizeof(d), "%s", path);
++  char *sl = strrchr(d, '/');
++  if (!sl) return;
++  *sl = 0;
++  int fd = open(d[0] ? d : "/", O_RDONLY);
++  if (fd < 0) return;
++  fsync(fd);
++  close(fd);
++}
++
++/* Writes data next to path, has the drive take it, reads it back, and only then renames it over path; then path is read
++ * back too. 0: path holds exactly data. -1: path is as it was. -2: path was replaced but does not read back as data.
++ * step names this write for the tests. */
++static int write_checked(const char *path, const void *data, size_t len, mode_t mode, const char *step) {
++  if (file_same(path, data, len)) return 0; /* already holds exactly this */
++  char tmp[440];
++  snprintf(tmp, sizeof(tmp), "%s.hsmnew", path);
++  FILE *f = fopen(tmp, "wb");
++  if (!f) return -1;
++  int ok = fwrite(data, 1, len, f) == len;
++  ok = (fflush(f) == 0) && ok;
++  ok = (fsync(fileno(f)) == 0) && ok;
++  ok = (fclose(f) == 0) && ok;
++  ok = ok && file_same(tmp, data, len) && !fault(step);
++  if (!ok || rename(tmp, path)) {
++    unlink(tmp);
++    return -1;
++  }
++  chmod(path, mode);
++  sync_dir_of(path);
++  if (step && ((!strcmp(step, "write") && fault("readback")) || (!strcmp(step, "restore") && fault("restore-readback")))) return -2;
++  return file_same(path, data, len) ? 0 : -2;
++}
++
++/* ---- small checks ---- */
++static int is_sha(const char *s) {
++  size_t n = 0;
++  for (; s[n]; n++)
++    if (!((s[n] >= '0' && s[n] <= '9') || (s[n] >= 'a' && s[n] <= 'f'))) return 0;
++  return n == 64;
++}
++
++static double within(double v, double lo, double hi) { return isfinite(v) && v >= lo && v <= hi ? v : 0; }
++
++/* A name that can be shown and sent: whole UTF-8 (a letter cut in half at the end is dropped, a byte that is no letter
++ * becomes '?') and no control characters. */
++static void clean_name(char *s) {
++  unsigned char *p = (unsigned char *)s;
++  while (*p) {
++    const int more = *p < 0x80 ? 0 : (*p >= 0xC2 && *p <= 0xDF) ? 1 : (*p >= 0xE0 && *p <= 0xEF) ? 2 : (*p >= 0xF0 && *p <= 0xF4) ? 3 : -1;
++    if (more == 0) {
++      if (*p < 0x20 || *p == 0x7F) *p = ' ';
++      p++;
++      continue;
++    }
++    int ok = more > 0;
++    for (int i = 1; ok && i <= more; i++) {
++      if (!p[i]) { /* cut in half at the end */
++        *p = 0;
++        return;
++      }
++      if ((p[i] & 0xC0) != 0x80) ok = 0;
++    }
++    if (ok && ((*p == 0xE0 && p[1] < 0xA0) || (*p == 0xED && p[1] > 0x9F) || (*p == 0xF0 && p[1] < 0x90) || (*p == 0xF4 && p[1] > 0x8F))) ok = 0;
++    if (!ok) {
++      *p++ = '?';
++      continue;
++    }
++    p += more + 1;
++  }
++}
++
++/* ---- the note of what was written: key=value lines ---- */
++typedef struct {
++  char sha[65];      /* of the sound of ours that is, or is about to be, at the sound's place */
++  char prev_sha[65]; /* while pending: of the sound of ours that was there when the job began ("" if it was the console's own) */
++  char orig_sha[65]; /* of the console's own file, as saved */
++  long orig_size;
++  int mode;          /* the file's permission bits, to give them back */
++  char name[200];
++  double seconds, level_db, volume_db;
++  int cut;
++  int pending; /* noted before a write of ours and cleared once it has read back: until then, what is at the sound's place is ours to put right */
++  int broken;  /* a write of ours did not read back: the same, whatever the file reads as, and the menu says so */
++} state_t;
++
++/* 1: a note of ours. 0: there is none. -1: there is one, and it can't be read or is not a whole note (what it said is
++ * not known). A note ends with the SHA-256 of its other lines: one that was cut short or changed counts as -1. */
++static int state_load(int k, state_t *s) {
++  memset(s, 0, sizeof(*s));
++  char p[400], sum[65];
++  struct stat fst;
++  state_path(k, p, sizeof(p));
++  if (stat(p, &fst) != 0) return errno == ENOENT || errno == ENOTDIR ? 0 : -1;
++  unsigned char *raw = NULL;
++  size_t n = 0;
++  if (read_all(p, &raw, &n, NOTE_MAX)) return -1;
++  char *txt = malloc(n + 1);
++  if (!txt) {
++    free(raw);
++    return -1;
++  }
++  memcpy(txt, raw, n);
++  txt[n] = 0;
++  free(raw);
++  char *chk = NULL;
++  for (char *q = txt; (q = strstr(q, "check=")) != NULL; q += 6)
++    if (q == txt || q[-1] == '\n') chk = q;
++  int bad = 1;
++  if (chk) {
++    char *v = chk + 6;
++    sha256_hex(txt, (size_t)(chk - txt), sum);
++    v[strcspn(v, "\r\n")] = 0;
++    bad = strcmp(v, sum) != 0;
++    *chk = 0; /* the lines before it are the note */
++  }
++  for (char *line = txt, *next; !bad && line && *line; line = next) {
++    next = strchr(line, '\n');
++    if (next) *next++ = 0;
++    line[strcspn(line, "\r")] = 0;
++    char *eq = strchr(line, '=');
++    if (!eq) continue;
++    *eq++ = 0;
++    char *hash = !strcmp(line, "sha") ? s->sha : !strcmp(line, "orig_sha") ? s->orig_sha : !strcmp(line, "prev_sha") ? s->prev_sha : NULL;
++    if (hash) {
++      if (is_sha(eq)) memcpy(hash, eq, 65);
++      else bad = 1;
++    } else if (!strcmp(line, "orig_size")) s->orig_size = atol(eq);
++    else if (!strcmp(line, "mode")) s->mode = (int)strtol(eq, NULL, 8) & 0777;
++    else if (!strcmp(line, "name")) snprintf(s->name, sizeof(s->name), "%s", eq);
++    else if (!strcmp(line, "seconds")) s->seconds = atof(eq);
++    else if (!strcmp(line, "level_db")) s->level_db = atof(eq);
++    else if (!strcmp(line, "volume_db")) s->volume_db = atof(eq);
++    else if (!strcmp(line, "cut")) s->cut = atoi(eq) ? 1 : 0;
++    else if (!strcmp(line, "pending")) s->pending = atoi(eq) ? 1 : 0;
++    else if (!strcmp(line, "broken")) s->broken = atoi(eq) ? 1 : 0;
++  }
++  free(txt);
++  if (bad || !s->sha[0] || !s->orig_sha[0] || s->orig_size <= 0) return -1;
++  s->seconds = within(s->seconds, 0, 36000);
++  s->level_db = within(s->level_db, -200, 60);
++  s->volume_db = within(s->volume_db, SYSBOOT_VOLUME_MIN, SYSBOOT_VOLUME_MAX);
++  clean_name(s->name);
++  return 1;
++}
++
++/* step names this write for the tests. */
++static int state_save(int k, const state_t *s, const char *step) {
++  char p[400], buf[1400], nm[200], sum[65];
++  state_path(k, p, sizeof(p));
++  snprintf(nm, sizeof(nm), "%s", s->name);
++  clean_name(nm);
++  int n = snprintf(buf, sizeof(buf), "sha=%s\norig_sha=%s\norig_size=%ld\nmode=%o\nname=%s\nseconds=%.2f\nlevel_db=%.1f\nvolume_db=%.1f\ncut=%d\npending=%d\nbroken=%d\n",
++                   s->sha, s->orig_sha, s->orig_size, (unsigned)(s->mode & 0777), nm, within(s->seconds, 0, 36000), within(s->level_db, -200, 60),
++                   within(s->volume_db, SYSBOOT_VOLUME_MIN, SYSBOOT_VOLUME_MAX), s->cut ? 1 : 0, s->pending ? 1 : 0, s->broken ? 1 : 0);
++  if (n > 0 && (size_t)n < sizeof(buf) && s->prev_sha[0]) n += snprintf(buf + n, sizeof(buf) - (size_t)n, "prev_sha=%s\n", s->prev_sha);
++  if (n <= 0 || (size_t)n + 80 >= sizeof(buf)) return -1;
++  sha256_hex(buf, (size_t)n, sum);
++  n += snprintf(buf + n, sizeof(buf) - (size_t)n, "check=%s\n", sum);
++  return write_checked(p, buf, (size_t)n, 0666, step);
++}
++
++/* ---- the checksum of the saved copy: one line, "<SHA-256> <bytes>", written with the copy and never changed after ----
++ * With it the copy can be checked, and so be put back, when the note is lost. */
++typedef struct {
++  char sha[65];
++  long size;
++} seal_t;
++
++/* 1: read. 0: there is none. -1: there is one that can't be read. */
++static int seal_load(int k, seal_t *s) {
++  memset(s, 0, sizeof(*s));
++  char p[400], line[200] = "", h[80] = "";
++  long sz = 0;
++  seal_path(k, p, sizeof(p));
++  FILE *f = fopen(p, "r");
++  if (!f) return errno == ENOENT || errno == ENOTDIR ? 0 : -1;
++  if (!fgets(line, sizeof(line), f)) line[0] = 0;
++  fclose(f);
++  if (sscanf(line, "%79s %ld", h, &sz) != 2 || !is_sha(h) || sz <= 0) return -1;
++  memcpy(s->sha, h, 65);
++  s->size = sz;
++  return 1;
++}
++
++static int seal_save(int k, const char *sha, size_t size) {
++  char p[400], buf[120];
++  seal_path(k, p, sizeof(p));
++  int n = snprintf(buf, sizeof(buf), "%s %lu\n", sha, (unsigned long)size);
++  return write_checked(p, buf, (size_t)n, 0666, "seal");
++}
++
++/* ---- what is at a sound's place ---- */
++enum {
++  AT_MISSING,    /* no file */
++  AT_UNREADABLE, /* a file that can't be read, and nothing of ours is known */
++  AT_ORIGINAL,   /* the console's own file, as far as anyone knows */
++  AT_OURS,       /* a sound of ours, or what a write of ours left: the saved copy is what belongs there */
++  AT_OTHER,      /* after a sound of ours: a file a firmware update or another tool put there */
++  AT_UNSURE      /* a saved copy that nothing vouches for, and another file at the sound's place: nothing is written */
++};
++enum { COPY_NONE, COPY_OK, COPY_BAD };
++
++typedef struct {
++  int at;
++  int note;    /* 1: a note of ours, 0: none, -1: one that can't be read */
++  int known;   /* the note describes the sound that is there (its name, length, volume) */
++  int prev;    /* the sound that is there is the one a job cut short wanted to replace */
++  int damaged; /* what is there is a write of ours that went wrong */
++  state_t st;
++  unsigned char *cur; /* the file at its place (NULL when missing or unreadable) */
++  size_t cur_len;
++  char cur_sha[65];
++  int copy;       /* COPY_OK: the saved copy is whole. COPY_BAD: missing though something was written, damaged, or nothing vouches for it */
++  int copy_there; /* a file is at the saved copy's place */
++  unsigned char *saved; /* the saved copy, when it is whole */
++  size_t saved_len;
++  char copy_sha[65]; /* of the file at the saved copy's place, when it can be read */
++} look_t;
++
++/* The saved copy of the console's own file. It is whole when it has the size and the SHA-256 that were written down when
++ * it was saved: next to it (<which>.original.sha256) or in the note. */
++static void copy_load(int k, look_t *l) {
++  char p[400];
++  seal_t seal;
++  orig_path(k, p, sizeof(p));
++  const int sealed = seal_load(k, &seal);
++  l->copy = l->note ? COPY_BAD : COPY_NONE;
++  if (!exists(p)) return;
++  l->copy_there = 1;
++  l->copy = COPY_BAD;
++  unsigned char *b = NULL;
++  size_t n = 0;
++  if (read_all(p, &b, &n, FILE_MAX)) return;
++  sha256_hex(b, n, l->copy_sha);
++  const int by_seal = sealed == 1 && (long)n == seal.size && !strcmp(l->copy_sha, seal.sha);
++  const int by_note = l->note == 1 && (long)n == l->st.orig_size && !strcmp(l->copy_sha, l->st.orig_sha);
++  if (by_seal || by_note) {
++    l->copy = COPY_OK;
++    l->saved = b;
++    l->saved_len = n;
++  } else free(b);
++}
++
++static int pattern_check(const unsigned char *b, size_t n, a9_info_t *in, sysboot_err_t *why);
++
++/* A whole sound file that is not laid out like the console's own file as it was saved. No write of ours leaves that: ours
++ * have its size and its header, and a write that broke off does not read as a whole file. */
++static int other_layout(const look_t *l) {
++  a9_info_t ci;
++  sysboot_err_t why = {"", ""};
++  if (!l->cur || pattern_check(l->cur, l->cur_len, &ci, &why)) return 0;
++  if (l->note == 1 && (long)l->cur_len != l->st.orig_size) return 1;
++  if (l->copy == COPY_OK) return l->cur_len != l->saved_len || ci.header_bytes > l->saved_len || memcmp(l->cur, l->saved, ci.header_bytes) != 0;
++  return 0;
++}
++
++static void look(int k, look_t *l) {
++  memset(l, 0, sizeof(*l));
++  char target[400];
++  target_path(k, target, sizeof(target));
++  l->note = state_load(k, &l->st);
++  copy_load(k, l);
++  if (!exists(target)) {
++    l->at = AT_MISSING;
++    return;
++  }
++  if (read_all(target, &l->cur, &l->cur_len, FILE_MAX)) {
++    if (l->note == 1 || l->copy == COPY_OK) { /* nothing readable where a sound of ours was written: the saved copy belongs there */
++      l->at = AT_OURS;
++      l->damaged = 1;
++    } else l->at = l->copy_there ? AT_UNSURE : AT_UNREADABLE;
++    return;
++  }
++  sha256_hex(l->cur, l->cur_len, l->cur_sha);
++  if (l->copy == COPY_OK && !strcmp(l->cur_sha, l->copy_sha)) {
++    l->at = AT_ORIGINAL; /* never replaced, put back some other way, or a job cut short before it wrote: a note there is stale */
++  } else if (l->note == 1) {
++    if (!strcmp(l->cur_sha, l->st.sha)) {
++      l->at = AT_OURS;
++      l->known = 1;
++      l->damaged = l->st.broken; /* it reads as our sound now, but once it did not: the menu still says so */
++    } else if (l->st.prev_sha[0] && !strcmp(l->cur_sha, l->st.prev_sha)) {
++      l->at = AT_OURS; /* the job that wrote this note never got to the sound: the one before it is still there */
++      l->prev = 1;
++      l->damaged = l->st.broken;
++    } else if (!strcmp(l->cur_sha, l->st.orig_sha)) {
++      l->at = AT_ORIGINAL;
++    } else if ((l->st.pending || l->st.broken) && !other_layout(l)) {
++      l->at = AT_OURS; /* our own write that went wrong: the saved copy goes back over it */
++      l->damaged = 1;
++    } else l->at = AT_OTHER; /* a firmware update or another tool wrote there */
++  } else if (l->copy == COPY_OK) {
++    /* A whole copy of the console's own file, another file at its place, and no note: the note was lost. Every sound
++     * written here has the size and the header of the console's own file; a file like that is taken for one of ours. */
++    a9_info_t ci;
++    char e[100];
++    if (l->cur_len == l->saved_len && a9_file_info(l->saved, l->saved_len, &ci, e, sizeof(e)) == 0 && ci.header_bytes <= l->cur_len &&
++        !memcmp(l->cur, l->saved, ci.header_bytes))
++      l->at = AT_OURS;
++    else l->at = AT_OTHER;
++  } else if (l->copy_there) {
++    l->at = l->copy_sha[0] && !strcmp(l->cur_sha, l->copy_sha) ? AT_ORIGINAL : AT_UNSURE; /* a copy of what is there anyway is harmless */
++  } else l->at = AT_ORIGINAL; /* nothing of ours: what is there is the console's own, as far as anyone knows */
++}
++
++static void look_free(look_t *l) {
++  free(l->cur);
++  free(l->saved);
++  l->cur = l->saved = NULL;
++}
++
++/* Something of ours is to be put back or cleared. */
++static int is_custom(const look_t *l) {
++  if (l->at == AT_OURS || l->at == AT_OTHER || l->at == AT_UNSURE) return 1;
++  return l->at == AT_MISSING && (l->note == 1 || l->copy == COPY_OK);
++}
++
++int sysboot_custom(int which) {
++  if (which < 0 || which >= SYSBOOT_SOUNDS) return 0;
++  look_t l;
++  look(which, &l);
++  int custom = is_custom(&l);
++  look_free(&l);
++  return custom;
++}
++
++/* A saved copy is never thrown away here. One that is no longer the one to put back, or that has been put back, goes to
++ * <dir>/kept/ under a name with the start of its SHA-256. 0: no file is at the saved copy's place any more. */
++static int backup_retire(int k) {
++  char p[400], d[400], to[520], h[65];
++  unsigned char *b = NULL;
++  size_t n = 0;
++  orig_path(k, p, sizeof(p));
++  if (!exists(p)) return 0;
++  snprintf(d, sizeof(d), "%s/kept", g_dir);
++  mkdir_p(d);
++  if (read_all(p, &b, &n, FILE_MAX) == 0) {
++    sha256_hex(b, n, h);
++    free(b);
++    snprintf(to, sizeof(to), "%s/%s-%.16s.at9", d, k_sound[k].key, h);
++  } else snprintf(to, sizeof(to), "%s/%s-unreadable-%ld.at9", d, k_sound[k].key, (long)time(NULL));
++  if (fault("retire") || rename(p, to) != 0) {
++    hh_log("boot sound: the saved copy %s couldn't be moved to %s", p, to);
++    return -1;
++  }
++  sync_dir_of(to);
++  sync_dir_of(p);
++  hh_log("boot sound: the saved copy of the %s was moved to %s", k_sound[k].what, to);
++  return 0;
++}
++
++/* The copy a job made for itself, when that job wrote nothing at the sound's place: the file there is what it holds. */
++static void backup_drop(int k) {
++  char p[400];
++  orig_path(k, p, sizeof(p));
++  unlink(p);
++  seal_path(k, p, sizeof(p));
++  unlink(p);
++}
++
++/* The note goes back to what is true after a job that wrote nothing at the sound's place. */
++static void note_back(int k, const look_t *l, int ours) {
++  char sp[400];
++  state_path(k, sp, sizeof(sp));
++  if (ours && l->note == 1) {
++    if (state_save(k, &l->st, "revert") != 0) hh_log("boot sound: the note could not be put back; it still names the sound that is in place");
++  } else unlink(sp);
++}
++
++/* The console's own file is in place: what is left of ours is cleared. A saved copy that is that very file goes, any
++ * other one is kept. */
++static void clear_stale(int k, const look_t *l) {
++  char orig[400], sp[400], sealp[400];
++  orig_path(k, orig, sizeof(orig));
++  state_path(k, sp, sizeof(sp));
++  seal_path(k, sealp, sizeof(sealp));
++  if (exists(orig)) {
++    if (l->cur && file_same(orig, l->cur, l->cur_len)) unlink(orig);
++    else backup_retire(k);
++  }
++  if (!exists(orig)) unlink(sealp);
++  unlink(sp);
++}
++
++/* What is at the sound's place and is not known by its SHA-256 to be a sound of ours gets a copy in kept/ before it is
++ * written over: should it be a file that came later after all, it is not lost. The job goes on without it if it fails. */
++static void keep_aside(int k, const look_t *l) {
++  if (!l->cur || l->known || l->prev) return;
++  char d[400], to[520];
++  snprintf(d, sizeof(d), "%s/kept", g_dir);
++  mkdir_p(d);
++  snprintf(to, sizeof(to), "%s/%s-replaced-%.16s.at9", d, k_sound[k].key, l->cur_sha);
++  if (write_checked(to, l->cur, l->cur_len, 0666, "aside") == 0) hh_log("boot sound: what was at the place of the %s was kept as %s first", k_sound[k].what, to);
++  else hh_log("boot sound: what was at the place of the %s could not be kept in %s", k_sound[k].what, d);
++}
++
++/* At start: a note that a job left unfinished is finished, when the file at the sound's place tells how the job ended;
++ * and what a job that was cut short left next to the console's own file is cleared, so that it can't be taken for a
++ * sound of ours when that file changes later. */
++static void settle(int k) {
++  look_t l;
++  char sealp[400];
++  seal_path(k, sealp, sizeof(sealp));
++  look(k, &l);
++  if (l.at == AT_ORIGINAL && (l.note == 1 || l.copy_there || exists(sealp))) {
++    clear_stale(k, &l);
++    hh_log("boot sound: the console's own %s is in place; what an earlier job left was cleared", k_sound[k].what);
++  }
++  if (l.note == 1 && l.st.pending && l.at == AT_OURS && (l.known || l.prev)) {
++    if (l.prev) { /* the sound of before is still there; its name went with the note of before */
++      memcpy(l.st.sha, l.st.prev_sha, sizeof(l.st.sha));
++      l.st.name[0] = 0;
++      l.st.seconds = l.st.level_db = l.st.volume_db = 0;
++      l.st.cut = 0;
++    }
++    l.st.prev_sha[0] = 0;
++    l.st.pending = 0;
++    if (state_save(k, &l.st, "settle") == 0) hh_log("boot sound: the note of the %s was finished after a job that was cut short", k_sound[k].what);
++  }
++  look_free(&l);
++}
++
++/* The console's own file as the pattern of a new one: what it is made of, or why it can't be one. */
++static int pattern_check(const unsigned char *b, size_t n, a9_info_t *in, sysboot_err_t *why) {
++  char e[200] = "";
++  memset(in, 0, sizeof(*in));
++  if (a9_file_info(b, n, in, e, sizeof(e))) return refuse(why, "not-at9", "The console's sound file can't be read as an ATRAC9 file (%s), so it is left alone.", e);
++  if (in->has_loop) return refuse(why, "loops", "The console's sound file loops, which a start-up sound was not expected to do, so it is left alone.");
++  if (in->blocks < 1 || in->samples < 1 || in->rate < 1) return refuse(why, "empty", "The console's sound file holds no sound, so it is left alone.");
++  double secs = (double)in->samples / in->rate;
++  if (secs < PATTERN_MIN || secs > PATTERN_MAX)
++    return refuse(why, "length", "The console's sound file is %.1f s long; a start-up sound of %.0f to %.0f s was expected, so it is left alone.", secs, PATTERN_MIN,
++                  PATTERN_MAX);
++  if (in->samples > in->blocks * in->block_samples) return refuse(why, "length", "The console's sound file says it is longer than its data, so it is left alone.");
++  return 0;
++}
++
++static void sound_json(int k, strbuf_t *sb) {
++  look_t l;
++  look(k, &l);
++  const int custom = is_custom(&l);
++  const int changed = l.at == AT_OTHER;
++  const int broken = l.at == AT_OURS && l.damaged;
++  const int told = custom && l.note == 1 && (l.at != AT_OURS || l.known); /* the note describes a sound worth naming */
++  /* the console's own file: at its place, or the saved copy while a sound of ours is there */
++  const unsigned char *own = l.at == AT_OURS ? l.saved : l.cur;
++  size_t own_len = l.at == AT_OURS ? l.saved_len : l.cur_len;
++  a9_info_t in;
++  memset(&in, 0, sizeof(in));
++  sysboot_err_t why = {"", ""};
++  int usable = 0;
++  if (l.at == AT_UNSURE) refuse(&why, "backup-damaged", "A saved copy of the console's own sound is on the console, but nothing says any more what it has to hold.");
++  else if (own) usable = pattern_check(own, own_len, &in, &why) == 0;
++  else if (l.at == AT_OURS) refuse(&why, "backup-damaged", "The saved copy of the console's own sound is missing or damaged.");
++  else if (l.at == AT_UNREADABLE) refuse(&why, "not-at9", "The console's sound file can't be read.");
++  else refuse(&why, "no-file", "This console has no %s.", k_sound[k].file);
++  sb_printf(sb, "{\"file\":\"%s\",\"available\":%s,\"usable\":%s,\"why\":", k_sound[k].file, l.at != AT_MISSING ? "true" : "false", usable ? "true" : "false");
++  sb_json_str(sb, usable ? "" : why.msg);
++  sb_puts(sb, ",\"why_code\":");
++  sb_json_str(sb, usable ? "" : why.code);
++  sb_printf(sb, ",\"custom\":%s,\"changed\":%s,\"broken\":%s,\"backup\":\"%s\"", custom ? "true" : "false", changed ? "true" : "false", broken ? "true" : "false",
++            l.copy == COPY_OK ? "ok" : custom && l.copy == COPY_BAD ? "damaged" : "none");
++  sb_printf(sb, ",\"seconds\":%.2f,\"rate\":%d,\"channels\":%d,\"kbps\":%d,\"bytes\":%lu", usable ? (double)in.samples / in.rate : 0.0, usable ? in.rate : 0,
++            usable ? in.channels : 0, usable && in.block_samples ? (int)lrint((double)in.block_bytes * 8 * in.rate / in.block_samples / 1000) : 0,
++            usable ? (unsigned long)own_len : 0ul);
++  sb_puts(sb, ",\"name\":");
++  sb_json_str(sb, told ? l.st.name : "");
++  sb_printf(sb, ",\"sound_seconds\":%.2f,\"cut\":%s,\"volume_db\":%.1f,\"level_db\":%.1f}", told ? l.st.seconds : 0.0, told && l.st.cut ? "true" : "false",
++            told ? l.st.volume_db : 0.0, told ? l.st.level_db : 0.0);
++  look_free(&l);
++}
++
++void sysboot_json(strbuf_t *sb) {
++  sb_puts(sb, "{");
++  for (int k = 0; k < SYSBOOT_SOUNDS; k++) {
++    sb_printf(sb, "%s\"%s\":", k ? "," : "", k_sound[k].key);
++    sound_json(k, sb);
++  }
++  sb_puts(sb, "}");
++}
++
++/* ---- the job ---- */
++typedef struct {
++  sysboot_progress_fn fn;
++  void *ctx;
++  double from, to;
++  time_t last;
++  int stalled;
++} prog_t;
++
++static int prog_cb(void *p, double f) {
++  prog_t *pr = p;
++  time_t now = time(NULL);
++  if (now - pr->last > STALL_SECONDS) {
++    pr->stalled = 1; /* the console slept (or the clock jumped): don't carry on with half-known state */
++    return 1;
++  }
++  pr->last = now;
++  return pr->fn ? pr->fn(pr->ctx, pr->from + (pr->to - pr->from) * f, "Converting your sound…") : 0;
++}
++
++int sysboot_apply(int which, const unsigned char *data, size_t len, const char *name, double volume_db, sysboot_progress_fn progress,
++                  void *ctx, sysboot_err_t *err) {
++  if (err) err->code[0] = err->msg[0] = 0;
++  if (which < 0 || which >= SYSBOOT_SOUNDS) return refuse(err, "bad-which", "Say which sound: cold (switching on) or warm (coming back from rest mode).");
++  const int k = which;
++  const char *what = k_sound[k].what;
++  char target[400], orig[400];
++  target_path(k, target, sizeof(target));
++  orig_path(k, orig, sizeof(orig));
++  if (!(volume_db >= SYSBOOT_VOLUME_MIN && volume_db <= SYSBOOT_VOLUME_MAX)) volume_db = 0;
++
++  int rc = -1;
++  look_t l;
++  audio_t au = {0};
++  int16_t *rl = NULL, *rr = NULL, *vl = NULL, *vr = NULL, *fl = NULL, *fr = NULL;
++  long rn = 0, vn = 0;
++  uint8_t *out = NULL;
++  size_t outlen = 0;
++  char e[300] = "";
++  look(k, &l);
++  if (l.at == AT_MISSING) {
++    refuse(err, "no-file", "This console has no %s, so there is nothing to replace.", k_sound[k].file);
++    goto done;
++  }
++  if (l.at == AT_UNREADABLE) {
++    refuse(err, "bad-original", "The console's %s can't be read, so it is left alone.", k_sound[k].file);
++    goto done;
++  }
++  if (l.at == AT_UNSURE) {
++    refuse(err, "backup-damaged",
++           "A saved copy of the console's own %s is on the console (%s), but nothing says any more what it has to hold. So nothing is written.", what, orig);
++    goto done;
++  }
++  if (progress && progress(ctx, 0.01, "Reading the console's own sound…")) {
++    refuse(err, "cancelled", "Cancelled. The %s was not changed.", what);
++    goto done;
++  }
++  /* the console's own file is the pattern and the loudness to aim for: the saved copy while a sound of ours is in place,
++   * else the file that is there (after a firmware update that is the new original) */
++  const int ours = l.at == AT_OURS;
++  if (ours && l.copy != COPY_OK) {
++    refuse(err, "backup-damaged",
++           "The saved copy of the console's own %s is missing or damaged. Without it nothing is written; your sound stays in place.", what);
++    goto done;
++  }
++  const unsigned char *stock = ours ? l.saved : l.cur;
++  const size_t slen = ours ? l.saved_len : l.cur_len;
++  a9_info_t in;
++  sysboot_err_t why = {"", ""};
++  if (pattern_check(stock, slen, &in, &why)) {
++    refuse(err, "bad-original", "%s", why.msg);
++    goto done;
++  }
++  const double pattern_seconds = (double)in.samples / in.rate;
++
++  /* your sound: decoded, at the console's sample rate, no longer than the console's own */
++  if (audio_decode(data, len, pattern_seconds, &au, e, sizeof(e))) {
++    refuse(err, "not-audio", "%s", e);
++    goto done;
++  }
++  if (au.src_seconds < SYSBOOT_SOUND_MIN) {
++    refuse(err, "too-short", "That sound is shorter than half a second.");
++    goto done;
++  }
++  if (progress && progress(ctx, 0.08, "Matching the sample rate…")) {
++    refuse(err, "cancelled", "Cancelled. The %s was not changed.", what);
++    goto done;
++  }
++  if (au.rate != in.rate && audio_resample(&au, in.rate, e, sizeof(e))) {
++    refuse(err, "not-audio", "%s", e);
++    goto done;
++  }
++  if (au.n > in.samples) au.n = in.samples; /* a sample or two from rounding */
++  /* as loud as the console's own sound */
++  double ref = 0;
++  int rrate = 0;
++  if (a9_decode_front(stock, slen, in.blocks * in.block_samples, &rl, &rr, &rn, &rrate, e, sizeof(e)) == 0) ref = audio_level(rl, rr, rn, rrate);
++  const int ref_console = ref > 0.003 && ref < 0.7;
++  if (!ref_console) ref = REF_FALLBACK;
++  double lvl = audio_level(au.l, au.r, au.n, au.rate);
++  if (!(lvl > 0)) {
++    refuse(err, "silent", "That sound is silent.");
++    goto done;
++  }
++  double gain = ref / lvl * pow(10.0, volume_db / 20.0);
++  if (gain > 30) gain = 30;
++  if (gain < 0.02) gain = 0.02;
++  const double level_db = 20 * log10(lvl * gain);
++  audio_apply(&au, gain, FADE_IN, FADE_OUT);
++  /* exactly as long as the console's own: silence after a shorter sound */
++  fl = calloc((size_t)in.samples, sizeof(int16_t));
++  fr = calloc((size_t)in.samples, sizeof(int16_t));
++  if (!fl || !fr) {
++    refuse(err, "failed", "Out of memory.");
++    goto done;
++  }
++  memcpy(fl, au.l, sizeof(int16_t) * (size_t)au.n);
++  memcpy(fr, au.r, sizeof(int16_t) * (size_t)au.n);
++
++  if (progress && progress(ctx, 0.15, "Converting your sound…")) {
++    refuse(err, "cancelled", "Cancelled. The %s was not changed.", what);
++    goto done;
++  }
++  a9_set_upmix(0); /* the front pair only, whatever the home music was last set to */
++  prog_t pr = {progress, ctx, 0.15, 0.85, time(NULL), 0};
++  if (a9_encode(stock, slen, fl, fr, (size_t)in.samples, 0, prog_cb, &pr, &out, &outlen, e, sizeof(e))) {
++    if (pr.stalled) refuse(err, "slept", "The console seems to have gone to sleep while converting. Nothing was changed; please try again.");
++    else if (!strcmp(e, "cancelled")) refuse(err, "cancelled", "Cancelled. The %s was not changed.", what);
++    else refuse(err, "encode", "Your sound could not be converted for this console (%s). Nothing was changed.", e);
++    goto done;
++  }
++  /* the same file as the console's own in everything but the sound: header, number of superframes, size */
++  a9_info_t oi;
++  if (a9_file_info(out, outlen, &oi, e, sizeof(e)) || outlen != slen || oi.header_bytes != in.header_bytes || oi.blocks != in.blocks || oi.samples != in.samples ||
++      oi.rate != in.rate || oi.channels != in.channels || oi.block_bytes != in.block_bytes || oi.has_loop || memcmp(out, stock, in.header_bytes) != 0) {
++    refuse(err, "mismatch",
++           "The converted sound would not have the exact layout of the console's own file (%lu instead of %lu bytes), so nothing was changed. "
++           "This console's start-up sound is of a kind this version does not know.",
++           (unsigned long)outlen, (unsigned long)slen);
++    goto done;
++  }
++  /* one more look at the finished file, from its first byte to its last: it decodes, and there is sound in it */
++  int vrate = 0;
++  if (a9_decode_front(out, outlen, in.blocks * in.block_samples, &vl, &vr, &vn, &vrate, e, sizeof(e)) || vn != in.blocks * in.block_samples ||
++      !(audio_level(vl, vr, vn, vrate) > 0)) {
++    refuse(err, "mismatch", "The converted sound did not read back as sound, so nothing was changed.");
++    goto done;
++  }
++  if (progress && progress(ctx, 0.9, "Saving the console's own sound…")) {
++    refuse(err, "cancelled", "Cancelled. The %s was not changed.", what);
++    goto done;
++  }
++  struct statvfs vs;
++  if (statvfs(g_assets, &vs) == 0 && (unsigned long long)vs.f_bavail * vs.f_frsize < (unsigned long long)outlen + (32ull << 20)) {
++    refuse(err, "no-space", "The console's system drive is almost full, so nothing was changed.");
++    goto done;
++  }
++
++  /* 1. the copy of the console's own file, with its SHA-256 next to it: on the console, read back and compared, before
++   *    anything else is written. A copy that is there already and holds another file (of an older firmware, or of what
++   *    another tool replaced) is moved to kept/ first; if that can't be done, the job ends here. */
++  char stock_sha[65], sp[400], sealp[400];
++  sha256_hex(stock, slen, stock_sha);
++  state_path(k, sp, sizeof(sp));
++  seal_path(k, sealp, sizeof(sealp));
++  mkdir_p(g_dir);
++  sync_dir_of(g_dir);
++  if (!ours && exists(orig) && !file_same(orig, stock, slen) && backup_retire(k)) {
++    refuse(err, "backup-failed", "An older saved copy could not be moved out of the way, so nothing was changed.");
++    goto done;
++  }
++  const int fresh = !ours && !exists(orig); /* this job makes the copy: if it writes no sound, it clears the copy again */
++  seal_t seal;
++  if (seal_save(k, stock_sha, slen) != 0 || (!ours && write_checked(orig, stock, slen, 0666, "backup") != 0)) {
++    if (fresh) backup_drop(k);
++    refuse(err, "backup-failed", "Couldn't keep a copy of the console's own %s, so nothing was changed.", what);
++    goto done;
++  }
++  if (!file_same(orig, stock, slen) || seal_load(k, &seal) != 1 || strcmp(seal.sha, stock_sha) || seal.size != (long)slen || fault("verify")) {
++    if (fresh) backup_drop(k);
++    refuse(err, "backup-failed", "The copy of the console's own %s did not read back from the drive as it was written, so nothing was changed.", what);
++    goto done;
++  }
++  /* 2. the note of what is about to be there, marked as not finished. With it, a job cut short at the next step still
++   *    knows which file is whose: until the new sound is there, prev_sha names the sound of ours that is in place. */
++  struct stat sst;
++  state_t s;
++  memset(&s, 0, sizeof(s));
++  sha256_hex(out, outlen, s.sha);
++  memcpy(s.orig_sha, stock_sha, sizeof(s.orig_sha));
++  s.orig_size = (long)slen;
++  s.mode = ours && l.note == 1 ? l.st.mode : stat(target, &sst) == 0 ? (int)(sst.st_mode & 0777) : 0644;
++  if (!s.mode) s.mode = 0644;
++  snprintf(s.name, sizeof(s.name), "%s", name && *name ? name : "sound");
++  clean_name(s.name);
++  s.seconds = au.src_seconds;
++  s.cut = au.was_cut;
++  s.level_db = level_db;
++  s.volume_db = volume_db;
++  if (ours && l.cur) memcpy(s.prev_sha, l.cur_sha, sizeof(s.prev_sha));
++  s.broken = ours && l.damaged;
++  s.pending = 1;
++  if (state_save(k, &s, "state") != 0) {
++    note_back(k, &l, ours);
++    if (fresh) backup_drop(k);
++    refuse(err, "backup-failed", "Couldn't note what is being changed, so nothing was changed.");
++    goto done;
++  }
++  /* 3. the sound */
++  if (progress) progress(ctx, 0.95, "Writing your sound…");
++  if (ours) keep_aside(k, &l);
++  int w = write_checked(target, out, outlen, (mode_t)s.mode, "write");
++  if (w == -1) { /* nothing was replaced: the note goes back to what is true */
++    note_back(k, &l, ours);
++    if (fresh) backup_drop(k);
++    refuse(err, "write-failed", "Couldn't write the sound on the console. The %s that was there is still in place.", what);
++    goto done;
++  }
++  if (w == -2) { /* it is there but reads back differently: the console's own file goes back at once */
++    int back = write_checked(target, stock, slen, (mode_t)s.mode, "rollback");
++    hh_log("boot sound: the %s did not read back as written; the console's own file %s", what, back == 0 ? "was put back" : "could NOT be put back");
++    if (back == 0) {
++      unlink(sp);
++      if (backup_retire(k) == 0) unlink(sealp); /* the file was written twice just now: the copy stays on the console, in kept/ */
++      refuse(err, "readback", "Your sound did not read back from the console's drive as it was written, so the console's own %s was put back.", what);
++    } else {
++      s.broken = 1; /* "Put back" writes the saved copy over whatever is there now */
++      if (state_save(k, &s, "mark") != 0) hh_log("boot sound: that could not be noted; the note still says the write was not finished");
++      refuse(err, "rollback-failed",
++             "Your sound did not read back from the console's drive as it was written, and the console's own %s could not be put back either. "
++             "Its saved copy is at %s.",
++             what, orig);
++    }
++    goto done;
++  }
++  /* 4. it read back: the note is finished */
++  s.pending = s.broken = 0;
++  s.prev_sha[0] = 0;
++  if (state_save(k, &s, "settle") != 0 && state_save(k, &s, "settle") != 0)
++    hh_log("boot sound: the note of the %s could not be finished; that is done at the next start", what);
++  hh_log("boot sound: %s written (%s, %lu bytes as the console's own, your sound %.1f s%s of %.1f s, level %.1f dB, volume %+.1f dB, reference %s)", what,
++         k_sound[k].file, (unsigned long)outlen, au.src_seconds, au.was_cut ? " (cut)" : "", pattern_seconds, level_db, volume_db,
++         ref_console ? "console sound" : "fallback");
++  if (progress) progress(ctx, 1.0, "Done");
++  rc = 0;
++done:
++  look_free(&l);
++  free(out);
++  free(rl);
++  free(rr);
++  free(vl);
++  free(vr);
++  free(fl);
++  free(fr);
++  audio_free(&au);
++  return rc;
++}
++
++int sysboot_reset(int which, sysboot_err_t *note, sysboot_err_t *err) {
++  if (note) note->code[0] = note->msg[0] = 0;
++  if (err) err->code[0] = err->msg[0] = 0;
++  if (which < 0 || which >= SYSBOOT_SOUNDS) return refuse(err, "bad-which", "Say which sound: cold (switching on) or warm (coming back from rest mode).");
++  const int k = which;
++  const char *what = k_sound[k].what;
++  char target[400], orig[400], sp[400], sealp[400];
++  target_path(k, target, sizeof(target));
++  orig_path(k, orig, sizeof(orig));
++  state_path(k, sp, sizeof(sp));
++  seal_path(k, sealp, sizeof(sealp));
++  look_t l;
++  look(k, &l);
++  int rc = 0;
++  if (l.at == AT_UNSURE) {
++    rc = refuse(err, "backup-damaged",
++                "A saved copy of the console's own %s is on the console (%s), but nothing says any more what it has to hold, so it is not written back. "
++                "Nothing was changed.",
++                what, orig);
++  } else if (l.at == AT_ORIGINAL) { /* never replaced, put back some other way, or a job cut short: only what is left of ours is cleared */
++    const int had = l.note != 0;
++    clear_stale(k, &l);
++    if (had) {
++      refuse(note, "already", "The console's own %s was in place already.", what);
++      hh_log("boot sound: the console's own %s was in place already; the note of ours was cleared", what);
++    } else refuse(note, "none", "The console's own %s is in place; there was nothing to put back.", what);
++  } else if (l.at == AT_OURS || l.at == AT_MISSING) {
++    a9_info_t in;
++    char e[200] = "";
++    if (l.at == AT_MISSING && l.note == 0 && l.copy == COPY_NONE) {
++      rc = refuse(err, "no-file", "This console has no %s, and no copy of it was saved here, so there is nothing to put back.", k_sound[k].file);
++    } else if (l.copy != COPY_OK || a9_file_info(l.saved, l.saved_len, &in, e, sizeof(e))) {
++      rc = refuse(err, "backup-damaged", "The saved copy of the console's own %s is missing or damaged, so nothing was written. Your sound stays in place.", what);
++    } else {
++      /* Noted before the write: should the write go wrong and nothing can be noted afterwards, what is at the sound's place
++       * is still known to be ours to put right. Without a note (it was lost) one is made from what is known. */
++      struct stat sst;
++      state_t m;
++      if (l.note == 1) m = l.st;
++      else {
++        memset(&m, 0, sizeof(m));
++        memcpy(m.sha, l.cur ? l.cur_sha : l.copy_sha, sizeof(m.sha));
++        memcpy(m.orig_sha, l.copy_sha, sizeof(m.orig_sha));
++        m.orig_size = (long)l.saved_len;
++        m.mode = stat(target, &sst) == 0 ? (int)(sst.st_mode & 0777) : 0644;
++      }
++      if (!m.mode) m.mode = 0644;
++      m.pending = 1;
++      if (state_save(k, &m, "ahead") != 0) hh_log("boot sound: the put-back could not be noted beforehand; it goes on");
++      if (l.at == AT_OURS) keep_aside(k, &l);
++      int w = write_checked(target, l.saved, l.saved_len, (mode_t)m.mode, "restore");
++      if (w == -1) {
++        note_back(k, &l, 1);
++        rc = refuse(err, "write-failed", "Couldn't write the console's own %s back. Your sound is still in place, and the saved copy is kept.", what);
++      } else if (w == -2) {
++        m.broken = 1; /* the next "Put back" writes the saved copy again, whatever is there by then */
++        if (state_save(k, &m, "mark") != 0) hh_log("boot sound: that could not be noted; the note still says the write was not finished");
++        rc = refuse(err, "readback", "The console's own %s was written back but does not read back the same. Its saved copy is kept at %s.", what, orig);
++      } else {
++        unlink(sp);
++        if (backup_retire(k) == 0) unlink(sealp); /* never thrown away: from now on it is in kept/ */
++        hh_log("boot sound: the console's own %s was put back, byte for byte (%s)", what, k_sound[k].file);
++      }
++    }
++  } else if (l.at == AT_OTHER) {
++    if (backup_retire(k)) {
++      rc = refuse(err, "failed", "The copy saved earlier could not be moved to %s/kept, so nothing was changed.", g_dir);
++    } else {
++      unlink(sealp);
++      unlink(sp);
++      refuse(note, "changed",
++             "The %s on the console was changed after it was written here (a firmware update or another tool), so it was left as it is. "
++             "The copy saved earlier is kept in %s/kept.",
++             what, g_dir);
++      hh_log("boot sound: the %s was changed since, left alone", what);
++    }
++  } else {
++    rc = refuse(err, "bad-original", "The console's %s can't be read, so it is left alone.", k_sound[k].file);
++  }
++  look_free(&l);
++  return rc;
++}
+diff --git a/src/sysboot.h b/src/sysboot.h
+new file mode 100644
+index 0000000..1cfbe0c
+--- /dev/null
++++ b/src/sysboot.h
+@@ -0,0 +1,70 @@
++/* The console's start-up sounds (EXPERIMENTAL).
++ *
++ * /system_ex/vsh_asset/sfx_coldboot.at9 is the sound of the console being switched on and sfx_warmboot.at9 the one of it
++ * coming back from rest mode: ATRAC9 files that play once (on firmware 12.00: 48 kHz, 6 channels, 300 kbit/s, 8.8 s and
++ * 5.4 s). A sound of your own (WAV or MP3) takes the place of one of them the way a song takes the place of the home
++ * screen music (sysmusic.c), with more care, because nobody has seen yet what a console does with a start-up sound it
++ * does not like:
++ *  - The new file repeats the console's own one in everything but the sound: the same header byte for byte, the same
++ *    number of superframes, the same size. Your sound is cut (with a fade) or filled up with silence to that length.
++ *  - Nothing is written before a copy of the console's own file is on the console (<data>/bootsound/<which>.original.at9,
++ *    its SHA-256 in <which>.original.sha256) and has been read back from the drive and compared.
++ *  - What is about to be written is noted first (<which>.txt), so that a job cut short by a power cut never leaves a
++ *    sound of yours that could be taken for the console's own.
++ *  - The new file is written next to its place, read back and compared, and only then renamed over the old one; then it
++ *    is read back once more. If that last look differs, the console's own file is written back at once.
++ *  - "reset" puts the saved copy back byte for byte, after checking it against the SHA-256 written down when it was
++ *    saved. That works without the note too.
++ *  - A saved copy is never deleted: once it is put back, or once a firmware update brought another file, it is moved to
++ *    <data>/bootsound/kept/. A file at the sound's place that is not known by its SHA-256 to be a sound written here
++ *    gets a copy there too before it is written over.
++ *  - The note ends with the SHA-256 of its lines; one that was cut short or changed is not believed.
++ * Only these two files are ever touched. The other sounds of that folder (sfx_initialboot.at9, sfx_transition.at9,
++ * bgm_home.at9) are not known here.
++ *
++ * Added by PS5 Theme Studio (https://github.com/strongt1me/PS5-Theme-Studio) on 2026-12-28 to the Home Screen Manager
++ * that comes inside its payload; it is not part of a release of Home Screen Manager. GPL-3.0, like the rest. It has no
++ * page in the menu: the Studio uses it through GET /api/bootsound and POST /api/bootsound/prepare, /cancel and /reset. */
++#pragma once
++
++#include <stddef.h>
++
++#include "strbuf.h"
++
++#define SYSBOOT_SOUNDS 2                /* 0: switching on ("cold"), 1: coming back from rest mode ("warm") */
++#define SYSBOOT_MAX_UPLOAD (32u << 20)  /* a WAV or MP3 for it can be this big */
++
++/* Why something was refused: a short word for programs (code) and a sentence for people (msg). */
++typedef struct {
++  char code[24];
++  char msg[320];
++} sysboot_err_t;
++
++void sysboot_init(const char *data_dir, const char *asset_dir);
++/* "cold" -> 0, "warm" -> 1, anything else -> -1. */
++int sysboot_which(const char *name);
++const char *sysboot_key(int which);
++/* 1 if something of ours is to be put back or cleared: a sound of ours, what a write of ours left, or a note or saved
++ * copy next to a file that came later. */
++int sysboot_custom(int which);
++/* {"cold":{..},"warm":{..}}, each: {"file":..,"available":..,"usable":..,"why":..,"why_code":..,"custom":..,"changed":..,"broken":..,"backup":"none|ok|damaged",
++ *  "seconds":..,"rate":..,"channels":..,"kbps":..,"bytes":..,"name":..,"sound_seconds":..,"cut":..,"volume_db":..,"level_db":..} */
++void sysboot_json(strbuf_t *sb);
++
++/* Called with 0..1 now and then; non-zero cancels (only while nothing has been written yet). */
++typedef int (*sysboot_progress_fn)(void *ctx, double fraction, const char *what);
++
++/* The whole job: decode `data`, fit it to the console's own sound (length, loudness; volume_db on top), encode, check,
++ * save the console's own file, replace it. name is shown in the menu. 0 on success; otherwise err says why, and the
++ * sound that was on the console is still there. */
++int sysboot_apply(int which, const unsigned char *data, size_t len, const char *name, double volume_db, sysboot_progress_fn progress,
++                  void *ctx, sysboot_err_t *err);
++
++/* Puts the console's own sound back. note (if not NULL) says so when there was nothing to write (its code: "none",
++ * "already" or "changed"; empty when the saved copy was written back). 0 on success; otherwise err says why, and
++ * nothing was written unless err is "readback". */
++int sysboot_reset(int which, sysboot_err_t *note, sysboot_err_t *err);
++
++#define SYSBOOT_VOLUME_MIN (-12.0)
++#define SYSBOOT_VOLUME_MAX 12.0
++#define SYSBOOT_SOUND_MIN 0.5 /* a sound of your own has to be at least this long (seconds) */
+diff --git a/tests/test_host.py b/tests/test_host.py
+index cbc140d..3144c7f 100755
+--- a/tests/test_host.py
++++ b/tests/test_host.py
+@@ -3951,6 +3951,560 @@ def music_tests(tmp):
+     s.stop()
+ 
+ 
++def bootsound_tests(tmp):
++    print("start-up sounds (experimental)")
++    import base64, hashlib, math, struct, subprocess, wave, shutil as _sh
++    d, db, env, ids = bulk_setup(tmp, "bs", 0)
++    assets = os.path.join(tmp, "bs_assets")
++    os.makedirs(assets)
++    data = os.path.join(d, "data")
++    bdir = os.path.join(data, "bootsound")
++    bgm = os.path.join(assets, "bgm_home.at9")
++    open(bgm, "wb").write(base64.b64decode(STOCK_AT9_B64))
++    env = dict(env, HH_VSH_ASSET=assets)
++    s = Server(db, data, env)
++    ff = _sh.which("ffmpeg")
++    sha = lambda b: hashlib.sha256(b).hexdigest()
++
++    def make_wav(path, secs, rate=44100, ch=2, amp=0.3, freq=220):
++        w = wave.open(path, "wb")
++        w.setnchannels(ch); w.setsampwidth(2); w.setframerate(rate)
++        frames = bytearray()
++        for i in range(int(secs * rate)):
++            t = i / rate
++            v = amp * (math.sin(2 * math.pi * freq * t) + 0.5 * math.sin(2 * math.pi * freq * 1.5 * t) * math.sin(2 * math.pi * 0.7 * t)) / 1.5
++            for c in range(ch):
++                frames += struct.pack("<h", int(v * (1.0 if c == 0 else 0.8) * 32767))
++        w.writeframes(bytes(frames)); w.close()
++        return open(path, "rb").read()
++
++    def run(path, body, timeout=120):
++        code, r = post_bytes(path, body)
++        if code != 200:
++            return code, r
++        end = time.time() + timeout
++        while time.time() < end:
++            j = http("GET", "/api/bulk/job?job=%d" % r["job"])[1]
++            if j.get("done"):
++                return 200, j["result"]
++            time.sleep(0.1)
++        return 0, {}
++
++    def log():
++        return http("GET", "/api/log", raw=True)[1].decode()
++
++    def boot():
++        code, r = http("GET", "/api/bootsound")
++        assert code == 200 and r["ok"], r
++        return r["sounds"]
++
++    def chunks(b):
++        out, p = [], 12
++        while p + 8 <= len(b):
++            size = struct.unpack_from("<I", b, p + 4)[0]
++            out.append((b[p:p + 4], b[p + 8:p + 8 + size]))
++            p += 8 + size + (size & 1)
++        return out
++
++    def build(parts):
++        body = b"".join(cid + struct.pack("<I", len(x)) + x + (b"\0" if len(x) & 1 else b"") for cid, x in parts)
++        return b"RIFF" + struct.pack("<I", 4 + len(body)) + b"WAVE" + body
++
++    # stand-ins for the console's own sounds, made with the home music encoder: its file without the loop, cut to the
++    # number of superframes of the real file (firmware 12.00: 332,100 and 202,500 bytes)
++    code, r = run("/api/music/prepare?volume=0&name=pattern.wav", make_wav(os.path.join(tmp, "bs_pattern.wav"), 12, rate=48000))
++    assert code == 200 and r["ok"], r
++    looping = open(bgm, "rb").read()
++    post_bytes("/api/music/reset", b"")
++    lc = dict(chunks(looping))
++
++    def stand_in(superframes, samples, extra=None, start=0):
++        audio = lc[b"data"][start * 800:(start + superframes) * 800]
++        assert len(audio) == superframes * 800
++        parts = [(b"fmt ", lc[b"fmt "]), (b"fact", struct.pack("<III", samples, 256, 256))] + (extra or []) + [(b"data", audio)]
++        return build(parts)
++
++    cold0, warm0 = stand_in(415, 423840), stand_in(253, 258240, start=40)
++    files = {"sfx_coldboot.at9": cold0, "sfx_warmboot.at9": warm0, "sfx_initialboot.at9": stand_in(300, 306000, start=10),
++             "sfx_transition.at9": stand_in(60, 61000, start=90), "bgm_home.at9": looping}
++    for name, b in files.items():
++        open(os.path.join(assets, name), "wb").write(b)
++    cold, warm = os.path.join(assets, "sfx_coldboot.at9"), os.path.join(assets, "sfx_warmboot.at9")
++    saved = lambda k: os.path.join(bdir, k + ".original.at9")
++    note = lambda k: os.path.join(bdir, k + ".txt")
++    seal = lambda k: os.path.join(bdir, k + ".original.sha256")
++    kept = os.path.join(bdir, "kept")
++    rd = lambda p: open(p, "rb").read()
++    noted = lambda k: dict(l.split("=", 1) for l in open(note(k)).read().splitlines())
++
++    def spare(k, what=""):
++        """the saved copies of this sound that were moved to kept/ (what="replaced": the files kept before they were written over)"""
++        mine = lambda f: f.startswith(k + "-") and ("-replaced-" in f) == (what == "replaced")
++        return sorted(rd(os.path.join(kept, f)) for f in os.listdir(kept) if mine(f)) if os.path.isdir(kept) else []
++
++    def renote(k, **lines):
++        """the note with some lines changed, vouched for by its last line like one of ours"""
++        st = noted(k)
++        st.pop("check", None)
++        st.update(lines)
++        body = "".join("%s=%s\n" % kv for kv in st.items())
++        open(note(k), "w").write(body + "check=%s\n" % sha(body.encode()))
++
++    def tidy():
++        """nothing of ours is in the data folder but the copies that are kept"""
++        return [f for f in os.listdir(bdir) if f != "kept"] == []
++
++    def others_untouched(msg):
++        ok = all(rd(os.path.join(assets, n)) == files[n] for n in ("sfx_initialboot.at9", "sfx_transition.at9", "bgm_home.at9"))
++        check(ok and sorted(os.listdir(assets)) == sorted(files), msg)
++
++    def restart(fault=None):
++        nonlocal s
++        s.stop()
++        s = Server(db, data, dict(env, HH_BOOT_FAULT=fault) if fault else env)
++
++    print("  what the menu is told before anything is changed")
++    check(len(cold0) == 332100 and len(warm0) == 202500, "the stand-ins have the size of the console's own files")
++    code, r = http("GET", "/api/bootsound")
++    check(code == 200 and r["experimental"] is True and sorted(r["sounds"]) == ["cold", "warm"], "the two sounds are listed, marked experimental")
++    b = r["sounds"]
++    c = b["cold"]
++    check(c["file"] == "sfx_coldboot.at9" and c["available"] and c["usable"] and not c["custom"] and not c["changed"] and c["backup"] == "none",
++          "the power-on sound is the console's own (%s)" % c)
++    check((c["rate"], c["channels"], c["kbps"], c["bytes"]) == (48000, 6, 300, 332100) and abs(c["seconds"] - 8.83) < 0.005, "48 kHz, 6 channels, 300 kbit/s, 8.83 s")
++    w = b["warm"]
++    check(w["file"] == "sfx_warmboot.at9" and w["usable"] and w["bytes"] == 202500 and abs(w["seconds"] - 5.38) < 0.005, "the wake-up sound: 5.38 s")
++    check(not os.path.exists(bdir), "nothing has been written to the data folder yet")
++
++    print("  a WAV becomes the power-on sound")
++    wav3 = make_wav(os.path.join(tmp, "bs3.wav"), 3)
++    code, r = run("/api/bootsound/prepare?which=cold&volume=0&name=My%20jingle.wav", wav3)
++    check(code == 200 and r["ok"] and r["which"] == "cold", "the sound is converted and written (%s)" % r)
++    new = rd(cold)
++    check(new != cold0 and len(new) == len(cold0), "the console's file is another one of exactly the same size")
++    check(new[:100] == cold0[:100] and new[96:100] == struct.pack("<I", 415 * 800), "every byte before the sound is the console's own")
++    check(rd(saved("cold")) == cold0, "the console's own file was kept first, byte for byte")
++    st = noted("cold")
++    check(st["sha"] == sha(new) and st["orig_sha"] == sha(cold0) and st["orig_size"] == "332100", "the note names both files by their SHA-256")
++    body = open(note("cold")).read()
++    check(st["pending"] == "0" and "prev_sha" not in st, "and it is marked as finished")
++    check(body.endswith("check=%s\n" % sha(body[:body.rindex("check=")].encode())), "its last line is the SHA-256 of the lines before it")
++    check(open(seal("cold")).read() == "%s 332100\n" % sha(cold0), "the SHA-256 of the saved copy is written down next to it")
++    c = boot()["cold"]
++    check(c["custom"] and not c["changed"] and c["backup"] == "ok" and c["name"] == "My jingle.wav" and abs(c["sound_seconds"] - 3) < 0.05 and not c["cut"],
++          "the menu shows the name, the length and that the copy is whole (%s)" % c)
++    check(abs(c["seconds"] - 8.83) < 0.005 and c["bytes"] == 332100, "the length shown is still the one of the console's own sound")
++    check(rd(warm) == warm0 and not boot()["warm"]["custom"], "the wake-up sound was not touched")
++    others_untouched("the other sounds of the folder were not touched and no file was left behind")
++    check("boot sound: power-on sound written" in log(), "the log says it was written")
++    if ff:
++        dec = os.path.join(tmp, "bs_dec.wav")
++        pr = subprocess.run([ff, "-v", "error", "-y", "-i", cold, "-ac", "2", dec], capture_output=True, text=True)
++        check(pr.returncode == 0, "an independent decoder reads the result (%s)" % pr.stderr[:200])
++        wv = wave.open(dec); fr = wv.readframes(wv.getnframes()); rate = wv.getframerate(); n = wv.getnframes(); wv.close()
++        vals = struct.unpack("<%dh" % (len(fr) // 2), fr)
++        peak = lambda a, z: max(abs(v) for v in vals[int(a * rate) * 2:int(z * rate) * 2])
++        check(abs(n / rate - 8.83) < 0.05, "it is as long as the console's own sound (%.2f s)" % (n / rate))
++        check(2000 < peak(0.2, 2.5) < 32000, "your sound is in it at a sensible level (peak %d)" % peak(0.2, 2.5))
++        check(peak(3.5, 8.8) < 40, "and silence follows it up to the end (peak %d)" % peak(3.5, 8.8))
++
++    print("  another sound, longer than the console's own")
++    wav20 = make_wav(os.path.join(tmp, "bs20.wav"), 20, rate=48000, ch=6, freq=330)
++    code, r = run("/api/bootsound/prepare?which=cold&volume=-6&name=long.wav", wav20)
++    c = boot()["cold"]
++    check(code == 200 and r["ok"] and c["cut"] and abs(c["sound_seconds"] - 8.83) < 0.01 and c["volume_db"] == -6 and c["name"] == "long.wav",
++          "it is cut at the length of the console's own sound, and the menu says so (%s)" % c)
++    check(len(rd(cold)) == 332100 and rd(cold)[:100] == cold0[:100] and rd(cold) != new, "again the same size and header, another sound")
++    check(rd(saved("cold")) == cold0, "the saved copy is still the console's own, not the first sound")
++    code, r = run("/api/bootsound/prepare?which=cold&volume=-6&name=long.wav", wav20)
++    check(code == 200 and r["ok"], "the same sound a second time is fine")
++    mono = make_wav(os.path.join(tmp, "bs_mono.wav"), 2, rate=22050, ch=1)
++    code, r = run("/api/bootsound/prepare?which=cold&volume=99&name=mono.wav", mono)
++    check(code == 200 and r["ok"] and boot()["cold"]["volume_db"] == 0, "mono at another sample rate works; an out-of-range volume becomes 0 dB")
++    if ff:
++        mp3 = os.path.join(tmp, "bs.mp3")
++        subprocess.run([ff, "-v", "error", "-y", "-i", os.path.join(tmp, "bs3.wav"), "-b:a", "128k", mp3], check=True)
++        code, r = run("/api/bootsound/prepare?which=cold&name=tune.mp3", rd(mp3))
++        c = boot()["cold"]
++        check(code == 200 and r["ok"] and c["name"] == "tune.mp3" and abs(c["sound_seconds"] - 3) < 0.2, "an MP3 is converted too (%s)" % c)
++
++    print("  refusals: nothing is written")
++    before = rd(cold)
++    code, r = run("/api/bootsound/prepare?which=cold&name=x", b"this is not a sound at all" * 50)
++    check(code == 200 and not r["ok"] and r["code"] == "not-audio", "something that isn't a sound is refused (%s)" % r)
++    code, r = run("/api/bootsound/prepare?which=cold&name=s", make_wav(os.path.join(tmp, "bs_silent.wav"), 3, amp=0.0))
++    check(code == 200 and not r["ok"] and r["code"] == "silent", "a silent sound is refused")
++    code, r = run("/api/bootsound/prepare?which=cold&name=t", make_wav(os.path.join(tmp, "bs_tiny.wav"), 0.2))
++    check(code == 200 and not r["ok"] and r["code"] == "too-short", "a sound of a fifth of a second is refused")
++    for q in ("which=initial", "which=transition", "which=..%2Fbgm_home", "which=", "name=x"):
++        code, r = post_bytes("/api/bootsound/prepare?" + q, wav3)
++        check(code == 400 and not r["ok"] and r["code"] == "bad-which", "only cold and warm are known (%s)" % q)
++        code, r = post_bytes("/api/bootsound/reset?" + q, b"")
++        check(code == 400 and not r["ok"] and r["code"] == "bad-which", "also when putting back (%s)" % q)
++    code, r = post_bytes("/api/bootsound/prepare?which=cold&name=none", b"")
++    check(code == 400 and not r["ok"] and r["code"] == "empty", "an upload without a sound is refused")
++    check(http("GET", "/api/bootsound/prepare?which=cold")[0] == 405 and http("GET", "/api/bootsound/reset?which=cold")[0] == 405, "changes need a POST")
++    code, r = post_bytes("/api/bootsound/prepare?which=cold&name=big", b"\0" * ((32 << 20) + 1))
++    check(code == 413 and not r["ok"] and r["code"] == "too-large", "more than 32 MB is refused")
++    check(rd(cold) == before and rd(saved("cold")) == cold0, "the sound and its saved copy are as they were")
++
++    print("  the wake-up sound, on its own")
++    code, r = run("/api/bootsound/prepare?which=warm&name=wake.wav", wav3)
++    b = boot()
++    check(code == 200 and r["ok"] and r["which"] == "warm" and b["warm"]["custom"] and b["cold"]["custom"], "both sounds are ours now")
++    check(len(rd(warm)) == 202500 and rd(warm)[:100] == warm0[:100] and rd(saved("warm")) == warm0, "same size and header, its own saved copy")
++    check(rd(cold) == before, "the power-on sound was not touched by it")
++
++    print("  back to the console's own")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and not r["note"] and not r["note_code"] and rd(cold) == cold0, "the power-on sound comes back byte for byte")
++    check(sha(rd(cold)) == sha(cold0) and oct(os.stat(cold).st_mode & 0o777) == oct(0o644), "same SHA-256, same permissions")
++    check(not os.path.exists(saved("cold")) and not os.path.exists(note("cold")) and not r["sounds"]["cold"]["custom"], "the saved copy and the note are gone from their places")
++    check(spare("cold") == [cold0] and not os.path.exists(seal("cold")), "the saved copy is not thrown away: it is in kept/")
++    check(r["sounds"]["warm"]["custom"] and rd(warm) != warm0, "the wake-up sound is still ours")
++    check("the console's own power-on sound was put back, byte for byte" in log(), "the log says so")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and "nothing to put back" in r["note"] and r["note_code"] == "none" and rd(cold) == cold0, "putting back when nothing was changed is harmless")
++    code, r = post_bytes("/api/bootsound/reset?which=warm", b"")
++    check(code == 200 and rd(warm) == warm0 and tidy() and spare("warm") == [warm0], "the wake-up sound too, and the data folder holds nothing but the kept copies")
++    others_untouched("the other sounds are still untouched")
++
++    print("  a step that fails: the console's own sound stays, or comes back")
++    for fault, want in (("backup", "backup-failed"), ("verify", "backup-failed"), ("state", "backup-failed"), ("write", "write-failed"), ("readback", "readback")):
++        restart(fault)
++        code, r = run("/api/bootsound/prepare?which=cold&name=f.wav", wav3)
++        check(code == 200 and not r["ok"] and r["code"] == want, "%s fails: refused with %s (%s)" % (fault, want, r.get("error")))
++        check(rd(cold) == cold0 and not boot()["cold"]["custom"], "  the console's own sound is in place and nothing is noted")
++        check(not os.path.exists(cold + ".hsmnew") and not os.path.exists(note("cold")), "  no temporary file, no note")
++        post_bytes("/api/bootsound/reset?which=cold", b"")
++        check(not os.path.exists(saved("cold")), "  no saved copy is left over")
++    restart()
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    first = rd(cold)
++    check(code == 200 and r["ok"], "a sound is in place")
++    restart("write")
++    code, r = run("/api/bootsound/prepare?which=cold&name=second.wav", wav20)
++    c = boot()["cold"]
++    check(code == 200 and not r["ok"] and r["code"] == "write-failed" and rd(cold) == first and c["custom"] and c["name"] == "first.wav" and c["backup"] == "ok",
++          "a second sound that can't be written leaves the first one, its note and the saved copy (%s)" % c)
++    restart("restore")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and not r["ok"] and r["code"] == "write-failed" and rd(cold) == first and rd(saved("cold")) == cold0,
++          "when putting back fails, your sound stays and the saved copy is kept (%s)" % r)
++    check(not boot()["cold"]["broken"], "nothing is called broken while every write read back")
++
++    print("  a write that does not read back: putting back still writes the saved copy")
++    restart("restore-readback")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "readback" and rd(saved("cold")) == cold0 and b"broken=1" in rd(note("cold")),
++          "a put-back that does not read back keeps the saved copy and notes that the file is ours to put right (%s)" % r)
++    check(not boot()["cold"]["custom"] and not boot()["cold"]["broken"], "  (here the file did arrive whole, and a file that reads as the console's own is called that)")
++    open(cold, "wb").write(b"\x13" * 1000)  # whatever the drive holds by now
++    restart()
++    c = boot()["cold"]
++    check(c["custom"] and c["broken"] and not c["changed"] and c["backup"] == "ok" and c["usable"], "after a restart the menu still says so (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and not r["note_code"] and rd(cold) == cold0 and tidy(),
++          "putting back again writes the saved copy over it, byte for byte (not taken for a firmware update)")
++    restart("readback,rollback")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    c = boot()["cold"]
++    check(code == 200 and not r["ok"] and r["code"] == "rollback-failed" and rd(saved("cold")) == cold0 and c["custom"] and c["broken"] and c["backup"] == "ok",
++          "a new sound that does not read back, and a console sound that can't be put back at once: the saved copy stays (%s)" % r)
++    open(cold, "wb").write(b"")  # nothing readable at its place
++    restart()
++    c = boot()["cold"]
++    check(c["custom"] and c["broken"] and c["backup"] == "ok" and c["usable"] and abs(c["seconds"] - 8.83) < 0.01, "the menu knows the console's own sound from the saved copy (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "and putting back restores it")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    check(code == 200 and r["ok"] and rd(cold) == first and not boot()["cold"]["broken"], "a sound can be set again afterwards")
++    restart()
++
++    print("  the saved copy is damaged or gone: nothing is written")
++    good = rd(saved("cold"))
++    open(saved("cold"), "wb").write(good[:5000] + b"\x55" + good[5001:])
++    c = boot()["cold"]
++    check(c["custom"] and c["backup"] == "damaged" and not c["usable"] and "missing or damaged" in c["why"] and c["why_code"] == "backup-damaged", "the menu says the copy is damaged (%s)" % c)
++    code, r = run("/api/bootsound/prepare?which=cold&name=n.wav", wav20)
++    check(code == 200 and not r["ok"] and r["code"] == "backup-damaged" and rd(cold) == first, "no new sound is written over it")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "backup-damaged" and rd(cold) == first, "and the damaged copy is never put on the console")
++    os.remove(saved("cold"))
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "backup-damaged" and rd(cold) == first and boot()["cold"]["backup"] == "damaged", "the same without the copy")
++    open(saved("cold"), "wb").write(good)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and rd(cold) == cold0, "with the copy whole again, the console's own sound comes back")
++
++    print("  a firmware update or another tool replaced the file")
++    code, r = run("/api/bootsound/prepare?which=cold&name=a.wav", wav3)
++    newfw = stand_in(415, 423840, start=20)
++    open(cold, "wb").write(newfw)
++    c = boot()["cold"]
++    check(c["custom"] and c["changed"] and c["usable"], "the menu notices the file is not ours any more (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["note"] and r["note_code"] == "changed" and rd(cold) == newfw and not r["sounds"]["cold"]["custom"], "the new file is left alone and the user is told (%s)" % r["note"])
++    check(spare("cold") == [cold0], "the copy saved earlier is not thrown away: it is in kept/")
++    code, r = run("/api/bootsound/prepare?which=cold&name=b.wav", wav3)
++    check(code == 200 and r["ok"] and rd(saved("cold")) == newfw, "a new sound then treats the file there now as the console's own")
++    other = stand_in(415, 423840, start=30)
++    open(cold, "wb").write(other)
++    code, r = run("/api/bootsound/prepare?which=cold&name=c.wav", wav3)
++    check(code == 200 and r["ok"] and rd(saved("cold")) == other and spare("cold") == sorted([cold0, newfw]),
++          "without putting back first: the file found is saved, the older copy goes to kept/ too")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and rd(cold) == other, "and exactly that one comes back")
++    open(cold, "wb").write(cold0)
++    _sh.rmtree(kept)
++
++    print("  the console's own sound was put back some other way, or a job was cut short")
++    code, r = run("/api/bootsound/prepare?which=cold&name=d.wav", wav3)
++    open(cold, "wb").write(cold0)
++    c = boot()["cold"]
++    check(not c["custom"] and not c["changed"], "the menu sees the console's own sound, whatever the note says")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and "in place already" in r["note"] and r["note_code"] == "already" and rd(cold) == cold0 and tidy(), "putting back only clears the note and the copy")
++    os.makedirs(bdir, exist_ok=True)
++    open(saved("cold"), "wb").write(cold0)       # cut short after the copy was saved
++    open(cold + ".hsmnew", "wb").write(b"half a file")
++    restart()
++    check(not os.path.exists(cold + ".hsmnew") and rd(cold) == cold0, "a temporary file of a job cut short is cleared at start, the sound is untouched")
++    check(not boot()["cold"]["custom"], "a copy without a note is not taken for a sound of ours")
++    code, r = run("/api/bootsound/prepare?which=cold&name=e.wav", wav3)
++    check(code == 200 and r["ok"] and rd(saved("cold")) == cold0, "and a new sound goes on from there")
++    post_bytes("/api/bootsound/reset?which=cold", b"")
++
++    print("  a console file that is not what was expected is left alone")
++    odd = {"loops": (looping, "loops", "loops"),
++           "too long": (build([(b"fmt ", lc[b"fmt "]), (b"fact", struct.pack("<III", 1500 * 1024 - 256, 256, 256)), (b"data", lc[b"data"][:800] * 1500)]), "1 to 30 s", "length"),
++           "no sound": (build([(b"fmt ", lc[b"fmt "]), (b"fact", struct.pack("<III", 0, 256, 256)), (b"data", b"")]), "no sound", "empty"),
++           "garbage": (b"RIFF" + b"\x07" * 5000, "ATRAC9", "not-at9"),
++           "cut off": (cold0[:-300], "ATRAC9", "not-at9")}
++    for name, (blob, word, wcode) in odd.items():
++        open(cold, "wb").write(blob)
++        c = boot()["cold"]
++        check(c["available"] and not c["usable"] and word in c["why"] and c["why_code"] == wcode, "%s: the menu says why (%s)" % (name, c["why"]))
++        code, r = run("/api/bootsound/prepare?which=cold&name=o.wav", wav3)
++        check(code == 200 and not r["ok"] and r["code"] == "bad-original" and rd(cold) == blob and not os.path.exists(note("cold")), "  and nothing is written")
++    for name, blob in (("an unknown chunk in the header", stand_in(415, 423840, extra=[(b"LIST", b"abcd")])),
++                       ("a length that does not fit its data", stand_in(415, 415 * 1024))):
++        open(cold, "wb").write(blob)
++        code, r = run("/api/bootsound/prepare?which=cold&name=o.wav", wav3)
++        check(code == 200 and not r["ok"] and r["code"] == "mismatch" and rd(cold) == blob and not os.path.exists(note("cold")),
++              "%s: the converted file would differ from it, so nothing is written (%s)" % (name, r.get("error")))
++    os.remove(cold)
++    c = boot()["cold"]
++    check(not c["available"] and not c["usable"] and c["why_code"] == "no-file", "a console without the file: the menu says there is none")
++    code, r = run("/api/bootsound/prepare?which=cold&name=o.wav", wav3)
++    check(code == 200 and not r["ok"] and r["code"] == "no-file" and not os.path.exists(cold), "nothing is written and no file appears")
++    open(cold, "wb").write(cold0)
++    os.chmod(cold, 0o644)
++
++    print("  a job cut short between the note and the sound")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    check(code == 200 and r["ok"] and rd(cold) == first, "a sound is in place")
++    restart("write,revert")  # what a power cut leaves: the note of the second sound, and the first sound still in place
++    code, r = run("/api/bootsound/prepare?which=cold&name=second.wav", wav20)
++    st = noted("cold")
++    check(code == 200 and not r["ok"] and r["code"] == "write-failed" and rd(cold) == first and st["pending"] == "1" and st["sha"] != sha(first) and st["prev_sha"] == sha(first),
++          "the note names the second sound as unfinished, and the first one as the sound that is in place")
++    c = boot()["cold"]
++    check(c["custom"] and not c["changed"] and not c["broken"] and c["backup"] == "ok" and c["usable"] and c["name"] == "",
++          "the first sound is still known to be ours, not taken for a firmware update; the second one's name is not claimed (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and not r["note_code"] and rd(cold) == cold0 and tidy(), "putting back brings the console's own sound, not the first one")
++    restart()
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    restart("write,revert")
++    code, r = run("/api/bootsound/prepare?which=cold&name=second.wav", wav20)
++    check(code == 200 and not r["ok"] and rd(cold) == first and noted("cold")["pending"] == "1", "the same once more")
++    restart()
++    st = noted("cold")
++    check(st["sha"] == sha(first) and st["pending"] == "0" and "prev_sha" not in st and st["orig_sha"] == sha(cold0), "at the next start the note is set right: it names the sound that is there")
++    code, r = run("/api/bootsound/prepare?which=cold&name=third.wav", mono)
++    check(code == 200 and r["ok"] and rd(saved("cold")) == cold0 and noted("cold")["orig_sha"] == sha(cold0) and boot()["cold"]["name"] == "third.wav",
++          "a third sound still has the console's own file as its saved copy, not the first sound")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0, "and that one comes back")
++    restart("settle")  # the sound is written, the last line of the note is not
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    c = boot()["cold"]
++    check(code == 200 and r["ok"] and rd(cold) == first and noted("cold")["pending"] == "1" and c["custom"] and not c["broken"] and c["name"] == "first.wav",
++          "a note that could not be finished does no harm: the sound is ours and has its name (%s)" % c)
++    restart()
++    check(noted("cold")["pending"] == "0" and "note of the power-on sound was finished" in log(), "and it is finished at the next start")
++
++    print("  the note is lost: the saved copy vouches for itself")
++    os.remove(note("cold"))
++    c = boot()["cold"]
++    check(c["custom"] and not c["changed"] and not c["broken"] and c["backup"] == "ok" and c["usable"] and c["name"] == "" and abs(c["seconds"] - 8.83) < 0.01,
++          "without the note the sound in place is still not taken for the console's own (%s)" % c)
++    code, r = run("/api/bootsound/prepare?which=cold&name=second.wav", wav20)
++    check(code == 200 and r["ok"] and rd(saved("cold")) == cold0 and noted("cold")["orig_sha"] == sha(cold0), "a new sound keeps the console's own file as the saved copy")
++    check(first in spare("cold", "replaced"), "what it wrote over was not known by its SHA-256 any more, so that was kept in kept/ first")
++    open(note("cold"), "wb").write(b"\x00\xff not a note\nsha=zz\n")
++    c = boot()["cold"]
++    check(c["custom"] and not c["changed"] and c["backup"] == "ok", "the same with a note that is no note any more (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and not r["note_code"] and rd(cold) == cold0 and tidy(), "putting back writes the checked copy and clears the rest")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    open(seal("cold"), "w").write("something else\n")
++    c = boot()["cold"]
++    check(c["custom"] and c["backup"] == "ok" and c["name"] == "first.wav", "with the note, the copy can be checked without its own checksum file (%s)" % c)
++    open(seal("cold"), "w").write("%s %d\n" % (sha(b"another file"), len(cold0)))
++    c = boot()["cold"]
++    check(c["custom"] and c["backup"] == "ok" and c["usable"], "also when that file names another SHA-256: the note still vouches for the copy (%s)" % c)
++    good_note = rd(note("cold"))
++    for what, bad_note in (("one digit of a SHA-256 changed", good_note.replace(b"sha=" + sha(first).encode()[:1], b"sha=" + (b"0" if sha(first)[0] != "0" else b"1"), 1)),
++                           ("cut short after the size", good_note[:good_note.index(b"mode=")]),
++                           ("without its last line", good_note[:good_note.rindex(b"check=")])):
++        open(note("cold"), "wb").write(bad_note)
++        open(seal("cold"), "w").write("%s %d\n" % (sha(cold0), len(cold0)))
++        c = boot()["cold"]
++        check(c["custom"] and not c["changed"] and c["backup"] == "ok" and c["name"] == "", "a note %s is no note: the sound is still ours, by the checked copy (%s)" % (what, c))
++    open(note("cold"), "wb").write(good_note)
++    os.remove(note("cold"))
++    os.remove(seal("cold"))
++    c = boot()["cold"]
++    check(c["custom"] and c["backup"] == "damaged" and not c["usable"] and c["why_code"] == "backup-damaged", "with neither, nothing vouches for the copy any more, and the menu says so (%s)" % c)
++    code, r = run("/api/bootsound/prepare?which=cold&name=n.wav", wav20)
++    check(code == 200 and not r["ok"] and r["code"] == "backup-damaged" and rd(cold) == first and rd(saved("cold")) == cold0, "no new sound is written then")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "backup-damaged" and rd(cold) == first and rd(saved("cold")) == cold0, "and the copy is not written back unchecked; it stays where it is")
++    open(seal("cold"), "w").write("%s %d\n" % (sha(cold0), len(cold0)))
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "with its checksum written down again, it is put back")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    os.remove(note("cold"))
++    shorter = stand_in(300, 306000, start=10)
++    open(cold, "wb").write(shorter)
++    c = boot()["cold"]
++    check(c["custom"] and c["changed"] and c["usable"], "no note and a file of another length: that is not a sound of ours but a file that came later (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["note_code"] == "changed" and rd(cold) == shorter and tidy() and cold0 in spare("cold"), "it is left alone, and the older copy is kept")
++    open(cold, "wb").write(cold0)
++
++    print("  an older copy that can't be moved aside, a sound that can't be read")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    open(cold, "wb").write(newfw)
++    restart("retire")
++    code, r = run("/api/bootsound/prepare?which=cold&name=n.wav", wav20)
++    check(code == 200 and not r["ok"] and r["code"] == "backup-failed" and rd(cold) == newfw and rd(saved("cold")) == cold0,
++          "a new sound is not written when the older copy can't be moved to kept/: that copy is never overwritten (%s)" % r.get("error"))
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "failed" and rd(saved("cold")) == cold0 and boot()["cold"]["changed"], "putting back says so too and leaves everything as it is")
++    restart()
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["note_code"] == "changed" and rd(cold) == newfw and tidy(), "once it can be moved, the note is cleared")
++    open(cold, "wb").write(cold0)
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    open(cold, "wb").write(b"")
++    c = boot()["cold"]
++    check(c["custom"] and c["broken"] and not c["changed"] and c["backup"] == "ok" and c["usable"], "nothing readable where a sound of ours was written: the menu says it has to be put right (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "and putting back writes the saved copy there")
++
++    print("  a write goes wrong and that can't even be noted")
++    restart("readback,rollback,mark")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    st = noted("cold")
++    check(code == 200 and not r["ok"] and r["code"] == "rollback-failed" and st["pending"] == "1" and st["broken"] == "0", "the note written before the sound still says the write was not finished")
++    open(cold, "wb").write(b"\x13" * 1000)
++    restart()
++    c = boot()["cold"]
++    check(c["custom"] and c["broken"] and not c["changed"] and c["backup"] == "ok", "so what is there is not taken for a firmware update (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "and putting back writes the saved copy over it")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    restart("restore-readback,mark")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    st = noted("cold")
++    check(code == 500 and r["code"] == "readback" and st["pending"] == "1" and st["broken"] == "0" and rd(saved("cold")) == cold0, "the same when putting back: it was noted beforehand")
++    open(cold, "wb").write(b"\x13" * 1000)
++    restart()
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "and the next put-back writes the saved copy again")
++
++    print("  what a job that was cut short leaves next to the console's own file")
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    open(cold, "wb").write(cold0)
++    renote("cold", pending="1")  # as after a power cut between the note and the sound of a first job
++    check(not boot()["cold"]["custom"], "the console's own file is in place, and it is called that")
++    restart()
++    check(tidy() and "what an earlier job left was cleared" in log(), "at the next start the unfinished note and the copy of the very file in place are cleared")
++    open(cold, "wb").write(newfw)
++    c = boot()["cold"]
++    check(not c["custom"] and not c["broken"] and c["usable"], "so a file that comes later is not taken for a write of ours that went wrong (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["note_code"] == "none" and rd(cold) == newfw, "and putting back leaves it alone")
++    open(cold, "wb").write(cold0)
++    code, r = run("/api/bootsound/prepare?which=cold&name=first.wav", wav3)
++    renote("cold", pending="1", broken="1")  # an unfinished note that was not cleared, and then a file of another length
++    open(cold, "wb").write(shorter)
++    c = boot()["cold"]
++    check(c["custom"] and c["changed"] and not c["broken"], "a whole sound file of another length is no write of ours that went wrong, whatever the note says (%s)" % c)
++    open(cold, "wb").write(newfw)  # a file of the very same size and header can't be told from one of ours
++    c = boot()["cold"]
++    check(c["custom"] and c["broken"] and not c["changed"], "one of the same size and header is taken for ours (%s)" % c)
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and newfw in spare("cold", "replaced"), "putting back writes the saved copy, and what it wrote over is kept in kept/")
++
++    print("  a note with values that make no sense, a name cut in the middle of a letter")
++    code, r = run("/api/bootsound/prepare?which=cold&name=" + urllib.parse.quote("\u00e4" * 150), wav3)
++    raw = http("GET", "/api/bootsound", raw=True)[1]
++    try:
++        nm = json.loads(raw.decode("utf-8"))["sounds"]["cold"]["name"]
++    except ValueError as e:
++        nm = repr(e)
++    check(code == 200 and r["ok"] and nm == "\u00e4" * 99, "a name cut at 199 bytes ends with a whole letter, and the answer is whole UTF-8 (%r)" % nm[-6:])
++    code, r = run("/api/bootsound/prepare?which=cold&name=a%FF%FEb%0Ac%09d%C3", wav3)
++    check(code == 200 and r["ok"] and boot()["cold"]["name"] == "a??b c d", "bytes that are no letters become ?, control characters become spaces (%r)" % boot()["cold"]["name"])
++    renote("cold", seconds="1e308", level_db="nan", volume_db="-1e300", name="n" * 390)
++    c = boot()["cold"]
++    check(c["custom"] and c["sound_seconds"] == 0 and c["volume_db"] == 0 and c["level_db"] == 0 and len(c["name"]) == 199, "numbers out of range count as 0, a long name is cut (%s)" % c["name"][:8])
++    restart("restore")
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 500 and r["code"] == "write-failed" and boot()["cold"]["custom"] and "1e+308" not in open(note("cold")).read() and len(rd(note("cold"))) < 1100,
++          "writing such a note again stays within its limits")
++    restart()
++    code, r = post_bytes("/api/bootsound/reset?which=cold", b"")
++    check(code == 200 and r["ok"] and rd(cold) == cold0 and tidy(), "and the console's own sound comes back")
++
++    print("  cancel and undo everything")
++    code, r = post_bytes("/api/bootsound/prepare?which=cold&name=c.wav", wav20)
++    post_bytes("/api/bootsound/cancel", b"")
++    end, res = time.time() + 60, None
++    while time.time() < end:
++        j = http("GET", "/api/bulk/job?job=%d" % r["job"])[1]
++        if j.get("done"):
++            res = j["result"]
++            break
++        time.sleep(0.05)
++    check(res is not None, "the job finishes after Cancel")
++    if res and not res["ok"]:
++        check(res.get("cancelled") and res["code"] == "cancelled" and rd(cold) == cold0 and not boot()["cold"]["custom"], "a cancelled job leaves the sound alone")
++    else:
++        post_bytes("/api/bootsound/reset?which=cold", b"")
++    for k in ("cold", "warm"):
++        code, r = run("/api/bootsound/prepare?which=%s&name=u.wav" % k, wav3)
++        check(code == 200 and r["ok"], "a %s sound is in place" % k)
++    open(cold, "wb").write(newfw)  # as after a firmware update
++    code, r = run("/api/undo_everything", b"{}")
++    check(code == 200 and r.get("boot") == 1 and r.get("failed") == 0 and rd(cold) == newfw and rd(warm) == warm0 and not boot()["cold"]["custom"],
++          "Undo everything leaves a file that came later alone and does not count it as put back (%s)" % r)
++    open(cold, "wb").write(cold0)
++    for k in ("cold", "warm"):
++        run("/api/bootsound/prepare?which=%s&name=u.wav" % k, wav3)
++    code, r = run("/api/undo_everything", b"{}")
++    check(code == 200 and r.get("boot") == 2 and r.get("failed") == 0 and rd(cold) == cold0 and rd(warm) == warm0,
++          "Undo everything puts both start-up sounds back, byte for byte (%s)" % r)
++    b = boot()
++    check(not b["cold"]["custom"] and not b["warm"]["custom"] and not os.path.exists(saved("cold")) and not os.path.exists(saved("warm")), "and nothing of ours is noted any more")
++    others_untouched("after all of it the other sounds of the folder are byte for byte as they were")
++    s.stop()
++
++
+ def system_bg_tests(tmp):
+     print("system tile backgrounds")
+     if not Image:
+@@ -7068,6 +7622,7 @@ def main():
+             hold_refresh_tests,
+             system_icon_tests,
+             music_tests,
++            bootsound_tests,
+             redirect_tests, redirect_pic_tests, sysicon_redirect_tests, cover_tests, highlight_tests, lang_tests, folder_number_tests, store_clean_tests, tile_show_tests, delete_leftover_tests, appinfo_label_tests, rehide_during_tests, hub_test_tests, folder_watch_tests,
+             alive_marker_tests,
+             menu_health_tests,

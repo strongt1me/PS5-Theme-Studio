@@ -27,7 +27,10 @@ source of the binary is.
   Home Hider by Euphoric-Dev) on the PS5: hide and show
   tiles, rename them, move them between the Games and Media tabs, change their order and refresh the Home Screen; and the
   live wallpaper of LiveShell (ZiZc3, GPL-3.0): on/off through the payload, choose, upload and delete videos through
-  LiveShell. The local server passes `/api/v1/ps5/home*` and `/api/v1/ps5/live*` on to them. A video that was just
+  LiveShell. The local server passes `/api/v1/ps5/home*`, `/api/v1/ps5/bootsound*` and `/api/v1/ps5/live*` on to them.
+  The tab "Start-up sound" of that view (experimental, `studio/js/views/bootsound.js`, `app/studiolib/bootsound.py`)
+  replaces the PS5's power-on or wake-up sound by a WAV or MP3 and restores the original, through the part the Studio
+  added to Home Screen Manager (see below). A video that was just
   uploaded gets the still LiveShell keeps for each clip (`POST /thumb`) from the file on the PC (`studio/js/still.js`).
 - Home Screen Manager and LiveShell come with the PS5 payload (patch 11 of `build/apply_creator_patches.py`,
   `build/homescreen_bundle.py`). Home Screen Manager 2.5 (lazyboy6791, GPL-3.0, the successor of Home Hider) is built
@@ -37,7 +40,11 @@ source of the binary is.
   pull request 24 gives the threads that put custom backgrounds back and that make a folder a big stack (the console's
   default of 64 KB was too small there and could end Home Screen Manager), and its pull request 29 closes the folder page
   after a game was started from it and goes to the home screen when a folder is left with circle (one opened from the Game
-  Library left an empty screen). A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
+  Library left an empty screen). One part is the Studio's own (2026-12-28, `studio-boot-sound.patch`, experimental): the
+  start-up sounds. `src/sysboot.c` replaces the sound of switching on (`sfx_coldboot.at9`) or of coming back from rest mode
+  (`sfx_warmboot.at9`) in `/system_ex/vsh_asset/` by a WAV or MP3 of your own, the way Home Screen Manager replaces its home
+  screen music, and puts the console's own file back byte for byte; nothing is written before a checked copy of that file is
+  on the console, and the new file has the header, length and size of the console's own. A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
   100 fonts to download, those seven among them) and the pictures of its README. The block of script that translated the
   menu of 2.4 in 1.0.10 (`build/homescreen_i18n/`) is gone: 2.5 speaks seven languages itself, takes the PS5's system
   language and shows its messages on the PS5 in it too.

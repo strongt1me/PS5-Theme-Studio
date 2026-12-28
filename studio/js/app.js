@@ -151,6 +151,7 @@ function commands() {
   c.push({ id: 'covers', label: t('cmd.covers'), icon: 'image', run: () => go('/covers') });
   c.push({ id: 'home', label: t('cmd.home'), icon: 'tiles', run: () => go('/home') });
   c.push({ id: 'live', label: t('cmd.live'), icon: 'video', run: () => go('/home/live') });
+  c.push({ id: 'bootsound', label: t('cmd.bootsound'), icon: 'music', run: () => go('/home/sound') });
   c.push({ id: 'new', label: t('library.new'), icon: 'plus', run: () => openNewTheme() });
   c.push({ id: 'import', label: t('library.import'), icon: 'import', run: async () => { const i = h('input', { type: 'file', accept: '.ztheme,.zip', multiple: true }); i.onchange = () => importFiles(i.files); i.click(); } });
   if (ed) {

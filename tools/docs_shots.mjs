@@ -3,9 +3,10 @@
 // themes, a PS5 stand-in (a second Studio server, which answers like the payload in offline mode)
 // and the Home Screen Manager / LiveShell stand-in from tests/. No console is asked.
 //
-//   node tools/docs_shots.mjs [--lang de,fr] [--edge "C:\...\msedge.exe"] [--keep]
+//   node tools/docs_shots.mjs [--lang de,fr] [--only home-tiles,home-live] [--edge "C:\...\msedge.exe"] [--keep]
 //
 // Without --lang it takes every language of docs/manual/manual.json (the languages the Studio speaks).
+// With --only it writes just these pictures; the others stay as they are.
 //
 // Needs Node 22 or newer, Python on the PATH and Microsoft Edge (or Chrome via --edge). The pictures
 // show an example address (192.168.0.50) instead of the stand-in's, and the version line a real
@@ -26,11 +27,11 @@ const VERSION = JSON.parse(readFileSync(join(ROOT, 'studio', 'brand.json'), 'utf
 // per language: the demo themes (the texts use these names), the name typed in the New theme picture,
 // what the command palette picture searches for, and the browser's language
 const SAMPLE = {
-  de: { themes: ['Neon-Nacht', 'Klar-Blau', 'Retro'], mine: 'Mein-Theme', search: 'Kachel', locale: 'de-DE' },
-  en: { themes: ['Neon-Night', 'Clean-Blue', 'Retro'], mine: 'My-Theme', search: 'tile', locale: 'en-US' },
-  es: { themes: ['Noche-Neon', 'Azul-Claro', 'Retro'], mine: 'Mi-Tema', search: 'mosaico', locale: 'es-ES' },
-  fr: { themes: ['Nuit-Neon', 'Bleu-Clair', 'Retro'], mine: 'Mon-Theme', search: 'vignette', locale: 'fr-FR' },
-  it: { themes: ['Notte-Neon', 'Blu-Chiaro', 'Retro'], mine: 'Mio-Tema', search: 'riquadri', locale: 'it-IT' },
+  de: { themes: ['Neon-Nacht', 'Klar-Blau', 'Retro'], mine: 'Mein-Theme', sound: 'Mein-Sound.wav', search: 'Kachel', locale: 'de-DE' },
+  en: { themes: ['Neon-Night', 'Clean-Blue', 'Retro'], mine: 'My-Theme', sound: 'My-Sound.wav', search: 'tile', locale: 'en-US' },
+  es: { themes: ['Noche-Neon', 'Azul-Claro', 'Retro'], mine: 'Mi-Tema', sound: 'Mi-sonido.wav', search: 'mosaico', locale: 'es-ES' },
+  fr: { themes: ['Nuit-Neon', 'Bleu-Clair', 'Retro'], mine: 'Mon-Theme', sound: 'Mon-son.wav', search: 'vignette', locale: 'fr-FR' },
+  it: { themes: ['Notte-Neon', 'Blu-Chiaro', 'Retro'], mine: 'Mio-Tema', sound: 'Mio-suono.wav', search: 'riquadri', locale: 'it-IT' },
 };
 const PRESET_CARD = [2, 1, 3]; // New theme dialog: blank, clean, neon, retro, ... (studio/js/presets.js)
 const TAKEN = {}; // lang -> picture -> {w, h, marks}: written to img/marks.json
@@ -47,6 +48,7 @@ function label(lang, key) {
   if (typeof value !== 'string') throw new Error(`studio/i18n/${lang}.json has no ${key}`);
   return value;
 }
+const ONLY = opt('--only', '').split(',').map(x => x.trim()).filter(Boolean);
 const EDGE = opt('--edge', ['C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
   'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe', '/usr/bin/microsoft-edge', '/usr/bin/google-chrome']
   .find(p => existsSync(p)));
@@ -58,6 +60,16 @@ function portFree(port) {
     const s = createServer().once('error', () => res(false)).once('listening', () => s.close(() => res(true)));
     s.listen(port, '127.0.0.1');
   });
+}
+
+// a quiet tone of some seconds as a WAV file (16 bit, mono, 8 kHz)
+function wav(seconds) {
+  const n = seconds * 8000, out = Buffer.alloc(44 + n * 2);
+  out.write('RIFF', 0); out.writeUInt32LE(36 + n * 2, 4); out.write('WAVEfmt ', 8); out.writeUInt32LE(16, 16);
+  out.writeUInt16LE(1, 20); out.writeUInt16LE(1, 22); out.writeUInt32LE(8000, 24); out.writeUInt32LE(16000, 28);
+  out.writeUInt16LE(2, 32); out.writeUInt16LE(16, 34); out.write('data', 36); out.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) out.writeInt16LE(Math.round(4000 * Math.sin(i * 0.17)), 44 + i * 2);
+  return out;
 }
 
 async function waitHttp(url, what) {
@@ -148,6 +160,7 @@ async function goto(b, hash, wait = 2500) {
 
 // a picture: setup (page script), then the marks (page script returning {id: element}) and the clip
 async function shot(b, lang, name, { hash, setup = '', marks = '{}', clip = null, scale = 1, wait = 2500 }) {
+  if (ONLY.length && !ONLY.includes(name)) return null;
   await b.send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: scale, mobile: false });
   if (hash !== undefined) await goto(b, hash, wait);
   /* a slower PC may not have drawn the page after the wait: the setup starts once what it clicks is there */
@@ -211,7 +224,8 @@ async function shootLanguage(lang, tmp) {
 
     // the demo themes, made like a user makes them: New theme, a template, Create; back to the
     // library inside the app, so that the Studio saves the theme's picture on the way
-    for (const [i, name] of SAMPLE[lang].themes.entries()) {
+    const themes = ONLY.length && ONLY.every(n => n.startsWith('home-')) ? [] : SAMPLE[lang].themes; // the Home screen's pictures need none
+    for (const [i, name] of themes.entries()) {
       await goto(b, '#/', 1800);
       await b.js(`${PAGE_HELPERS}
         (await until(() => one('main button.btn.primary'), 'New theme')).click();
@@ -295,6 +309,14 @@ async function shootLanguage(lang, tmp) {
                  use: all('main button.btn.primary.sm, main button.btn.sm').find(b => b.textContent.trim() === ${L('live.use')}),
                  add: exact(all('main b'), ${L('live.add')})?.closest('label, button, div') })`,
     });
+    // a sound of one's own at the power-on sound, converted by the stand-in
+    await fetch(`http://127.0.0.1:${PORTS.hh}/api/bootsound/prepare?which=cold&volume=0&name=${encodeURIComponent(SAMPLE[lang].sound)}`, { method: 'POST', body: wav(6) });
+    for (let i = 0; i < 6; i++) await fetch(`http://127.0.0.1:${PORTS.hh}/api/bulk/job?job=1`);
+    marks.sound = await shot(b, lang, 'home-sound', {
+      hash: '#/home/sound', wait: 3000,
+      marks: `({ pick: one('[data-id="s:warm"] .bs-pick'), volume: one('[data-id="s:cold"] .bs-vol'),
+                 restore: one('[data-id="s:cold"] .bs-reset') })`,
+    });
     marks.covers = await shot(b, lang, 'covers', {
       hash: '#/covers', wait: 3500,
       marks: `({ games: one('.cv-game.on'), switches: one('.cv-switches'),
@@ -322,7 +344,7 @@ try {
   for (const lang of LANGS) {
     console.log(`${lang}:`);
     await shootLanguage(lang, tmp);
-    allMarks[lang] = TAKEN[lang];
+    allMarks[lang] = ONLY.length ? { ...allMarks[lang], ...TAKEN[lang] } : TAKEN[lang];
   }
 } catch (e) {
   failed = true;

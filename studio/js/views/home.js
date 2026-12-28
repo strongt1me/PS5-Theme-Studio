@@ -1,5 +1,6 @@
-// Home screen view: the tiles of the PS5 home screen through Home Screen Manager (hide, rename, move to another tab, order)
-// and the live wallpaper of LiveShell. Every change is made on the console right away; nothing goes into a theme.
+// Home screen view: the tiles of the PS5 home screen through Home Screen Manager (hide, rename, move to another tab, order),
+// the live wallpaper of LiveShell and the start-up sounds (views/bootsound.js). Every change is made on the console right
+// away; nothing goes into a theme.
 
 import { h, cx, mount, formatBytes } from '../util.js';
 import { icon } from '../icons.js';
@@ -10,6 +11,7 @@ import { btn, toast, confirmDialog, openDialog, menu } from '../ui/kit.js';
 import { openSettings, pickFiles } from './dialogs.js';
 import * as M from '../home-model.js';
 import { videoStill } from '../still.js';
+import { bootSoundPane } from './bootsound.js';
 
 const HH_URL = 'https://github.com/lazyboy6791/PS5HomeScreenManager';
 const LIVE_SINCE = '1.0.10';     // the first payload of PS5 Theme Studio that starts LiveShell (GET /live)
@@ -105,7 +107,8 @@ addEventListener('beforeunload', e => { if (uploads.list.length) { e.preventDefa
 
 export function renderHome(root, startTab = 'tiles') {
   let alive = true, loading = false, pollTimer = 0, typing = 0;
-  let tab = startTab === 'live' ? 'live' : 'tiles';
+  let tab = startTab === 'live' || startTab === 'sound' ? startTab : 'tiles';
+  let sound = null;                // the start-up sound tab, made when it is first opened
   const S = {
     phase: 'loading',             // loading | unset | error | ready
     fail: null, home: null, live: null, liveFail: null, livePolls: 0, liveBusy: false,
@@ -174,6 +177,7 @@ export function renderHome(root, startTab = 'tiles') {
       if (!alive) return;
       S.home = r; S.fail = null; S.phase = 'ready';
       if (tab === 'live' || manual) await loadLive();
+      if (manual && sound) sound.reload();
     } catch (e) {
       if (!alive) return;
       S.phase = 'error'; S.fail = e;
@@ -210,7 +214,7 @@ export function renderHome(root, startTab = 'tiles') {
 
   function drawTabs() {
     tools.hidden = S.phase !== 'ready';
-    tabSeg.replaceChildren(...[['tiles', 'tiles', 'home.tab.tiles'], ['live', 'video', 'home.tab.live']].map(([k, ic, label]) => h('button', {
+    tabSeg.replaceChildren(...[['tiles', 'tiles', 'home.tab.tiles'], ['live', 'video', 'home.tab.live'], ['sound', 'music', 'home.tab.sound']].map(([k, ic, label]) => h('button', {
       type: 'button', role: 'tab', 'aria-selected': String(tab === k), 'aria-pressed': String(tab === k),
       onClick: () => switchTab(k),
     }, icon(ic), t(label))));
@@ -219,7 +223,7 @@ export function renderHome(root, startTab = 'tiles') {
   function switchTab(k) {
     if (tab === k) return;
     tab = k;
-    history.replaceState(null, '', k === 'live' ? '#/home/live' : '#/home');
+    history.replaceState(null, '', k === 'live' ? '#/home/live' : k === 'sound' ? '#/home/sound' : '#/home');
     drawTabs(); drawBody(); drawBar();
     if (k === 'live' && !S.live && !S.liveFail) loadLive().then(() => { if (alive && tab === 'live') drawBody(); });
     else poll();
@@ -260,6 +264,10 @@ export function renderHome(root, startTab = 'tiles') {
       mount(body, failCard(S.fail));
     } else if (tab === 'live') {
       mount(body, ...drawLive());
+    } else if (tab === 'sound') {
+      if (!sound) sound = bootSoundPane({ stateCard, failCard, describe, retryBtn });
+      if (sound.el.parentNode !== body) mount(body, sound.el);
+      sound.show();
     } else if (!S.home.db.ok) {
       mount(body, stateCard('warn', t('home.db.title'), t('home.db.text', { error: S.home.db.error || '?' }), retryBtn()));
     } else if (S.ordering) {
@@ -689,6 +697,7 @@ export function renderHome(root, startTab = 'tiles') {
   return () => {
     alive = false; off(); clearTimeout(pollTimer); clearTimeout(typing);
     if (uploads.view === hook) uploads.view = null;
+    if (sound) sound.dispose();
     for (const [type, fn] of Object.entries(dnd)) window.removeEventListener(type, fn, true);
     memo.query = search.value;
   };

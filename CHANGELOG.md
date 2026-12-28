@@ -5,6 +5,15 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
+## Unreleased
+
+- **Start-up sound (experimental):** Under Home screen > Start-up sound you replace the sound the PS5 makes when it is switched on, or the one when it comes back from rest mode, by a WAV or MP3 file of your own, up to 32 MB. Your sound is converted on the PS5 to exactly the format and length of the original; you can adjust its volume.
+- **Restore original:** Before anything is written, Home Screen Manager saves the original on the console and checks that copy; without a checked copy nothing is written. "Restore original" puts the file back byte for byte, and so does "Undo everything I changed" in Home Screen Manager.
+- **Tested:** On two PS5s with firmware 12.00 and 13.60 the power-on sound and the wake-up sound were replaced, heard, and restored byte for byte. The power-on sound also plays after a restart. On 13.60 only Home Screen Manager ran for this, not the whole payload. Other firmware has not been tried.
+- **Restart needed:** A Home Screen Manager that is running already stays the old one. Restart the PS5 after the update and load PS5 Theme Studio again.
+- **Source:** The start-up sound is a part PS5 Theme Studio adds to Home Screen Manager 2.5 (`build/homescreen_patches/studio-boot-sound.patch`); the changed source is attached to the release.
+- **Guides:** The quick start guide, the manual and the FAQ describe the start-up sound in all five languages.
+
 ## 1.0.12 – 2026-12-28
 
 Game folders of Home Screen Manager now close by themselves when you start a game, and leaving one no longer ends in an empty screen.

@@ -60,8 +60,8 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
 11. main.cpp, zt_tools.cpp, theme_web.cpp
                    Home Screen Manager (lazyboy6791, GPL-3.0, the successor of Home Hider) and
                    LiveShell (ZiZc3, GPL-3.0) come with the payload (build/homescreen_bundle.py
-                   builds the first from its source with only the fonts that have a free license
-                   and two fixes, build/homescreen_patches/,
+                   builds the first from its source with only the fonts that have a free license,
+                   two fixes and the Studio's start-up sounds, build/homescreen_patches/,
                    takes the second unchanged, and writes zt_homescreen_elf.hpp).
                    After the theme is in, the payload hands Home Screen Manager to the ELF loader
                    (port 9021) unless it is running already (its status on port 9797 names its ELF;

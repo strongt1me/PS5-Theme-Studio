@@ -1,4 +1,4 @@
-/* Home screen: tile list (Home Screen Manager), order mode, live wallpaper (LiveShell), library card */
+/* Home screen: tile list (Home Screen Manager), order mode, live wallpaper (LiveShell), start-up sounds, library card */
 
 .hm { position: relative; max-width: 1120px; min-height: 100%; margin: 0 auto; padding: var(--s-8) var(--s-8) 104px; display: flex; flex-direction: column; }
 .hm-head { margin-bottom: var(--s-5); }
@@ -90,6 +90,32 @@
 .hm-dropmsg { display: none; }
 .hm.drop .hm-dropmsg { position: fixed; z-index: 50; inset: calc(var(--header-h) + 12px) 12px 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border: 2px dashed var(--accent-line); border-radius: var(--r-xl); background: color-mix(in srgb, var(--bg-1) 82%, var(--accent) 18%); font-size: var(--fs-lg); font-weight: 650; pointer-events: none; }
 .hm-dropmsg svg { width: 40px; height: 40px; color: var(--accent); }
+
+/* ---------- start-up sounds (experimental) ---------- */
+.bs { display: flex; flex-direction: column; flex: 1; }
+.bs > .empty { margin-block: auto; padding-block: var(--s-12); }
+.bs-warn b { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 3px; color: var(--text); }
+.bs-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: var(--s-4); margin-top: var(--s-5); }
+.bs-card { display: flex; flex-direction: column; gap: var(--s-4); min-width: 0; padding: var(--s-5); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg-2); }
+.bs-card.on { border-color: var(--accent-line); box-shadow: 0 0 0 1px var(--accent-line); }
+.bs-top { display: flex; align-items: center; gap: var(--s-4); }
+.bs-top .art { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 15px; background: var(--accent-soft); color: var(--accent); }
+.bs-top .art svg { width: 24px; height: 24px; }
+.bs-top h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: var(--fs-lg); font-weight: 650; }
+.bs-top p { margin-top: 2px; color: var(--text-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.bs-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--s-4); margin: 0; font-size: var(--fs-sm); }
+.bs-fact { display: contents; }
+.bs-fact dt { color: var(--text-3); }
+.bs-fact dd { margin: 0; color: var(--text); overflow-wrap: anywhere; }
+.bs-problem { align-items: flex-start; }
+.bs-ctl { display: flex; flex-direction: column; gap: var(--s-4); margin-top: auto; }
+.bs-vol { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.bs-vollabel { color: var(--text-3); font-size: var(--fs-sm); }
+.bs-volval { color: var(--text-2); font-size: var(--fs-sm); }
+.bs-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.bs-run { display: flex; flex-direction: column; gap: 10px; margin-top: auto; padding: var(--s-4); border-radius: var(--r-md); background: var(--accent-soft); font-size: var(--fs-sm); }
+.bs-runfoot .btn { flex: none; }
+.bs-skel { height: 300px; border-radius: var(--r-lg); }
 
 /* ---------- loading ---------- */
 .hm-skel .bar { height: 40px; margin-bottom: var(--s-5); }

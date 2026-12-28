@@ -222,6 +222,8 @@ class Ps5Api:
             return self._api_covers(method, parts, only, q or {})
         if sub in ('home', 'live'):
             return self._api_home(method, parts, only, q or {})
+        if sub == 'bootsound':
+            return self._api_bootsound(method, parts, only, q or {})
         if len(parts) > 2:
             raise ApiError(404, 'not-found', 'no such API route')
         if not sub:

@@ -113,6 +113,12 @@ export const api = {
   liveThumbUrl: (path, v) => `${BASE}/ps5/live/thumb?path=${enc(path)}${v ? `&v=${v}` : ''}`,
   liveThumb: (name, blob) => req('POST', `/ps5/live/thumb?name=${enc(name)}`, { body: blob, headers: { 'Content-Type': blob.type } }),
   liveUpload: (name, file, onProgress, signal) => upload(`/ps5/live/upload?name=${enc(name)}`, file, onProgress, signal),
+  // the start-up sounds, through Home Screen Manager too (experimental): a job on the console, followed by its number
+  bootSound: () => get('/ps5/bootsound'),
+  bootSoundUpload: (which, file, volume, onProgress, signal) => upload(`/ps5/bootsound/upload?which=${enc(which)}&volume=${enc(volume)}&name=${enc(file.name)}`, file, onProgress, signal),
+  bootSoundJob: job => get(`/ps5/bootsound/job?job=${enc(job)}`),
+  bootSoundCancel: () => req('POST', '/ps5/bootsound/cancel', { json: {} }),
+  bootSoundReset: which => req('POST', '/ps5/bootsound/reset', { json: { which } }),
 
   // SteamGridDB through the local server (the API key stays on this PC)
   sgdb: () => get('/sgdb'),
