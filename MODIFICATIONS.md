@@ -124,7 +124,7 @@ source of the binary is.
   in "…". Checked by `tools/ui_audit.mjs` in every language and zoom size.
 
 **Theme engine** (`app/theme.js`)
-- New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Tried on a real PS5 (firmware 12.00) with 5 apps; filling the row beyond the stock count has not been tried there.
+- New experimental field `rowMaxMedia` (apps shown in the Media row, 0 = as the PS5). Tried on a real PS5 (firmware 12.00) with 5 apps, and with 30, where the row went on past the usual 12.
 - The Options menu entry on the PS5 is called "PS5 Theme Studio" (was "ZhiThemes"); so are the texts "not answering",
   "PS5 default (... off)" and "safe mode" in every language, and the About item says "PS5 Theme Studio <version>"
   and opens PS5 Theme Studio's GitHub page in the PS5 browser (the original showed a QR code of ZhiThemes'
