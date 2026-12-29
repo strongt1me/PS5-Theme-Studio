@@ -5,18 +5,24 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.13 – 29.12.2026
+
+Eigener Startton, eigene Systemsymbole und 24 Schriften zur Auswahl. Beim Laden öffnet die Payload kein Fenster mehr und beendet keine anderen Programme.
 
 - **Systemsymbole (experimentell):** Unter *Systemsymbole* im Editor ersetzt du die Symbole der PS5, zum Beispiel die Lupe, das Zahnrad oder die Symbole in den Einstellungen, durch eigene Bilder (PNG oder SVG), höchstens 40 je Theme. Sie gelten in der oberen Leiste, in der Spielebibliothek, auf der Spielseite, in den Einstellungen und in den Trophäen, nicht im Kontrollzentrum. Ist eine Schaltfläche ausgewählt, kann die PS5 das Bild einfärben.
 - **24 Schriften:** *Schriften ansehen* zeigt 24 frei lizenzierte Schriften, jede in ihrem eigenen Aussehen. Die gewählte kommt mit ins Theme.
 - **Startton (experimentell):** Unter Startbildschirm > Startton ersetzt du den Ton beim Einschalten der PS5 oder den beim Aufwachen aus dem Ruhemodus durch eine eigene WAV- oder MP3-Datei, bis 32 MB. Dein Ton wird auf der PS5 genau in das Format und die Länge des Originals umgewandelt; die Lautstärke kannst du anpassen.
 - **Original zurückholen:** Bevor etwas geschrieben wird, sichert Home Screen Manager das Original auf der Konsole und prüft die Sicherung; ohne geprüfte Sicherung wird nichts geschrieben. „Original zurückholen“ stellt die Datei Byte für Byte wieder her, und „Alles rückgängig machen, was ich geändert habe“ in Home Screen Manager ebenso.
-- **Getestet:** Auf zwei PS5 mit Firmware 12.00 und 13.60 wurden Einschaltton und Aufwachton ersetzt, gehört und Byte für Byte zurückgeholt. Der Einschaltton kommt auch beim Neustart. Auf 13.60 ist jetzt auch die ganze Payload erprobt: ein Theme senden, eine mitgelieferte Schrift, eigene Systemsymbole an den genannten Stellen, der Start von Home Screen Manager und der Live-Hintergrund auf dem Startbildschirm. Eigene Systemsymbole sind auch auf 12.00 erprobt, dort nur in der Spielebibliothek nicht. Andere Firmware ist noch nicht erprobt.
+- **Getestet:** Auf zwei PS5 mit Firmware 12.00 und 13.60 wurden Einschaltton und Aufwachton ersetzt, gehört und Byte für Byte zurückgeholt. Der Einschaltton kommt auch beim Neustart. Auf 13.60 ist jetzt auch die ganze Payload erprobt: ein Theme senden, eine mitgelieferte Schrift, eigene Systemsymbole an den genannten Stellen, der Start von Home Screen Manager und der Live-Hintergrund auf dem Startbildschirm. Auf 12.00 sind auch eigene Systemsymbole erprobt (außer in der Spielebibliothek), dazu die Medien-Reihe mit mehr als den üblichen 12 Apps (*Apps in der Medien-Reihe*). Andere Firmware ist noch nicht erprobt.
 - **Kein Fenster nach dem Laden:** Home Screen Manager öffnet sein Menü nicht mehr im PS5-Browser, wenn die Payload ihn startet, auch wenn er vorher schon ohne PS5 Theme Studio benutzt wurde. Seine eigene Einstellung dafür bleibt, wie sie ist, und gilt weiter, wenn du ihn selbst startest.
 - **Andere Programme bleiben in Ruhe:** Nach einem Neustart der PS5 konnte die Payload beim Laden ein anderes Programm beenden, zum Beispiel den ELF-Loader; dann startete Home Screen Manager nicht, und andere Apps erreichten den Loader nicht mehr. Jetzt beendet sie nur noch einen früheren Start von sich selbst. Der Fehler steckte im Original von ZhiThemes und in jeder bisherigen Version.
 - **Neustart nötig:** Ein Home Screen Manager, der schon läuft, bleibt der alte. Starte die PS5 nach dem Update neu und lade PS5 Theme Studio wieder.
 - **Quelltext:** Der Startton und der Start ohne Fenster sind eigene Teile, die PS5 Theme Studio in Home Screen Manager 2.5 einfügt (`build/homescreen_patches/studio-boot-sound.patch` und `studio-quiet-start.patch`); der geänderte Quelltext liegt dem Release bei.
 - **Anleitungen:** Kurzanleitung, Handbuch und FAQ beschreiben den Startton in allen fünf Sprachen, das Handbuch auch die Systemsymbole und die Schriften.
+
+Konsolen mit 1.0.0 bis 1.0.12 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.13](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.13)
 
 ## 1.0.12 – 28.12.2026
 

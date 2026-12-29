@@ -1,9 +1,9 @@
 {
- "version": "1.0.12",
- "build": 1012,
- "size": 15305376,
- "sha256": "a4bedd3ed718191f76b2e2ac132cce2713c3f45c99d41478c690d8a2212f2764",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.12/PS5-Theme-Studio-1.0.12.elf",
- "notes": "Folders of Home Screen Manager: the folder page now closes by itself when you start a game from it, and leaving a folder opened from the Game Library no longer ends in an empty screen. Also fixed: a possible crash when a custom background is put back after a game update. After the update, restart the PS5 once and load PS5 Theme Studio again, because a Home Screen Manager that already runs stays the old one.",
- "sig": "JEdupf3z2KcnB1FlskrYEKRV2uhtqzjHCD4MAcLEuBfJvUyPeYKIUiabytqq39oY+QOPzSISULrg/jaWdDJ1Dw=="
+ "version": "1.0.13",
+ "build": 1013,
+ "size": 15370912,
+ "sha256": "5d25057b86a2b2fd7112b371faaa5c63e31607d02eeb94d4df2ff1ec35eb0394",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.13/PS5-Theme-Studio-1.0.13.elf",
+ "notes": "New: your own start-up sound and your own system icons (both experimental, set up in the Studio on the PC), and 24 fonts. Home Screen Manager no longer opens its menu when the payload starts it, and the payload no longer ends other programs such as the ELF loader while loading. After the update, restart the PS5 once and load PS5 Theme Studio again, because a Home Screen Manager that already runs stays the old one.",
+ "sig": "7+OK+eF1mvv35Hucw0SA/H3n1njHaYAltspft24JVeEfA+dO16poGncOWX30vgGjgBy0yHWL4MIqLvAO6Hb7AA=="
 }
