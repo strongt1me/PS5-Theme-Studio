@@ -1111,14 +1111,17 @@
   }
   /* ---- own pictures for system icons (sysIcons) ----
      'search=my.png;power=other.png' -> {search: '<theme>/icons/my.png', ...}.
-     Every IconPS element with one of these names gets the picture's path as
-     its iconId, the way searchIcon / settingsIcon already draw a .png, and so
-     does the PS5's own (native) part of a button, which gets the name as
-     "icon". A Settings row (RCTMenuListButton icon="network") only passes
-     that on and draws from a picture address (cxml://ui3/iconid_network) in
-     another field: seen on 13.60, where the row kept the stock icon with a
-     path in "icon". The parts around them keep the PS5's name: apps compare
-     it. The buttons of the top bar get theirs in topIcons() (barIcon). */
+     The PS5's own (native) part of a button gets the name as "icon" and
+     draws the picture's path there. A Settings row (RCTMenuListButton
+     icon="network") only passes that on and draws from a picture address
+     (cxml://ui3/iconid_network) in another field, and so does an icon on its
+     own: IconPS makes the address out of its iconId for an RCTImageView
+     (seen on 13.60: with a path as iconId it asked for
+     cxml://ui3/iconid_/user/data/... and drew nothing, the trophy cups were
+     gone). So IconPS and the other parts around the native one keep the
+     PS5's name, which apps compare too, and the address is replaced in the
+     native part. The buttons of the top bar get theirs in topIcons()
+     (barIcon). */
   var sysIconMemo = null;
   function sysIconMap() {
     var v = typeof THEME.sysIcons === 'string' ? THEME.sysIcons : '';
@@ -1143,13 +1146,14 @@
   }
   function isNativePart(type) { return typeof type === 'string' && type.slice(0, 3) === 'RCT'; }
   function swapSysIcon(type, props) {
-    var native = isNativePart(type);
-    swapIconProp(type, props, 'iconId', isIconPS(type) || native);
+    var native = isNativePart(type), uris = native ? swapIconUris(props) : 0;
+    /* a native part without an address can only draw from the name */
+    swapIconProp(type, props, 'iconId', native && !uris);
     if (!native) return;
     var name = props.icon;
     swapIconProp(type, props, 'icon', true);
     /* a part with an own picture but no address in it: what it has, once, for finding out how it draws */
-    if (!swapIconUris(props) && props.icon !== name && !T.done['icon fields ' + type]) {
+    if (!uris && props.icon !== name && !T.done['icon fields ' + type]) {
       T.done['icon fields ' + type] = true;
       log('system icon ' + name + ': no picture address in ' + type + ' (' + Object.keys(props).map(function (k) {
         return k === 'children' ? k : k + '=' + sysValue(props[k]);

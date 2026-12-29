@@ -90,15 +90,19 @@ test('the symbol fields and the engine mean the same icon', () => {
   assert.equal(systemIconId('constructor'), 'constructor');
 });
 
-test('engine: only the icon element itself changes, and only once', () => {
-  const x = engine('search=my.png');
-  assert.equal(swap(x, x.IconPS, 'search'), '/theme/icons/my.png');
-  assert.equal(swap(x, 'IconPS', 'search'), '/theme/icons/my.png');
-  assert.equal(swap(x, { displayName: 'IconPS' }, 'search'), '/theme/icons/my.png');
-  assert.equal(swap(x, x.IconPS, 'settings'), 'settings');
-  assert.equal(swap(x, function Button() {}, 'search'), 'search');
-  assert.equal(swap(x, x.IconPS, '/theme/icons/my.png'), '/theme/icons/my.png');
-  for (const id of ['constructor', '__proto__', 'toString', '', null, 5, {}]) assert.equal(swap(x, x.IconPS, id), id);
+test('engine: an icon on its own (IconPS) keeps its name, the picture goes into the address it makes from it', () => {
+  const x = engine('trophy_grade2_gold=g.png'), own = 'file:///theme/icons/g.png';
+  for (const type of [x.IconPS, 'IconPS', { displayName: 'IconPS' }, function ImageBase() {}]) assert.equal(swap(x, type, 'trophy_grade2_gold'), 'trophy_grade2_gold');
+  // FW 13.60: IconPS -> ImageBase -> RCTImageView, the name passed on, the address made of it
+  const uri = 'cxml://ui3/iconid_trophy_grade2_gold', part = { iconId: 'trophy_grade2_gold', source: { uri, resizeMode: 'contain' }, fallbackSource: { uri, textureResizeWidth: 64 }, src: [{ uri, textureResizeWidth: 64 }] };
+  x.swapSysIcon('RCTImageView', part);
+  assert.deepEqual(part, { iconId: 'trophy_grade2_gold', source: { uri: own, resizeMode: 'contain' }, fallbackSource: { uri: own, textureResizeWidth: 64 }, src: [{ uri: own, textureResizeWidth: 64 }] });
+  assert.deepEqual([...new Set(x.logs.filter(l => l.startsWith('done')))], ['done: system icon trophy_grade2_gold = /theme/icons/g.png']);
+  // a native part without an address gets the path as its name, once
+  assert.equal(swap(x, 'RCTIcon', 'trophy_grade2_gold'), '/theme/icons/g.png');
+  assert.equal(swap(x, 'RCTIcon', '/theme/icons/g.png'), '/theme/icons/g.png');
+  assert.equal(swap(x, 'RCTIcon', 'settings'), 'settings');
+  for (const id of ['constructor', '__proto__', 'toString', '', null, 5, {}]) assert.equal(swap(x, 'RCTIcon', id), id);
 });
 
 test('engine: the PS5\'s own (native) parts get the name as "icon": Settings rows, buttons in the library and Media', () => {
@@ -165,9 +169,11 @@ function run(app, value, extra = '') {
       2(module, exports) { exports.Fragment = 'F'; exports.jsx = (type, props) => ({ type, props }); exports.jsxs = (type, props) => ({ type, props }); },
       0(module, exports, req) {
         req(1); req(3); const j = req(2);
-        exports.icon = j.jsx(IconPS, { iconId: 'network', style: {} }).props.iconId;
-        exports.many = j.jsxs(IconPS, { iconId: 'network' }).props.iconId;
-        exports.stock = j.jsx(IconPS, { iconId: 'sound' }).props.iconId;
+        // an IconPS as 13.60 draws it: the address is made from the iconId it gets
+        const drawn = e => { const uri = 'cxml://ui3/iconid_' + e.props.iconId; return j.jsx('RCTImageView', { ...e.props, source: { uri }, src: [{ uri }] }).props.src[0].uri; };
+        exports.icon = drawn(j.jsx(IconPS, { iconId: 'network', style: {} }));
+        exports.many = drawn(j.jsxs(IconPS, { iconId: 'network' }));
+        exports.stock = drawn(j.jsx(IconPS, { iconId: 'sound' }));
         exports.row = j.jsx(Row, { iconId: 'network' }).props.iconId;
         exports.list = j.jsx('RCTMenuListButton', { icon: 'network' }).props.icon;
         exports.uri = j.jsx('RCTImageView', { source: { uri: 'cxml://ui3/iconid_network' } }).props.source.uri;
@@ -184,9 +190,9 @@ test('the whole engine swaps the icon in every app the theme runs in', () => {
   const own = '/user/data/ZhiThemes/Themes/T/icons/n.png';
   for (const app of ['home', 'hub', 'media', 'library', 'settings', 'trophy']) {
     const r = run(app, 'network=n.png');
-    assert.deepEqual(r.out, { icon: own, many: own, stock: 'sound', row: 'network', list: own, uri: `file://${own}` }, `${app}\n${r.logs.join('\n')}`);
+    assert.deepEqual(r.out, { icon: `file://${own}`, many: `file://${own}`, stock: 'cxml://ui3/iconid_sound', row: 'network', list: own, uri: `file://${own}` }, `${app}\n${r.logs.join('\n')}`);
     assert.ok(!r.errors, app);
-    assert.deepEqual(run(app, '').out, { icon: 'network', many: 'network', stock: 'sound', row: 'network', list: 'network', uri: 'cxml://ui3/iconid_network' }, app);
+    assert.deepEqual(run(app, '').out, { icon: 'cxml://ui3/iconid_network', many: 'cxml://ui3/iconid_network', stock: 'cxml://ui3/iconid_sound', row: 'network', list: 'network', uri: 'cxml://ui3/iconid_network' }, app);
   }
 });
 

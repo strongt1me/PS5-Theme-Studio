@@ -86,7 +86,7 @@ Without a connection, copy the exported `.ztheme` to a USB drive (`ZhiThemes/The
 | --- | --- |
 | **1.00 – 14.42** | Supported: the payload is made for every firmware on which a jailbreak runs ELF payloads. |
 | 12.00 | Tested with PS5 Theme Studio. |
-| 13.60 | Tested with PS5 Theme Studio: sending a theme, fonts, system icons, Home Screen Manager and start-up sounds; not the live wallpaper yet. |
+| 13.60 | Tested with PS5 Theme Studio: sending a theme, fonts, system icons, Home Screen Manager, start-up sounds and the live wallpaper. |
 | 9.60 | ZhiThemes was made on this version. |
 | 4.03 – 7.00 | Testers of ZhiThemes: the theme shows, but parts of the older Home do not follow it yet. |
 
