@@ -40,11 +40,14 @@ source of the binary is.
   pull request 24 gives the threads that put custom backgrounds back and that make a folder a big stack (the console's
   default of 64 KB was too small there and could end Home Screen Manager), and its pull request 29 closes the folder page
   after a game was started from it and goes to the home screen when a folder is left with circle (one opened from the Game
-  Library left an empty screen). Two parts are the Studio's own (2026-12-28). The first (`studio-boot-sound.patch`, experimental): the
+  Library left an empty screen). Three parts are the Studio's own, two of 2026-12-28. The first (`studio-boot-sound.patch`, experimental): the
   start-up sounds. `src/sysboot.c` replaces the sound of switching on (`sfx_coldboot.at9`) or of coming back from rest mode
   (`sfx_warmboot.at9`) in `/system_ex/vsh_asset/` by a WAV or MP3 of your own, the way Home Screen Manager replaces its home
   screen music, and puts the console's own file back byte for byte; nothing is written before a checked copy of that file is
-  on the console, and the new file has the header, length and size of the console's own. The second (`studio-quiet-start.patch`): when the payload starts Home Screen Manager, its menu stays closed for that one start, whatever its settings say (the payload leaves `studio_start.txt` in the data folder just before). A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
+  on the console, and the new file has the header, length and size of the console's own. The second (`studio-quiet-start.patch`): when the payload starts Home Screen Manager, its menu stays closed for that one start, whatever its settings say (the payload leaves `studio_start.txt` in the data folder just before).
+  A third one (2026-12-30, `studio-shell-library.patch`): pull request 29 linked the console's `libSceShellUIUtil.sprx`, and a
+  payload that links a library the console does not give it is not started at all; now the library is looked up at the start,
+  and without it a folder closes as in the original 2.5 (after a game was started its window stays until circle is pressed). A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
   100 fonts to download, those seven among them) and the pictures of its README. The block of script that translated the
   menu of 2.4 in 1.0.10 (`build/homescreen_i18n/`) is gone: 2.5 speaks seven languages itself, takes the PS5's system
   language and shows its messages on the PS5 in it too.
@@ -194,6 +197,12 @@ Everything else in the engine is unchanged.
   failed and its errno. The injector's own notification ("ELF failed to inject!") is gone; "injection failed" comes
   after the second try, now after a ShellUI restart too. Tests: `tests/test_inject_retry.py` compiles the function and
   runs it through every case; `tests/test_creator_patches.py` runs the patcher on the ZhiThemes source twice.
+- The module goes in front of LiveShell's hook (patch 16). LiveShell and this module both hook `Application.Update`
+  (every frame) and `ImageBox.LoadAsync` (own avatar). The original leaves a function alone that is hooked already, so
+  a new payload sent while LiveShell ran got no frame calls: themes were stored, but the Home did not load again until
+  the PS5 was restarted. Now only the address in the other side's jump is changed (one locked step), and its function is
+  called after ours, the way LiveShell does it with ours; leaving puts the address back. Not while an older theme module
+  is still in. Test: `tests/test_shared_hook.py` runs it on real machine code.
 - The payload ends an earlier start of itself and nothing else (patch 15). The original ended whatever program had the
   process number in `watcher.pid`. That file outlives a restart of the PS5, and the numbers are given out again: on a
   PS5 with firmware 13.60 it was the ELF loader's, so Home Screen Manager could not be started. Now the program must

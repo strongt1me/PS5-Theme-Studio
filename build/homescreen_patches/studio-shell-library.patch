@@ -1,0 +1,254 @@
+From b8cd03a9c44fced584613d4440ee6b2ea5e77515 Mon Sep 17 00:00:00 2001
+From: strongt1me <279990554+strongt1me@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 16:00:00 +0100
+Subject: [PATCH] Look the shell's helper library up at the start, don't link
+ it
+
+The folder page's way to the home screen (pull request 29) linked
+libSceShellUIUtil.sprx. A payload that links a library the console doesn't
+give it is not started at all, so on such a console Home Screen Manager
+would be missing altogether. Now the library is looked up, and loaded if
+needed, once at the start and before any other thread runs. Without it
+Home Screen Manager works as usual, and a folder closes the old way.
+---
+ Makefile                      |  9 +-----
+ src/main.c                    |  8 ++++++
+ src/platform.h                |  3 ++
+ src/platform_host.c           |  9 ++++++
+ src/platform_ps5.c            | 54 +++++++++++++++++++++++++++++------
+ src/stubs/libSceShellUIUtil.c | 11 -------
+ tests/test_host.py            |  9 ++++++
+ web/folder.html               |  6 +++-
+ 8 files changed, 80 insertions(+), 29 deletions(-)
+ delete mode 100644 src/stubs/libSceShellUIUtil.c
+
+diff --git a/Makefile b/Makefile
+index 61588f1..e2bff1e 100644
+--- a/Makefile
++++ b/Makefile
+@@ -47,19 +47,12 @@ PS5_CC := $(PS5_PAYLOAD_SDK)/bin/prospero-clang
+ PS5_STRIP := $(PS5_PAYLOAD_SDK)/bin/prospero-strip
+ PS5_LIBS := -lSceSystemService -lSceUserService -lSceHttp2 -lSceSsl -lSceNet \
+             -lSceAppInstUtil -lpthread
+-# The SDK has no stub for the shell's helper library (plat_go_home), so one is built here.
+-SHELLUI_STUB := $(BUILD)/ps5/libSceShellUIUtil.so
+-PS5_LIBS += -L$(BUILD)/ps5 -lSceShellUIUtil
+ 
+ $(BUILD)/ps5/sqlite3.o: third_party/sqlite/sqlite3.c
+ 	@mkdir -p $(dir $@)
+ 	$(PS5_CC) -Os $(SQLITE_DEFS) -c -o $@ $<
+ 
+-$(SHELLUI_STUB): src/stubs/libSceShellUIUtil.c
+-	@mkdir -p $(dir $@)
+-	$(PS5_CC) -shared -fPIC -nodefaultlibs -Wl,--no-pie -Wl,-soname,libSceShellUIUtil.sprx -o $@ $<
+-
+-$(ELF): $(SRCS) src/platform_ps5.c $(HEADERS) $(BUILD)/ps5/sqlite3.o $(SHELLUI_STUB)
++$(ELF): $(SRCS) src/platform_ps5.c $(HEADERS) $(BUILD)/ps5/sqlite3.o
+ 	$(PS5_CC) -Os $(WARN) $(DEFS) -I. -o $@ $(SRCS) src/platform_ps5.c \
+ 	    $(BUILD)/ps5/sqlite3.o $(PS5_LIBS)
+ 	$(PS5_STRIP) $@
+diff --git a/src/main.c b/src/main.c
+index 7013a62..2bb1459 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -777,6 +777,7 @@ static void handle_folder_page(int fd, const char *query) {
+  *     leaves an empty screen;
+  *   - a game started from the folder (game=<title id>): it runs behind the browser, so it is brought to the front afterwards. */
+ static int g_leaving;
++static int g_shell_ok; /* the console has what this needs (plat_shell_init); without it the page closes the old way */
+ static int create_big_thread(pthread_t *th, void *(*fn)(void *), void *arg);
+ 
+ static void *folder_leave_worker(void *arg) {
+@@ -810,6 +811,10 @@ static void handle_folder_leave(int fd, const char *query) {
+     send_error(fd, 400, "Missing or invalid title id.");
+     return;
+   }
++  if (!g_shell_ok) {
++    send_error(fd, 501, "Couldn't start the job."); /* the page doesn't show it, it closes the old way */
++    return;
++  }
+   if (!__atomic_exchange_n(&g_leaving, 1, __ATOMIC_ACQ_REL)) {
+     pthread_t th;
+     char *a = strdup(game);
+@@ -5621,6 +5626,9 @@ int main(void) {
+     snprintf(lp, sizeof(lp), "%s/log.txt", g_data_dir);
+     hh_log_init(lp);
+     hh_log("Home Screen Manager %s starting", HH_VERSION);
++    char shell[120];
++    g_shell_ok = plat_shell_init(shell, sizeof(shell)) == 0; /* here: no other thread runs yet */
++    hh_log("startup: shell helper library: %s%s", shell, g_shell_ok ? "" : ", folders close the old way");
+     launch_note_log();
+ #ifndef HH_HOST
+     if (g_session_rc == -1) hh_log("startup: own session: not started (%s), the program stays in its parent's group", strerror(g_session_errno));
+diff --git a/src/platform.h b/src/platform.h
+index 127fb08..503e51a 100644
+--- a/src/platform.h
++++ b/src/platform.h
+@@ -18,6 +18,9 @@ void plat_app_dir_state(char *out, size_t n);
+ void plat_notify(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
+ /* Opens the PS5 web browser at url. Returns 0 on success. */
+ int  plat_launch_browser(const char *url);
++/* Looks up the shell's helper library, which plat_go_home and plat_show_game need. Once, at the start and before any other
++ * thread runs. Returns 0 when it is there; out gets a line for the log either way. */
++int  plat_shell_init(char *out, size_t n);
+ /* Goes to the home screen like the PS button does; the console closes its web browser on the way. Can take a moment, so not
+  * on the menu server's thread. Returns the console's code (0 = accepted), -1 without a user or the call. */
+ int  plat_go_home(void);
+diff --git a/src/platform_host.c b/src/platform_host.c
+index fd33ca2..5204063 100644
+--- a/src/platform_host.c
++++ b/src/platform_host.c
+@@ -36,6 +36,15 @@ int plat_launch_browser(const char *url) {
+   return 0;
+ }
+ 
++int plat_shell_init(char *out, size_t n) {
++  if (getenv("HH_TEST_NO_SHELL")) { /* tests: a console without the library */
++    snprintf(out, n, "not found (test)");
++    return -1;
++  }
++  snprintf(out, n, "host build");
++  return 0;
++}
++
+ int plat_go_home(void) {
+   printf("[home] would go to the home screen\n");
+   fflush(stdout);
+diff --git a/src/platform_ps5.c b/src/platform_ps5.c
+index 1e46d2a..9c012de 100644
+--- a/src/platform_ps5.c
++++ b/src/platform_ps5.c
+@@ -41,10 +41,6 @@ int sceKernelSendNotificationRequest(int device, notify_request_t *req,
+                                      size_t size, int blocking);
+ int sceUserServiceInitialize(void *);
+ int sceSystemServiceLaunchWebBrowser(const char *uri, void *);
+-/* the shell's helper library: linked (src/stubs), not loaded while running, because loading a module can hang every thread */
+-typedef struct { uint32_t size, user_id; } shellui_uri_param_t;
+-int sceShellUIUtilInitialize(void) __attribute__((weak));
+-int sceShellUIUtilLaunchByUri(const char *uri, shellui_uri_param_t *param) __attribute__((weak));
+ int sceUserServiceGetForegroundUser(int *user_id);
+ int sceUserServiceGetUserName(int user_id, char *name, size_t size);
+ 
+@@ -126,15 +122,56 @@ int plat_launch_browser(const char *url) {
+   return sceSystemServiceLaunchWebBrowser(url, 0) == 0 ? 0 : -1;
+ }
+ 
++/* The shell's helper library: looked up, and loaded if needed, once at the start. Not linked: a payload that links a library
++ * the firmware doesn't give it doesn't start at all. Not loaded later: loading a module can hang every thread. */
++typedef struct { uint32_t size, user_id; } shellui_uri_param_t;
++static int (*g_shell_launch_uri)(const char *uri, shellui_uri_param_t *param);
++extern int sceKernelLoadStartModule(const char *, size_t, const void *, uint32_t, void *, int *) __attribute__((weak));
++
++int plat_shell_init(char *out, size_t n) {
++  static const char lib[] = "libSceShellUIUtil.sprx";
++  /* where the SDK's own loader looks for a library, in its order */
++  static const char *const dirs[] = {"/system/priv/lib", "/system/common/lib", "/system_ex/priv_ex/lib", "/system_ex/common_ex/lib"};
++  uint32_t h = 0;
++  const char *from = NULL;
++  int there = kernel_dynlib_handle(-1, lib, &h) == 0, tried = 0, mod = 0;
++  for (size_t i = 0; !there && i < sizeof(dirs) / sizeof(dirs[0]); i++) {
++    char path[96];
++    struct stat st;
++    snprintf(path, sizeof(path), "%s/%s", dirs[i], lib);
++    if (stat(path, &st) != 0 || !sceKernelLoadStartModule) continue;
++    tried++;
++    mod = sceKernelLoadStartModule(path, 0, NULL, 0, NULL, NULL);
++    from = dirs[i];
++    there = kernel_dynlib_handle(-1, lib, &h) == 0;
++  }
++  if (!there) {
++    if (tried) snprintf(out, n, "found, but can't be loaded (0x%08x)", (unsigned)mod);
++    else snprintf(out, n, "not on this console");
++    return -1;
++  }
++  intptr_t init = kernel_dynlib_dlsym(-1, h, "sceShellUIUtilInitialize"), launch = kernel_dynlib_dlsym(-1, h, "sceShellUIUtilLaunchByUri");
++  if (!init || init == -1 || !launch || launch == -1) {
++    snprintf(out, n, "there, but without the calls needed");
++    return -1;
++  }
++  int rc = ((int (*)(void))init)();
++  if (rc != 0) {
++    snprintf(out, n, "there, but it can't be started (0x%08x)", (unsigned)rc);
++    return -1;
++  }
++  g_shell_launch_uri = (int (*)(const char *, shellui_uri_param_t *))launch;
++  snprintf(out, n, "ready (%s)", from ? from : "loaded already");
++  return 0;
++}
++
+ /* gives the shell a link, as if the user in front had chosen it */
+ static int shell_link(const char *uri) {
+-  static int ready;
+   int user = -1;
+-  if (!sceShellUIUtilInitialize || !sceShellUIUtilLaunchByUri) return -1;
++  if (!g_shell_launch_uri) return -1;
+   if (sceUserServiceGetForegroundUser(&user) != 0 || user <= 0) return -1;
+-  if (!ready) ready = sceShellUIUtilInitialize() == 0; /* failed: tried again the next time */
+   shellui_uri_param_t p = { sizeof(p), (uint32_t)user };
+-  return sceShellUIUtilLaunchByUri(uri, &p);
++  return g_shell_launch_uri(uri, &p);
+ }
+ 
+ int plat_go_home(void) { return shell_link("pshomeui:navigateToHome?bootCondition=psButton"); }
+@@ -415,7 +452,6 @@ int plat_system_lang(int *out) {
+  * writes): for each of the 16 user slots that has a name, the account number, the type and the flags. Nothing is
+  * written. The registry library is looked up by name; if it isn't loaded in this process it is loaded. The numbers
+  * are the ones ProsperoMgr uses (slot n adds (n-1) * 65536). */
+-extern int sceKernelLoadStartModule(const char *, size_t, const void *, uint32_t, void *, int *) __attribute__((weak));
+ 
+ int plat_registry_look(char *out, size_t n) {
+   out[0] = '\0';
+diff --git a/src/stubs/libSceShellUIUtil.c b/src/stubs/libSceShellUIUtil.c
+deleted file mode 100644
+index 578ef1a..0000000
+--- a/src/stubs/libSceShellUIUtil.c
++++ /dev/null
+@@ -1,11 +0,0 @@
+-/* Link stub for libSceShellUIUtil.sprx, which the payload SDK does not ship. The Makefile builds it, and it never runs: it only
+- * gives the linker the two names platform_ps5.c uses and records the module as needed. The console's own module is loaded at
+- * the start, like every other one Home Screen Manager links, and the calls go there. */
+-
+-int sceShellUIUtilInitialize(void) { return 0; }
+-
+-int sceShellUIUtilLaunchByUri(const char *uri, void *param) {
+-  (void)uri;
+-  (void)param;
+-  return 0;
+-}
+diff --git a/tests/test_host.py b/tests/test_host.py
+index 1ddaede..1248a40 100644
+--- a/tests/test_host.py
++++ b/tests/test_host.py
+@@ -741,6 +741,15 @@ def folder_page_tests(tmp):
+     sdb = [os.path.join(dp, f) for dp, _, fs in os.walk(data) for f in fs if f == "state.db"]
+     check(sdb and q(sdb[0], "SELECT count(*) FROM folder_page")[0][0] == 0, "deleting the folder removes its page settings")
+     s.stop()
++    # a console without the shell's helper library: Home Screen Manager still runs, and says that the page has to close itself
++    s = Server(appdb, data, {"HH_TEST_NO_SHELL": "1"})
++    check("shell helper library: not found (test), folders close the old way" in http("GET", "/api/diag", raw=True)[1].decode(),
++          "without the shell's library: started all the same, and the log says so")
++    check(http("POST", "/api/folders/leave")[0] == 501 and http("POST", "/api/folders/leave?game=PPSA01325")[0] == 501 and
++          not any("[home]" in l for l in s.out), "without the shell's library: leaving a folder is refused, nothing is asked of the shell")
++    check("if (startedGame) selfClose();" in page.split("function leaveFolder")[1].split("function padKey")[0],
++          "the page then closes itself after a game was started")
++    s.stop()
+ 
+ 
+ def multi_folder_tests(tmp):
+diff --git a/web/folder.html b/web/folder.html
+index c92599d..d5576d3 100644
+--- a/web/folder.html
++++ b/web/folder.html
+@@ -613,7 +613,11 @@ function leaveFolder() {
+   leaving = true;
+   var failed = function () { leaving = false; leaveFailed = true; };
+   setTimeout(failed, 6000); /* still here */
+-  req('POST', '/api/folders/leave' + (startedGame ? '?game=' + startedGame : ''), function (j) { if (!j.ok) failed(); });
++  req('POST', '/api/folders/leave' + (startedGame ? '?game=' + startedGame : ''), function (j) {
++    if (j.ok) return;
++    failed();
++    if (startedGame) selfClose(); /* the game runs: the old way out */
++  });
+ }
+ 
+ function padKey(e) {

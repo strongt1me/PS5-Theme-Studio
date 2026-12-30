@@ -127,6 +127,15 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    the numbers are given out again: on a PS5 with firmware 13.60 it was the ELF loader's.
                    Now the program must have this payload's name and must have been running already when
                    the file was written; the log names a program that was left alone.
+16. homeui_js_inject.cpp, prx.cpp, zt_native_theme.cpp
+                   LiveShell (the live wallpaper) hooks two functions of the ShellUI that this module
+                   hooks too: Application.Update (every frame) and ImageBox.LoadAsync (own avatar).
+                   The original leaves a hooked function alone, so a new payload sent while LiveShell
+                   runs never got its frame calls: themes were stored, but the Home did not load again
+                   until the PS5 was restarted. Now the module goes in front: only the address in the
+                   other side's jump changes, and its function is called next, the way LiveShell does
+                   it with ours. Not when an older theme module is still in (its RunScript hook is
+                   there): then everything is left alone as before.
 """
 import os
 import sys
@@ -837,6 +846,63 @@ void zt_ls_show_tick() {
 """
 
 
+# 16. in front of another tool's hook (homeui_js_inject.cpp; tests/test_shared_hook.py runs it)
+SHARED_HOOK_FUNCS = r"""
+/* PS5 Theme Studio: LiveShell hooks Application.Update and ImageBox.LoadAsync
+   too. Its hook is "jmp qword [rip+0]" and the address of its function, as
+   ours is: that address is changed to our function, and ours calls theirs.
+   Their code is not touched. Taken out again, the address is put back. */
+struct SharedHook {
+  uint64_t address, mine, theirs;
+};
+SharedHook g_shared_hooks[4];
+int g_shared_count = 0;
+
+/* one locked step: a thread at the jump reads the old address or the new one */
+bool shared_swap(uint64_t address, uint64_t from, uint64_t to) {
+  unsigned char done = 0;
+  __asm__ volatile("lock; cmpxchgq %3, %1; sete %0"
+                   : "=q"(done), "+m"(*reinterpret_cast<volatile uint64_t *>(address + 6)),
+                     "+a"(from)
+                   : "r"(to)
+                   : "cc", "memory");
+  return done != 0;
+}
+
+/* false: not hooked by another tool in that way, or an older theme module is
+   still in (it has RunScript, so ours is not in there): zt_hook decides */
+bool shared_hook(uint64_t address, void *destination, void **original) {
+  static const uint8_t kJump[6] = {0xFF, 0x25, 0, 0, 0, 0};
+  if (!address || !g_run_script_orig || g_shared_count >= 4 || !MakeCodeReadable(address, 16) ||
+      memcmp(reinterpret_cast<const void *>(address), kJump, sizeof(kJump)) != 0)
+    return false;
+  uint64_t theirs = 0;
+  memcpy(&theirs, reinterpret_cast<const void *>(address + 6), sizeof(theirs));
+  const uint64_t mine = reinterpret_cast<uint64_t>(destination);
+  if (!theirs || theirs == mine)
+    return false;
+  memcpy(original, &theirs, sizeof(theirs)); /* before the first call can come */
+  if (!shared_swap(address, theirs, mine)) {
+    memset(original, 0, sizeof(*original));
+    return false;
+  }
+  g_shared_hooks[g_shared_count++] = {address, mine, theirs};
+  zt_log("zhithemes: %#lx is hooked by another tool too (LiveShell?); ours runs first, then theirs",
+         (unsigned long)address);
+  return true;
+}
+
+/* how many went out; one that something else sits on by now stays and only
+   passes the calls on */
+int shared_unhook() {
+  int out = 0;
+  for (int i = g_shared_count - 1; i >= 0; --i)
+    out += shared_swap(g_shared_hooks[i].address, g_shared_hooks[i].mine, g_shared_hooks[i].theirs) ? 1 : 0;
+  return out;
+}
+"""
+
+
 def patch(path, old, new, done=None, count=1):
     """old -> new, exactly `count` times. `done`: text only the patched file has, for a patch whose
     new text still contains the old one (then "old not in data" cannot tell that it is in)."""
@@ -936,6 +1002,54 @@ def main():
           b'  return icons != g_control_icons;\n'
           b'}\n',
           done=b'bool zt_control_icons_stale() {')
+    # 16. LiveShell hooks two of our functions too: go in front of it instead of staying out
+    patch(inject_cpp,
+          b'bool theme_hook(uint64_t address, void *destination, void **original) {\n'
+          b'  return zt_hook(address, destination, original);\n'
+          b'}\n',
+          b'bool theme_hook(uint64_t address, void *destination, void **original) {\n'
+          b'  return zt_hook(address, destination, original);\n'
+          b'}\n\n'
+          b'namespace {\n' + SHARED_HOOK_FUNCS.strip("\n").encode() + b'\n} // namespace\n\n'
+          b'bool theme_hook_shared(uint64_t address, void *destination, void **original) {\n'
+          b'  return shared_hook(address, destination, original) || zt_hook(address, destination, original);\n'
+          b'}\n',
+          done=b'bool theme_hook_shared(uint64_t address')
+    patch(inject_cpp,
+          b'  *hooks = active;\n',
+          b'  *hooks = active + g_shared_count;\n')
+    patch(inject_cpp,
+          b'  int reverted = 0;\n'
+          b'  for (int i = g_hook_count - 1; i >= 0; --i)\n'
+          b'    reverted += RevertDetour(&g_hooks[i]) ? 1 : 0;\n'
+          b'  zt_log("zhithemes: unloaded, %d of %d hooks reverted", reverted,\n'
+          b'                 g_hook_count);\n',
+          b'  int reverted = shared_unhook();\n'
+          b'  for (int i = g_hook_count - 1; i >= 0; --i)\n'
+          b'    reverted += RevertDetour(&g_hooks[i]) ? 1 : 0;\n'
+          b'  zt_log("zhithemes: unloaded, %d of %d hooks reverted", reverted,\n'
+          b'                 g_hook_count + g_shared_count);\n')
+    patch(inject_cpp,
+          b'bool theme_hook(uint64_t, void *, void **) { return false; }\n',
+          b'bool theme_hook(uint64_t, void *, void **) { return false; }\n'
+          b'bool theme_hook_shared(uint64_t, void *, void **) { return false; }\n',
+          done=b'bool theme_hook_shared(uint64_t, void *, void **) { return false; }')
+    patch(os.path.join(src, "shellui", "include", "homeui_js_inject.hpp"),
+          b'bool theme_hook(uint64_t address, void *destination, void **original);\n',
+          b'bool theme_hook(uint64_t address, void *destination, void **original);\n'
+          b'/* PS5 Theme Studio: the same for a function LiveShell hooks too */\n'
+          b'bool theme_hook_shared(uint64_t address, void *destination, void **original);\n',
+          done=b'bool theme_hook_shared(')
+    patch(os.path.join(src, "shellui", "src", "prx.cpp"),
+          b'                    theme_hook(update, reinterpret_cast<void *>(&ZT_OnRender_Hook),\n'
+          b'                               reinterpret_cast<void **>(&g_zt_render_orig));\n',
+          b'                    theme_hook_shared(update, reinterpret_cast<void *>(&ZT_OnRender_Hook),\n'
+          b'                                      reinterpret_cast<void **>(&g_zt_render_orig));\n')
+    patch(os.path.join(src, "shellui", "src", "zt_native_theme.cpp"),
+          b'                  theme_hook(at, reinterpret_cast<void *>(&BoxLoad_Hook),\n'
+          b'                             reinterpret_cast<void **>(&g_box_orig));\n',
+          b'                  theme_hook_shared(at, reinterpret_cast<void *>(&BoxLoad_Hook),\n'
+          b'                                    reinterpret_cast<void **>(&g_box_orig));\n')
     mono_cpp = os.path.join(src, "shellui", "src", "mono_runtime.cpp")
     patch(mono_cpp,
           b'long theme_idle_ms(); /* homeui_js_inject.cpp: ms the Home focus has been still, -1 = unknown */\n',

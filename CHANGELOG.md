@@ -11,6 +11,8 @@
 - **Control Center loads again by itself:** When a theme brings other system icons, the Control Center loads again a few seconds after the Home screen. A theme without system icons leaves it alone.
 - **Choosing icons:** *System icons* in the editor has a group *Control Center* with the icons of its bar.
 - **Rows in small windows:** Rows such as *Output Device* kept the PS5's icon even if the theme had its own; now they show yours.
+- **New version while the live wallpaper runs:** If you loaded a new version of the payload while LiveShell was running, themes you sent were stored but only showed after a restart of the PS5. Now they show at once. The same goes for your own avatar when you choose a theme with one while the live wallpaper runs.
+- **Home Screen Manager starts without a certain library too:** Closing a folder needs a library of the PS5's home screen. If a console had not given it, Home Screen Manager would not have started at all. Now it looks for the library at its start; without it only the window of a folder closes as in the original: after you start a game from it, it stays until you press circle. No such console is known.
 
 ## 1.0.13 – 2026-12-29
 

@@ -11,6 +11,8 @@
 - **Das Kontrollzentrum lädt selbst neu:** Bringt ein Theme andere Systemsymbole mit, lädt das Kontrollzentrum ein paar Sekunden nach dem Startbildschirm neu. Ein Theme ohne eigene Systemsymbole lässt es in Ruhe.
 - **Symbole auswählen:** *Systemsymbole* im Editor hat eine Gruppe *Kontrollzentrum* mit den Symbolen der Leiste.
 - **Zeilen in kleinen Fenstern:** Zeilen wie *Ausgabegerät* behielten das Symbol der PS5, auch wenn das Theme ein eigenes hatte; jetzt zeigen sie deines.
+- **Neue Version bei laufendem Live-Hintergrund:** Hast du eine neue Version der Payload geladen, während LiveShell lief, wurden gesendete Themes gespeichert, erschienen aber erst nach einem Neustart der PS5. Jetzt erscheinen sie sofort. Dasselbe gilt für dein eigenes Profilbild, wenn du bei laufendem Live-Hintergrund ein Theme mit Profilbild wählst.
+- **Der Home Screen Manager startet auch ohne eine bestimmte Bibliothek:** Das Schließen eines Ordners braucht eine Bibliothek des Startbildschirms der PS5. Hätte eine Konsole sie nicht bereitgestellt, wäre der Home Screen Manager gar nicht gestartet. Jetzt sucht er sie beim Start; fehlt sie, schließt nur das Fenster eines Ordners wie im Original: Startest du ein Spiel daraus, bleibt es offen, bis du Kreis drückst. Eine solche Konsole ist nicht bekannt.
 
 ## 1.0.13 – 29.12.2026
 

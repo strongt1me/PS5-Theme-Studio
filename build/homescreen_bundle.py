@@ -69,15 +69,16 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
 # compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
-ELF_SHA256 = "fe10554f022dfcbae18ebc615b7bff49e1bda9f593e3cb5d1ab97b339b5c26d5"
+ELF_SHA256 = "8d30fefe00a5398e15df414702b3693f5934ec119fd579ec79c36c26f7533f21"
 ELF_SIZE = 2755760
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "96e839b617899e1ce1154e15645afc6530091702f94839eca07ec3dbe49b1202"
+SOURCE_TREE_SHA256 = "730a5365dd9b352e38dd0f850fabb1509663120c8f483022afe5b532865e215b"
 CHANGED = "2026-12-25"      # the day the fonts were left out of the source (STUDIO-CHANGES.md)
 PATCHED = "2026-12-28"      # the day the fixes were put in
 ADDED = "2026-12-28"        # the day the start-up sounds were added
+LOOKED_UP = "2026-12-30"    # the day the shell's helper library was no longer linked
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 
@@ -98,7 +99,7 @@ PAGES = {"web/index.html": ("src/webui_html.h", "WEBUI_HTML"), "web/folder.html"
 PATCH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_patches")
 PATCHES = ("24-big-thread-stack.patch", "29-leave-folder-page.patch")
 # what PS5 Theme Studio adds after them, written the same way: its own, not a pull request to Home Screen Manager
-ADDITIONS = ("studio-boot-sound.patch", "studio-quiet-start.patch")
+ADDITIONS = ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch")
 
 LS_NAME = "LiveShell"
 LS_VERSION = "1.7.0"
@@ -201,6 +202,15 @@ then, so it stays closed for that one start, whatever the settings say: the payl
 `studio_start.txt` in the data folder just before, and Home Screen Manager takes it away when it starts.
 The settings are not changed, and every other start works as before. (Changed: `src/main.c`,
 `tests/test_host.py`.)
+
+## The shell's helper library (%(looked)s)
+
+The folder page's way to the home screen (pull request 29 above) linked `libSceShellUIUtil.sprx`. A payload
+that links a library the console does not give it is not started at all. Now the library is looked up, and
+loaded if needed, once at the start; without it Home Screen Manager works as usual, and a folder closes as in
+%(v)s: through the browser itself, and after a game was started from it its window stays until circle is pressed. Home Screen Manager's author does the same in the version after %(v)s; the code here is PS5 Theme
+Studio's own. (`src/main.c`, `src/platform.h`, `src/platform_host.c`, `src/platform_ps5.c`, `web/folder.html`,
+`Makefile`, `tests/test_host.py`; `src/stubs/libSceShellUIUtil.c` is no longer needed and was taken out.)
 
 Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
 original. Two things of the original repository that are not part of the program are missing here:
@@ -368,10 +378,11 @@ def apply_patch(files, patch, what="the patch"):
     files, lines, at, name, hunks = dict(files), patch.replace(b"\r\n", b"\n").split(b"\n"), 0, None, 0
     while at < len(lines):
         line = lines[at]
-        if line.startswith((b"rename ", b"copy ", b"deleted file", b"GIT binary patch", b"Binary files ")):
+        if line.startswith((b"rename ", b"copy ", b"GIT binary patch", b"Binary files ")):
             refuse("%s is not supported" % line.decode("utf-8", "replace"))
-        if line.startswith(b"--- ") and at + 1 < len(lines) and lines[at + 1].startswith(b"+++ b/"):
-            name, new = lines[at + 1][6:].decode("utf-8"), line == b"--- /dev/null"
+        gone = line.startswith(b"--- a/") and lines[at + 1:at + 2] == [b"+++ /dev/null"]     # the patch deletes the file
+        if gone or line.startswith(b"--- ") and at + 1 < len(lines) and lines[at + 1].startswith(b"+++ b/"):
+            name, new = (line if gone else lines[at + 1])[6:].decode("utf-8"), line == b"--- /dev/null"
             if new == (name in files) or (not new and line != b"--- a/" + name.encode("utf-8")):
                 refuse("%s %s" % (name, "is there already" if new else "is not there"))
             old, done, moved = ([] if new else files[name].split(b"\n")), 0, 0
@@ -404,6 +415,8 @@ def apply_patch(files, patch, what="the patch"):
                 moved += count_new - count
                 hunks += 1
             files[name] = b"\n".join(result + old[done:]) + b"\n"
+            if gone and files.pop(name) != b"\n":
+                refuse("%s would not be empty" % name)
             continue
         at += 1
     if not hunks:
@@ -457,7 +470,7 @@ def prepare(files, liveshell):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
-    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "added": ADDED, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
+    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "added": ADDED, "looked": LOOKED_UP, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
              "lshome": LS_HOMEPAGE, "lscommit": LS_COMMIT}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")

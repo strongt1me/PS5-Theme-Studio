@@ -119,7 +119,7 @@ class Bundle(unittest.TestCase):
 
     def test_the_studio_s_own_addition_is_named_too(self):
         """the start-up sounds are no pull request: they are described in words wherever the source is"""
-        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch", "studio-quiet-start.patch"))
+        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch"))
         with open(os.path.join(hb.PATCH_DIR, hb.ADDITIONS[0]), "rb") as f:
             patch = f.read()
         files = sorted(set(re.findall(rb"^\+\+\+ b/(\S+)$", patch, re.M)))
@@ -138,6 +138,27 @@ class Bundle(unittest.TestCase):
                           ("README.md", "start-up sound"), ("README.de.md", "Startton")):
             with open(os.path.join(ROOT, doc), encoding="utf-8") as f:
                 self.assertIn(word, f.read(), doc)
+
+    def test_the_shell_library_is_looked_up_and_no_longer_linked(self):
+        with open(os.path.join(hb.PATCH_DIR, "studio-shell-library.patch"), "rb") as f:
+            patch = f.read()
+        part = hb.STUDIO_CHANGES[hb.STUDIO_CHANGES.index("## The shell's helper library"):hb.STUDIO_CHANGES.index("Nothing else was changed")]
+        for name in sorted(set(re.findall(rb"^(?:--- a|\+\+\+ b)/(\S+)$", patch, re.M))):  # every file it touches is listed for the reader
+            self.assertIn("`%s`" % name.decode(), part)
+        self.assertIn(b"\n-PS5_LIBS += -L$(BUILD)/ps5 -lSceShellUIUtil\n", patch)     # a missing library would keep the whole program from starting
+        self.assertIn(b"--- a/src/stubs/libSceShellUIUtil.c\n+++ /dev/null\n", patch)
+        with open(os.path.join(ROOT, "MODIFICATIONS.md"), encoding="utf-8") as f:
+            self.assertIn("studio-shell-library.patch", f.read())
+
+    def test_a_patch_can_delete_a_file(self):
+        before = {"a.c": b"one\ntwo\n", "b.c": b"x\n"}
+        patch = b"diff --git a/a.c b/a.c\ndeleted file mode 100644\n--- a/a.c\n+++ /dev/null\n@@ -1,2 +0,0 @@\n-one\n-two\n"
+        self.assertEqual(hb.apply_patch(before, patch), {"b.c": b"x\n"})
+        for files, text in (({"a.c": b"one\n2\n", "b.c": b"x\n"}, patch), ({"b.c": b"x\n"}, patch),
+                            (before, patch.replace(b"-1,2", b"-1").replace(b"-two\n", b""))):   # a line would be left
+            with self.assertRaises(SystemExit) as stop:
+                hb.apply_patch(files, text, "the test patch")
+            self.assertIn("the test patch does not fit the source", str(stop.exception))
 
     def test_the_quiet_start_is_named_too(self):
         with open(os.path.join(hb.PATCH_DIR, "studio-quiet-start.patch"), "rb") as f:
