@@ -84,5 +84,16 @@ export function videoName(name) {
   return `${base || 'video'}.mp4`;
 }
 
+/** the name an upload gets there: never that of another video in the queue; a name that lost letters on the way (Japanese,
+ *  Cyrillic ...) does not replace a video on the console either, "My trip.mp4" sent again replaces "My-trip.mp4". */
+export function freeVideoName(name, queued, there) {
+  const plain = String(name || '').replace(/\.[^.]*$/, '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss');
+  const want = videoName(name), lost = /[^\x00-\x7f]/.test(plain);
+  const used = new Set([...queued, ...(lost ? there : [])].map(x => String(x).toLowerCase()));
+  let free = want;
+  for (let i = 2; used.has(free.toLowerCase()); i++) free = `${want.slice(0, -4)}-${i}.mp4`;
+  return free;
+}
+
 export const isMp4 = f => !!f && (/\.mp4$/i.test(f.name || '') || f.type === 'video/mp4');
 export const MAX_VIDEO = 8 * 1024 ** 3;

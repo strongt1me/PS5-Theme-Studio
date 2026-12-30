@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from .base import APP_DIR, FORK_NAME, WIN_RESERVED, ZT_AUTHOR, ZT_BUILD, ZT_HOME, ZT_KOFI, ZT_NAME, ZT_VERSION
 from .files import Log, read_text_file, write_atomic
 from .store import Store
-from .common import ApiError, MAX_PREFS, Ps5Error
+from .common import ApiError, MAX_PREFS, Ps5Error, private_text
 from .ps5 import Ps5Link, default_scan_hosts, ps5_check_host, ps5_check_port, ps5_resolve, ps5_sysinfo
 from .home import HH_PORT, LIVE_PORT
 from .sgdb import LANG_FILE
@@ -105,9 +105,13 @@ class Backend:
 
     def gallery_moved(self, name, to=''):
         """A theme of the library was renamed (to) or deleted (to ''): gallery.json follows, so a later theme of the
-        old name is not taken for the gallery's."""
+        old name is not taken for the gallery's. False: not written (the theme has moved all the same)."""
         with self.conf_lock:
-            rec = self.gallery_record()
+            try:
+                rec = self.gallery_record()
+            except OSError as e:
+                self.log.add('gallery: gallery.json not changed: %s' % e)
+                return False
             hit = [k for k, v in rec.items() if isinstance(v.get('theme'), str) and v['theme'].lower() == name.lower()]
             if not hit:
                 return True
@@ -290,4 +294,4 @@ class Backend:
                  'python: ' + sys.version.split()[0], 'platform: ' + sys.platform,
                  'theme in use: ' + self.store.active, 'debug mode: ' + ('on' if self.debug else 'off'), '',
                  'what happened:', what.strip() or '(nothing written)', '', 'last log lines:']
-        return '\n'.join(lines + self.log.recent(200)) + '\n'
+        return private_text('\n'.join(lines + self.log.recent(200)), [self.data_dir]) + '\n'

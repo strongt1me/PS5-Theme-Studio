@@ -67,6 +67,15 @@ class Signing(unittest.TestCase):
             self.assertEqual(len(sig), 88)  # what the module takes
             self.assertTrue(mu.verify(text, sig, pub))
             self.assertFalse(mu.verify(text + b"!", sig, pub))
+            # an openssl that cannot check such signatures (1.1.1 has no -rawin) is no proof of a forged file
+            real = mu.openssl
+
+            def old(*args, **kw):
+                if args[0] == "pkeyutl":
+                    raise RuntimeError("pkeyutl: Unrecognized flag rawin")
+                return real(*args, **kw)
+            with mock.patch.object(mu, "openssl", old), self.assertRaisesRegex(SystemExit, "3.0 or newer"):
+                mu.verify(text, sig, pub)
             # a whole latest.json, with this test key in place of the real one
             elf = os.path.join(tmp, "p.elf")
             with open(elf, "wb") as f:

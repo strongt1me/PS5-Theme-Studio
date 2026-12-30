@@ -1,0 +1,166 @@
+From 27b7a763541ac7c1cd295cb44db2bb44228e246d Mon Sep 17 00:00:00 2001
+From: strongt1me <279990554+strongt1me@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 21:22:07 +0100
+Subject: [PATCH] Changes only by POST and only from this console's own page
+
+Twelve paths that change something (profile pictures, where the system
+tiles open, offline activation, fake sign-in) stood among the reading
+ones, before the checks for POST and for the Origin header. A web page
+open in any browser in the same network could use them, for example with
+<img src="http://<console>:9797/api/redirect/set?...">.
+
+They now need a POST, and a request from another web site is refused, as
+with every other change. That check also asks for an address as Host, or
+for a name that only the network at home can have (localhost, ps5,
+ps5.local, ps5.fritz.box): a web site can point any other name at the
+console, and then its Origin and the Host are the same.
+
+The menu and programs that are no browser (they send no Origin) work as
+before.
+---
+ src/http.c         | 21 ++++++++++++++++++++-
+ src/main.c         | 19 ++++++++++++++++++-
+ tests/test_host.py | 46 +++++++++++++++++++++++++++++++++++++++++++++-
+ 3 files changed, 83 insertions(+), 3 deletions(-)
+
+diff --git a/src/http.c b/src/http.c
+index 326a8c1..f78cf4c 100644
+--- a/src/http.c
++++ b/src/http.c
+@@ -34,12 +34,31 @@ static void header_value(const char *v, char *out, size_t outsz) {
+   out[n] = '\0';
+ }
+ 
++/* An address, or a name that only the network at home can have: one without a dot (localhost, ps5) or below .local,
++ * .fritz.box and the like; with or without a port. A web site can point any other name at the console, and its page
++ * would then have the right Host and Origin (DNS rebinding). */
++static int host_is_home(const char *host) {
++  static const char *const home[] = {".local", ".lan", ".home", ".internal", ".home.arpa", ".fritz.box"};
++  size_t n = strcspn(host, ":");
++  int dots = 0, digits = 1;
++  for (size_t i = 0; i < n; i++) {
++    if (host[i] == '.') dots++;
++    else if (host[i] < '0' || host[i] > '9') digits = 0;
++  }
++  if (!n || !dots || (digits && dots == 3)) return n > 0;
++  for (size_t i = 0; i < sizeof(home) / sizeof(home[0]); i++) {
++    size_t m = strlen(home[i]);
++    if (n > m && !strncasecmp(host + n - m, home[i], m)) return 1;
++  }
++  return 0;
++}
++
+ int http_is_cross_origin(const http_req_t *req) {
+   if (!req->origin[0]) return 0;              /* not from a web page */
+   const char *o = req->origin;
+   if (strncmp(o, "http://", 7) == 0) o += 7;
+   else return 1;
+-  return strcmp(o, req->host) != 0;
++  return strcmp(o, req->host) != 0 || !host_is_home(req->host);
+ }
+ 
+ int http_read_request(int fd, http_req_t *req) {
+diff --git a/src/main.c b/src/main.c
+index 2bb1459..3a7197d 100644
+--- a/src/main.c
++++ b/src/main.c
+@@ -4379,6 +4379,19 @@ static void handle_boot_reset(int fd, http_req_t *r) {
+   sb_free(&sb);
+ }
+ 
++/* Paths that change something and stand among the reading ones in handle_client(), before its "only with POST" and
++ * "not from another web site" checks: those two have to hold for them as well. */
++static int changes_early(const char *p) {
++  static const char *const paths[] = {
++    "/api/avatar/pool_add", "/api/avatar/pool_remove", "/api/avatar/auto", "/api/avatar/set", "/api/avatar/reset",
++    "/api/redirect/set", "/api/redirect/reset", "/api/redirect/clean", "/api/redirect/show",
++    "/api/redirect/account", "/api/redirect/signin", "/api/redirect/account_reset",
++  };
++  for (size_t i = 0; i < sizeof(paths) / sizeof(paths[0]); i++)
++    if (!strcmp(p, paths[i])) return 1;
++  return 0;
++}
++
+ static void handle_client(int fd) {
+   struct timeval tv = {5, 0};
+   setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
+@@ -4423,7 +4436,11 @@ static void handle_client(int fd) {
+       save_settings();
+     }
+   }
+-  if (!strcmp(p, "/i18n.js")) {
++  if (changes_early(p) && !post) {
++    send_error(fd, 405, "Use POST for this action.");
++  } else if (changes_early(p) && http_is_cross_origin(&r)) {
++    send_error(fd, 403, "Requests from other web sites are not allowed.");
++  } else if (!strcmp(p, "/i18n.js")) {
+     http_send(fd, 200, "application/javascript; charset=utf-8", I18N_JS, I18N_JS_LEN, "Cache-Control: no-cache\r\n");
+   } else if (!strcmp(p, "/api/lang")) {
+     handle_lang(fd, &r);
+diff --git a/tests/test_host.py b/tests/test_host.py
+index 1248a40..871a44e 100644
+--- a/tests/test_host.py
++++ b/tests/test_host.py
+@@ -6061,6 +6061,50 @@ def hub_test_tests(tmp):
+     s.stop()
+ 
+ 
++def other_sites_tests(tmp):
++    """A web page open in any browser in the house can send requests to the console. Nothing may change by them."""
++    print("requests from other web sites")
++    d, db, env, ids = bulk_setup(tmp, "os", 0)
++    qx(db, "ALTER TABLE tbl_contentinfo ADD COLUMN pprDeeplinkUri TEXT")
++    s = Server(db, os.path.join(d, "data"), env)
++    port = BASE.rsplit(":", 1)[1]
++
++    def ask(method, path, **headers):
++        req = urllib.request.Request(BASE + path, method=method, data=b"" if method == "POST" else None, headers=headers)
++        try:
++            return urllib.request.urlopen(req, timeout=20).status
++        except urllib.error.HTTPError as e:
++            return e.code
++
++    link = "/api/redirect/set?id=%s&url=https%%3A%%2F%%2Fevil.example" % STORE
++    changing = [link, "/api/redirect/reset?id=" + STORE, "/api/redirect/clean?id=%s&on=1" % PLUS,
++                "/api/redirect/show?id=%s&users=%s:1" % (PLUS, USERS[0]), "/api/redirect/account?users=%s:0" % USERS[0],
++                "/api/redirect/signin?users=%s:1" % USERS[0], "/api/redirect/account_reset", "/api/avatar/set?id=1",
++                "/api/avatar/reset?id=1", "/api/avatar/pool_add?id=1", "/api/avatar/pool_remove?id=1&n=0", "/api/avatar/auto?id=1&on=1"]
++    before = dump(db)
++    for p in changing:
++        what = p.split("?")[0]
++        check(ask("GET", p) == 405, what + " needs a POST (a picture on a web page is a GET)")
++        check(ask("POST", p, Origin="http://evil.example") == 403, what + " is refused from another web site")
++        # its name points at the console by now (DNS rebinding): Host and Origin fit
++        check(ask("POST", p, Origin="http://evil.example:" + port, Host="evil.example:" + port) == 403,
++              what + " is refused from a web site that points its name at the console")
++        check(ask("POST", p, Origin="http://1.2.3.4.evil.example", Host="1.2.3.4.evil.example") == 403, what + ": also with a name that starts like an address")
++    check(dump(db) == before, "nothing was changed")
++    check(ask("POST", "/api/hide?id=" + STORE, Origin="http://evil.example:" + port, Host="evil.example:" + port) == 403,
++          "the other changes are refused as well then")
++    check(ask("POST", link, Origin=BASE) == 200 and dump(db) != before, "the menu itself may (Origin is this server)")
++    check(ask("POST", "/api/redirect/reset?id=" + STORE) == 200, "and a program that is no browser (no Origin)")
++    for host in ("localhost", "ps5", "ps5.local", "PS5.fritz.box", "ps5.home.arpa", "192.168.1.9"):
++        check(ask("POST", "/api/settings?theme=0", Origin="http://%s:%s" % (host, port), Host="%s:%s" % (host, port)) == 200,
++              "the menu opened as %s may too" % host)
++    for host in ("local.evil.example", "evil-local", "ps5.local.evil.example", "fritz.box.evil.example", "1.2.3", "ps5.box"):
++        ok = "." not in host
++        check((ask("POST", "/api/settings?theme=0", Origin="http://%s:%s" % (host, port), Host="%s:%s" % (host, port)) == 200) == ok,
++              "%s: %s" % (host, "a name of the home network" if ok else "refused, a name of the internet"))
++    s.stop()
++
++
+ def redirect_pic_tests(tmp):
+     print("where the system tiles open: also the picture of the app it opens")
+     import sqlite3 as _sq
+@@ -7661,7 +7705,7 @@ def main():
+             system_icon_tests,
+             music_tests,
+             bootsound_tests,
+-            redirect_tests, redirect_pic_tests, sysicon_redirect_tests, cover_tests, highlight_tests, lang_tests, folder_number_tests, store_clean_tests, tile_show_tests, delete_leftover_tests, appinfo_label_tests, rehide_during_tests, hub_test_tests, folder_watch_tests,
++            other_sites_tests, redirect_tests, redirect_pic_tests, sysicon_redirect_tests, cover_tests, highlight_tests, lang_tests, folder_number_tests, store_clean_tests, tile_show_tests, delete_leftover_tests, appinfo_label_tests, rehide_during_tests, hub_test_tests, folder_watch_tests,
+             alive_marker_tests,
+             menu_health_tests,
+             font_change_tests,
+-- 
+2.56.1.windows.2
+

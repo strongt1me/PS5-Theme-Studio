@@ -3,14 +3,13 @@
 
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
 import io
-import json
 import re
 import threading
 import urllib.parse
 
 from .theme_text import find_block, line_value, theme_values, unquote
 from .files import sniff
-from .common import ApiError, Ps5Error
+from .common import ApiError, Ps5Error, json_answer
 
 COVER_FORMATS = {'tile': ('1x1', '2x3', '92x43', 'logo'), 'bg': ('16x9',)}
 COVER_ROUTES = {'tile': ('/customtile', '/customtiles'), 'bg': ('/custombg', '/custombgs')}
@@ -163,10 +162,7 @@ class CoversApi:
     @staticmethod
     def _cv_names(data, kind):
         """The picture names of a /customtiles or /custombgs answer: a sorted list, or None."""
-        try:
-            obj = json.loads(data.decode('utf-8', 'replace'))
-        except (ValueError, RecursionError):
-            return None
+        obj = json_answer(data)
         if not isinstance(obj, list):
             return None
         return sorted({n for n in obj[:MAX_COVER_NAMES * 2] if cover_name_ok(kind, n)})[:MAX_COVER_NAMES]
@@ -180,10 +176,7 @@ class CoversApi:
             return self._ps5_fail(e, host=host, port=port)
         if status != 200:
             return self._cv_rejected(status, data)
-        try:
-            obj = json.loads(data.decode('utf-8', 'replace'))
-        except (ValueError, RecursionError):
-            obj = None
+        obj = json_answer(data)
         if not isinstance(obj, list):
             return self._cv_bad()
         games, seen = [], set()

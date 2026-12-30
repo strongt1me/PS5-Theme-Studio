@@ -17,6 +17,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGE_CHECKS } from './page_checks.mjs';
+import { freePorts } from './free_ports.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -28,7 +29,7 @@ const OUT = opt('--out', '');
 const ONLY = new RegExp(opt('--views', '.'));
 const EDGE = opt('--edge', ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe'].find(p => existsSync(p)));
-const PORT = 4471, CDP = 9361;
+const { web: PORT, cdp: CDP } = await freePorts('web', 'cdp');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const children = [];

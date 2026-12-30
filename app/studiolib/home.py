@@ -3,13 +3,12 @@
 
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
 import io
-import json
 import re
 import time
 import urllib.parse
 
 from .base import MAX_UPLOAD
-from .common import ApiError, Ps5Error
+from .common import ApiError, Ps5Error, json_answer
 from .net import BodyReader
 from .covers import image_kind
 
@@ -100,10 +99,7 @@ def live_video(v):
 
 def hh_answer(status, data, what='Home Screen Manager'):
     """The JSON answer {ok, ...} of Home Screen Manager or LiveShell: the object, or Ps5Error."""
-    try:
-        obj = json.loads(data.decode('utf-8', 'replace'))
-    except (ValueError, RecursionError):
-        obj = None
+    obj = json_answer(data)
     if not isinstance(obj, dict) or not isinstance(obj.get('ok'), bool):
         if status == 404:
             raise Ps5Error('not-homehider', '%s does not know this request (not running, or an older version)' % what)
@@ -313,10 +309,7 @@ class HomeApi:
         if status == 404:
             raise Ps5Error('old-payload', 'the payload on the PS5 does not start the live wallpaper yet: '
                                           'PS5 Theme Studio 1.0.10 or newer is needed there')
-        try:
-            obj = json.loads(data.decode('utf-8', 'replace'))
-        except (ValueError, RecursionError):
-            obj = None
+        obj = json_answer(data)
         if status != 200 or not isinstance(obj, dict) or obj.get('ok') is not True or not isinstance(obj.get('on'), bool):
             raise Ps5Error('bad-response', 'that is not an answer of the PS5 Theme Studio payload')
         return obj
@@ -326,13 +319,11 @@ class HomeApi:
         try:
             status, data = self.be.ps5_link(host, self.be.live_port).request('GET', '/api/state', limit=8 << 20,
                                                                               read_timeout=20)
-            obj = json.loads(data.decode('utf-8', 'replace')) if status == 200 else None
+            obj = json_answer(data) if status == 200 else None
         except Ps5Error as e:
             if e.reason in ('unreachable', 'timeout', 'connection-lost'):
                 return None
             raise
-        except (ValueError, RecursionError):
-            return None
         return obj if isinstance(obj, dict) and isinstance(obj.get('videos'), list) else None
 
     @staticmethod

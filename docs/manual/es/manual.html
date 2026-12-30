@@ -456,6 +456,10 @@ El Studio y el payload de la misma versión son los que mejor funcionan juntos.<
 <tr><td>«PS5 Theme Studio no puede funcionar junto con …»</td><td>Se está ejecutando otro HEN. Reinicia la PS5 y carga solo kstuff, un ELF loader y PS5 Theme Studio.</td></tr>
 <tr><td>«PS5 Theme Studio se ha desactivado: se ha cargado …»</td><td>Se cargó otro HEN después. Reinicia la PS5.</td></tr>
 <tr><td>«Falló la inyección»</td><td>El tema no llegó a la pantalla de inicio, ni siquiera en el segundo intento del payload. Vuelve a enviar el payload; si no ayuda, reinicia la PS5.</td></tr>
+<tr><td>«PS5 Theme Studio sigue ocupado (¿una subida o una instalación?).»</td><td>Al enviar el payload, la PS5 todavía estaba recibiendo o instalando algo. Solo tienes que esperar: después, la carga continúa sola. Si tras unos minutos no pasa nada, reinicia la PS5 y vuelve a enviar el payload.</td></tr>
+<tr><td>Un tema no se instala: «… (¿almacenamiento lleno?)»</td><td>A la PS5 le falta espacio. Borra algo y envíalo de nuevo. El tema que tenías se queda como estaba.</td></tr>
+<tr><td>Un tema no se instala: «… (¿dañado o memoria USB retirada?)»</td><td>El archivo del tema está incompleto o no se pudo leer hasta el final. Deja la memoria USB conectada o copia el archivo de nuevo, e instálalo otra vez. El tema que tenías se queda como estaba.</td></tr>
+<tr><td>«Cambiado en otra ventana»</td><td>El tema está abierto en dos ventanas. Elige qué versión se queda y cierra la otra ventana.</td></tr>
 <tr><td>«Home Screen Manager no se ha iniciado: otra app usa su puerto 9797»</td><td>Mueve la otra app a un puerto libre.</td></tr>
 <tr><td>«Home Screen Manager no se ha iniciado: Home Hider sigue en marcha. Reinicia la PS5»</td><td>Un Home Hider antiguo no se ha cerrado. Reinicia la PS5, quita Home Hider del autoload y carga el payload.</td></tr>
 <tr><td>«No se pudo iniciar Home Screen Manager (no hay ELF loader en el puerto 9021)», o lo mismo para LiveShell</td><td>El ELF loader de tu jailbreak no se está ejecutando. Vuelve a cargar el jailbreak.</td></tr>
@@ -504,7 +508,7 @@ editor clásico también puede buscar fondos en motionbgs.com.</li>
 Solo acepta actualizaciones firmadas.</li>
 <li>El payload solo acepta cambios a través de su editor (puerto 4444) desde la propia página del editor y desde el Studio; otras páginas web abiertas en un navegador de tu red no pueden cambiar nada en la PS5.</li>
 <li>Los temas solo contienen valores y archivos, no código. Los temas de la galería se comprueban antes de cargarse.</li>
-<li>El payload lleva Home Screen Manager 2.5, compilado por PS5 Theme Studio a partir del código fuente, solo con las tres fuentes de licencia libre, con dos correcciones que aún faltan en su versión 2.5 y con añadidos propios (sonido de inicio, inicio sin ventana, inicio también sin cierta biblioteca de la PS5), y LiveShell 1.7.0, compilado a partir de su código fuente sin cambios. Le falta «Discover», la lista en línea del LiveShell ya compilado, porque esa parte no está publicada. El código fuente de ambos se incluye en cada versión.</li>
+<li>El payload lleva Home Screen Manager 2.5, compilado por PS5 Theme Studio a partir del código fuente, solo con las tres fuentes de licencia libre, con dos correcciones que aún faltan en su versión 2.5 y con añadidos propios (sonido de inicio, inicio sin ventana, inicio también sin cierta biblioteca de la PS5, cambios solo desde su propia página), y LiveShell 1.7.0, compilado a partir de su código fuente sin cambios. Le falta «Discover», la lista en línea del LiveShell ya compilado, porque esa parte no está publicada. El código fuente de ambos se incluye en cada versión.</li>
 <li>Las fuentes, imágenes y vídeos de los temas pertenecen a sus autores. Comparte solo lo que tengas permiso para compartir.</li>
 </ul>
 <div class="box warn"><span class="t">Bajo tu propia responsabilidad</span>PS5 Theme Studio es un proyecto de aficionado y no está afiliado a Sony

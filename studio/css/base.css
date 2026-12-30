@@ -21,6 +21,7 @@ img, svg, video, canvas { display: block; max-width: 100%; }
 ::selection { background: var(--accent-soft); }
 
 :focus { outline: none; }
+[tabindex="-1"]:focus-visible { box-shadow: none; } /* a dialog holding the focus itself needs no ring */
 :focus-visible { box-shadow: var(--ring); border-radius: var(--r-sm); }
 .btn:focus-visible, .input:focus-visible, .select:focus-visible { box-shadow: var(--ring); }
 

@@ -3,7 +3,7 @@
 import { h, cx, mount, formatBytes, timeAgo } from '../util.js';
 import { icon } from '../icons.js';
 import { t, lang } from '../i18n.js';
-import { api } from '../api.js';
+import { api, errText } from '../api.js';
 import { app, loadThemes, go, on } from '../state.js';
 import { btn, menu, toast, confirmDialog, promptDialog } from '../ui/kit.js';
 import { themeThumb } from './thumbs.js';
@@ -28,22 +28,25 @@ async function exportTheme(name) {
   try { downloadBlob(await api.packBlob(name), `${name}.ztheme`); toast(t('export.ok', { name }), { kind: 'ok' }); } catch (e) { toast(e.message, { kind: 'err' }); }
 }
 
+/* the name as it will be stored: one without any usable letter is said in the dialog, not refused afterwards */
+const nameError = v => (slugName(v) ? '' : t('new.invalid'));
+
 async function renameTheme(th) {
-  const to = await promptDialog({ title: t('menu.rename'), label: t('new.name'), value: th.name, confirmLabel: t('menu.rename') });
+  const to = await promptDialog({ title: t('menu.rename'), label: t('new.name'), value: th.name, confirmLabel: t('menu.rename'), validate: nameError });
   if (!to) return;
-  try { await api.rename(th.name, slugName(to)); await loadThemes(); } catch (e) { toast(e.status === 409 ? t('new.exists') : e.message, { kind: 'err' }); }
+  try { await api.rename(th.name, slugName(to)); await loadThemes(); } catch (e) { toast(errText(e), { kind: 'err' }); }
 }
 
 async function duplicateTheme(th) {
-  const to = await promptDialog({ title: t('menu.duplicate'), label: t('new.name'), value: `${th.name}-copy`, confirmLabel: t('menu.duplicate') });
+  const to = await promptDialog({ title: t('menu.duplicate'), label: t('new.name'), value: `${th.name}-copy`, confirmLabel: t('menu.duplicate'), validate: nameError });
   if (!to) return;
-  try { await api.duplicate(th.name, slugName(to)); await loadThemes(); toast(t('menu.duplicated'), { kind: 'ok' }); } catch (e) { toast(e.status === 409 ? t('new.exists') : e.message, { kind: 'err' }); }
+  try { await api.duplicate(th.name, slugName(to)); await loadThemes(); toast(t('menu.duplicated'), { kind: 'ok' }); } catch (e) { toast(errText(e), { kind: 'err' }); }
 }
 
 async function deleteTheme(th) {
   const ok = await confirmDialog({ title: t('menu.delete'), message: t('menu.delete.confirm', { name: th.name }), confirmLabel: t('menu.delete'), danger: true, icon: 'trash' });
   if (!ok) return;
-  try { await api.remove(th.name); await loadThemes(); toast(t('menu.deleted', { name: th.name }), { kind: 'ok' }); } catch (e) { toast(e.message, { kind: 'err' }); }
+  try { await api.remove(th.name); await loadThemes(); toast(t('menu.deleted', { name: th.name }), { kind: 'ok' }); } catch (e) { toast(errText(e), { kind: 'err' }); }
 }
 
 function themeCard(th) {
@@ -62,16 +65,15 @@ function themeCard(th) {
       { label: t('menu.delete'), icon: 'trash', danger: true, onClick: () => deleteTheme(th) },
     ], { align: 'end' });
   } }, icon('more'));
-  const card = h('div', { class: 'tcard', role: 'button', tabindex: 0, 'aria-label': th.title || th.name, onClick: open,
-    /* only the card itself: Enter on its Edit / Send / more buttons must not open the editor too */
-    onKeydown: e => { if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); open(); } } },
+  /* the whole card opens the theme with the mouse; for the keyboard and a screen reader its name is the button (a button may not hold others) */
+  const card = h('div', { class: 'tcard', onClick: open },
   (() => {
     const th$ = themeThumb(th);
     th$.append(h('div', { class: 'acts' }, btn(t('common.edit'), { size: 'sm', kind: 'primary', icon: 'edit', onClick: e => { e.stopPropagation(); open(); } }),
       btn(t('send.short'), { size: 'sm', icon: 'send', onClick: e => { e.stopPropagation(); openSend(th.name); } })));
     return th$;
   })(),
-  h('div', { class: 'meta' }, h('div', { class: 'grow' }, h('b', { class: 'ellipsis' }, th.title || th.name),
+  h('div', { class: 'meta' }, h('div', { class: 'grow' }, h('button', { class: 'tcard-open', type: 'button' }, h('b', { class: 'ellipsis' }, th.title || th.name)),
     h('small', null, `${t('library.edited', { when: timeAgo(th.modified, lang()) })} · ${formatBytes(th.bytes || 0)}`)), more));
   return card;
 }
@@ -90,11 +92,11 @@ export function renderLibrary(root) {
 
   const covers = h('div', { class: 'cv-promo' },
     h('div', { class: 'art' }, icon('image')),
-    h('div', { class: 'grow' }, h('h3', null, t('covers.promo.title')), h('p', null, t('covers.promo.text'))),
+    h('div', { class: 'grow' }, h('h2', null, t('covers.promo.title')), h('p', null, t('covers.promo.text'))),
     btn(t('covers.promo.open'), { icon: 'image', onClick: () => go('/covers') }));
   const home = h('div', { class: 'cv-promo hm-promo' },
     h('div', { class: 'art' }, icon('tiles')),
-    h('div', { class: 'grow' }, h('h3', null, t('home.promo.title')), h('p', null, t('home.promo.text'))),
+    h('div', { class: 'grow' }, h('h2', null, t('home.promo.title')), h('p', null, t('home.promo.text'))),
     btn(t('home.promo.open'), { icon: 'tiles', onClick: () => go('/home') }));
 
   function draw() {

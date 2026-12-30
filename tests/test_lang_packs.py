@@ -8,7 +8,11 @@ import glob
 import json
 import os
 import re
+import shutil
+import sys
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 LANG = os.path.join(ROOT, "lang")
@@ -78,6 +82,25 @@ class LangPacks(unittest.TestCase):
                     self.assertTrue(re.search(r"\{\d+\}", en), en)
                 for en in m["strings"]:
                     self.assertFalse(re.search(r"\{\d+\}", en), "belongs in templates: " + en)
+
+
+class PackTools(unittest.TestCase):
+    """tools/pack_tools.py merge: a few new texts are added to a pack; they do not replace it"""
+
+    def test_merge_keeps_what_is_there(self):
+        sys.path.insert(0, os.path.join(ROOT, 'tools'))
+        import pack_tools
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        put = lambda rel, obj: pack_tools.jsave(os.path.join(tmp, *rel.split('/')), obj)
+        put('_catalog.json', {'texts': ['Old', 'New', 'Later'], 'html': [], 'templates': []})
+        put('xx.json', {'meta': {'code': 'xx', 'name': 'X', 'native': 'X', 'by': 'someone'}, 'strings': {'Old': 'Alt'}, 'templates': {}})
+        put('_parts/xx/done_01.json', {'strings': {'New': 'Neu', 'Old': '', 'Later': ''}, 'templates': {}})
+        with mock.patch.object(pack_tools, 'LANG', tmp), mock.patch('builtins.print'):
+            self.assertEqual(pack_tools.merge('xx', 'X', 'X'), 1, 'Later is still to be translated')
+        pack = pack_tools.jload(os.path.join(tmp, 'xx.json'))
+        self.assertEqual(pack['strings'], {'Old': 'Alt', 'New': 'Neu'})
+        self.assertEqual(pack['meta']['by'], 'someone')
 
 
 if __name__ == "__main__":

@@ -205,15 +205,14 @@ _SYS_ICON = re.compile(r'\s*([a-z0-9_]{1,80})\s*=\s*([A-Za-z0-9][A-Za-z0-9._-]{0
 def sys_icon_files(v):
     """The picture files of a sysIcons value ('search=my.png;power=other.png'), each once, by the engine's rules
     (sysIconMap in theme.js): system icon name = uploaded .png / .jpg; the first entry of a name counts."""
-    names, files = set(), []
+    names, files = set(), {}
     for part in v.split(';'):
         m = _SYS_ICON.fullmatch(part)
         if not m or not m.group(2).lower().endswith(('.png', '.jpg', '.jpeg')) or m.group(1) in names:
             continue
         names.add(m.group(1))
-        if m.group(2) not in files:
-            files.append(m.group(2))
-    return files
+        files[m.group(2)] = True
+    return list(files)
 
 
 def unquote(v):
@@ -296,6 +295,10 @@ def _atoi(s):
     return int(m.group(0)) if m else 0
 
 
+MAX_VALUE = 256 << 10       # letters of one value, far more than any setting needs (the longest: folders, sysIcons)
+MAX_SETTINGS = 5000         # settings of one theme (the engine knows fewer than 1000)
+
+
 def parse_theme_json(raw):
     """theme.json -> (Info, values, dropped, format) or None when it is not a theme.json."""
     if isinstance(raw, bytes):
@@ -336,7 +339,7 @@ def parse_theme_json(raw):
                     js = 'false'
                 elif type(v) is Num:
                     js = str(v)
-                if not js or not key_ok(k) or not safe_value(js):
+                if not js or len(js) > MAX_VALUE or len(values) >= MAX_SETTINGS or not key_ok(k) or not safe_value(js):
                     bad += 1
                     continue
                 if k.startswith('homeTrophies'):

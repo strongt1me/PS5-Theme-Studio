@@ -409,7 +409,7 @@ class ThemeCrud(ApiCase):
         self.assertEqual((d['name'], d['title'], d['author'], d['settings'], d['assets'], d['dropped']),
                          ('Neon', 'Neon', 'Me', {}, [], 0))
         self.assertEqual(set(d), {'name', 'title', 'author', 'description', 'settings', 'assets', 'modified', 'files',
-                                  'bytes', 'hasThumb', 'dropped'})
+                                  'bytes', 'hasThumb', 'dropped', 'rev'})
         disk = self.disk_json('Neon')
         self.assertEqual((disk['format'], disk['name'], disk['author'], disk['description'], disk['settings']),
                          (2, 'Neon', 'Me', 'Line 1\nLine 2', {}))
@@ -615,9 +615,9 @@ class PackAndImport(ApiCase):
         def imp(q=''):
             st, _, body = self.call('POST', '/api/v1/import?name=x.ztheme' + q, pack)
             return st, json.loads(body)
-        self.assertEqual(imp(), (201, {'theme': name}))
-        self.assertEqual(imp(), (201, {'theme': name + '-2'}))
-        self.assertEqual(imp('&replace=' + name), (201, {'theme': name}))
+        self.assertEqual(imp(), (201, {'theme': name, 'left': []}))
+        self.assertEqual(imp(), (201, {'theme': name + '-2', 'left': []}))
+        self.assertEqual(imp('&replace=' + name), (201, {'theme': name, 'left': []}))
         self.assertEqual(sorted(n for n in self.names() if n.startswith(name)), [name, name + '-2'])
         st, d = imp('&replace=Nope')
         self.assertEqual((st, d['code']), (404, 'not-found'))
@@ -658,7 +658,7 @@ class PackAndImport(ApiCase):
         self.assertEqual((doc['name'], doc['author'], doc['settings']),
                          ('Round', 'Me', {'systemFont': 'Matcha_Style.otf', 'tileCorners': 70}))    # personal keys stay home
         st, _, body = self.call('POST', '/api/v1/import?name=Round.ztheme', pack)
-        self.assertEqual((st, json.loads(body)), (201, {'theme': 'Round-2'}))
+        self.assertEqual((st, json.loads(body)), (201, {'theme': 'Round-2', 'left': []}))
         d = self.ok('GET', '/api/v1/themes/Round-2')
         self.assertEqual(d['settings'], {'systemFont': 'Matcha_Style.otf', 'tileCorners': 70})
         st, _, got = self.call('GET', '/api/v1/themes/Round-2/assets/fonts/Matcha_Style.otf')

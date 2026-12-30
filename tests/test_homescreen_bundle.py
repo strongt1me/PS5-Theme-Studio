@@ -119,7 +119,8 @@ class Bundle(unittest.TestCase):
 
     def test_the_studio_s_own_addition_is_named_too(self):
         """the start-up sounds are no pull request: they are described in words wherever the source is"""
-        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch"))
+        self.assertEqual(hb.ADDITIONS, ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch",
+                                        "studio-own-page-only.patch"))
         with open(os.path.join(hb.PATCH_DIR, hb.ADDITIONS[0]), "rb") as f:
             patch = f.read()
         files = sorted(set(re.findall(rb"^\+\+\+ b/(\S+)$", patch, re.M)))
@@ -149,6 +150,33 @@ class Bundle(unittest.TestCase):
         self.assertIn(b"--- a/src/stubs/libSceShellUIUtil.c\n+++ /dev/null\n", patch)
         with open(os.path.join(ROOT, "MODIFICATIONS.md"), encoding="utf-8") as f:
             self.assertIn("studio-shell-library.patch", f.read())
+
+    def test_every_change_goes_through_the_same_two_checks(self):
+        """a web page open in any browser in the house must not change anything on the console"""
+        with open(os.path.join(hb.PATCH_DIR, "studio-own-page-only.patch"), "rb") as f:
+            patch = f.read()
+        part = hb.STUDIO_CHANGES[hb.STUDIO_CHANGES.index("## Changes only from its own page"):hb.STUDIO_CHANGES.index("Nothing else was changed")]
+        for name in sorted(set(re.findall(rb"^(?:--- a|\+\+\+ b)/(\S+)$", patch, re.M))):
+            self.assertIn("`%s`" % name.decode(), part)
+        listed = re.findall(rb'^\+    ("/api/.*),$', patch, re.M)
+        paths = re.findall(rb'"(/api/[a-z_/]+)"', b" ".join(listed))
+        self.assertEqual(len(paths), 12)
+        with open(os.path.join(ROOT, "MODIFICATIONS.md"), encoding="utf-8") as f:
+            self.assertIn("studio-own-page-only.patch", f.read())
+        # no reading path of the source changes something before the two checks, and nothing but these is missing from them
+        if not os.path.isfile(os.path.join(hb.CACHE, hb.UPSTREAM_TAR)):
+            self.skipTest("the source of Home Screen Manager is not on this PC")
+        main = hb.apply_patches(hb.read_tree(os.path.join(hb.CACHE, hb.UPSTREAM_TAR)))["src/main.c"].decode()
+        body = main[main.index("static void handle_client(int fd)"):]
+        early = body[:body.index("} else if (http_is_cross_origin(&r)) {")]
+        self.assertLess(early.index("changes_early(p) && !post"), early.index('"/i18n.js"'))
+        reading = set("""lang ping status folders folder folder_preview folder_icon usb_images usb_pic fonts fonts/usb fonts/file
+            avatar avatar/picture avatar/pool_pic music bootsound redirect usb_audio_list usb_audio usb_thumb list diag log icon
+            custom custom_bg folder_bg arrange tabs launch_status folders/job import/job bulk/job bulk/prefs bulk/bg/preview
+            import/usb_files export update/status backup""".split())
+        dispatch = early[early.index('"/i18n.js"'):]
+        got = set(re.findall(r'strcmp\(p, "/api/([a-z_/]+)"\)', dispatch))
+        self.assertEqual(got - reading, set(p.decode()[5:] for p in paths))
 
     def test_a_patch_can_delete_a_file(self):
         before = {"a.c": b"one\ntwo\n", "b.c": b"x\n"}

@@ -4,6 +4,7 @@
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
 import getpass
 import ipaddress
+import json
 import os
 import platform
 import re
@@ -112,7 +113,7 @@ REPORT_LINES = 150
 _IPV4 = re.compile(r'(?<![\d.])(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?![\d.]*\d)')
 _IPV6 = re.compile(r'(?<![\w:])(?=(?:[0-9A-Fa-f]{0,4}:){3})(?:[0-9A-Fa-f]{0,4}:){2,7}[0-9A-Fa-f]{0,4}(?![\w:])')
 _MAC = re.compile(r'(?<![\w:-])(?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}(?![\w:-])')
-_MAIL = re.compile(r'[\w.+-]+@[\w-]+\.[\w.-]+')
+_MAIL = re.compile(r'(?<![\w.+-])[\w.+-]{1,256}@[\w-]{1,256}\.[\w.-]+')     # each letter is looked at once: no hang on a long run
 
 
 def private_text(text, folders=()):
@@ -135,6 +136,14 @@ def private_text(text, folders=()):
         pass
     text = hide(text, platform.node(), '<pc>')
     return _IPV4.sub('<ip>', _IPV6.sub('<ip>', _MAC.sub('<mac>', text)))
+
+
+def json_answer(data):
+    """The JSON of an answer from another device, None when it is none (or nested too deeply)."""
+    try:
+        return json.loads(data.decode('utf-8', 'replace') if isinstance(data, (bytes, bytearray)) else data)
+    except (ValueError, RecursionError):
+        return None
 
 
 class ApiError(Exception):

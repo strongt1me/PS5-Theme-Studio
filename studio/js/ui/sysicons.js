@@ -4,7 +4,7 @@
 import { h, debounce, loadImage } from '../util.js';
 import { icon } from '../icons.js';
 import { t, has as hasText } from '../i18n.js';
-import { api } from '../api.js';
+import { api, errText } from '../api.js';
 import { F } from '../fields.js';
 import { canvasToBlob } from '../gfx.js';
 import { decodeOriented } from './crop.js';
@@ -57,7 +57,7 @@ export function buildSysIcons(ctx) {
       const name = pictureName(new Uint8Array(await blob.arrayBuffer()));
       const res = await s.uploadAsset('icons', new File([blob], name, { type: 'image/png' }));
       s.set(KEY, withIcon(s.get(KEY), id, res.file), { label: `${t('cat.sysicons')}: ${iconLabel(id)}` });
-    } catch (e) { toast(e.message || String(e), { kind: 'err' }); }
+    } catch (e) { if (e.code !== 'aborted') toast(errText(e), { kind: 'err' }); }
     finally { busy = false; if (tile) tile.classList.remove('busy'); }
   }
   const choose = id => { target = id; input.click(); };

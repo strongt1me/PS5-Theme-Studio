@@ -25,6 +25,7 @@ studio/brand.json, the bug report template, both READMEs) and tests/test_release
 """
 import argparse
 import datetime
+import glob
 import hashlib
 import io
 import json
@@ -57,6 +58,7 @@ VERSION_PLACES = [
 ]
 CHANGELOGS = {"en": ("CHANGELOG.md", "## Unreleased"), "de": ("CHANGELOG.de.md", "## Noch nicht veröffentlicht")}
 ELF = os.path.join("release", "ZhiThemes-Creator.elf")
+ELF_RECORD = os.path.join("release", "ZhiThemes-Creator.built.json")  # what the ELF was built from (cmd_build)
 MANIFEST = os.path.join("update", "latest.json")
 MANUAL_META = os.path.join("docs", "manual", "manual.json")
 UPLOAD = os.path.join("release", "upload")
@@ -275,7 +277,7 @@ def release_notes(version=None, root=ROOT):
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | The Studio for Windows, with Python included. Unzip it completely, double-click `Start-Studio.bat`. Nothing to install. |
 | `{asset}` | The PS5 payload (modified ZhiThemes, with Home Screen Manager {hh.VERSION} and LiveShell {hh.LS_VERSION} inside). Load it with your payload loader or payload manager. It updates itself from this repository (*Options > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | The source of the Home Screen Manager {hh.VERSION} inside the payload: [the original]({hh_release}) with the changes of PS5 Theme Studio (only the three fonts with a free license, the fixes of its pull requests 24 and 29, and the Studio's own parts for the start-up sounds, a start without the menu and a start without a certain library; see `STUDIO-CHANGES.md` in it), and in `third_party/liveshell` the unchanged source of the LiveShell {hh.LS_VERSION} inside the payload. It is here because the ELF passes both on (GPL-3.0). |
+| `{hh.SOURCE_NAME}` | The source of the Home Screen Manager {hh.VERSION} inside the payload: [the original]({hh_release}) with the changes of PS5 Theme Studio (only the three fonts with a free license, the fixes of its pull requests 24 and 29, and the Studio's own parts for the start-up sounds, a start without the menu, a start without a certain library, and against changes by other web sites; see `STUDIO-CHANGES.md` in it), and in `third_party/liveshell` the unchanged source of the LiveShell {hh.LS_VERSION} inside the payload. It is here because the ELF passes both on (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | The guides in five languages (see below). |
 | `{SUMS}`, `{SIG}` | Checksums of all files of this release, signed with the key the consoles check updates with. To check a download: `python tools/verify_release.py <folder>` (from this repository). |
 
@@ -317,7 +319,7 @@ PS5 Theme Studio is released under the GPL-3.0. The complete source of this payl
 | --- | --- |
 | `PS5-Theme-Studio-{version}.zip` | Das Studio für Windows, mit Python. Komplett entpacken, `Start-Studio.bat` doppelklicken. Nichts zu installieren. |
 | `{asset}` | Die PS5-Payload (geänderte ZhiThemes, mit Home Screen Manager {hh.VERSION} und LiveShell {hh.LS_VERSION}). Mit deinem Payload-Loader oder Payload Manager laden. Sie aktualisiert sich selbst aus diesem Repository (*Optionen > PS5 Theme Studio > Updates*). |
-| `{hh.SOURCE_NAME}` | Der Quelltext des Home Screen Manager {hh.VERSION} in der Payload: [das Original]({hh_release}) mit den Änderungen von PS5 Theme Studio (nur die drei frei lizenzierten Schriften, die Korrekturen seiner Pull Requests 24 und 29 und die eigenen Teile des Studios für den Startton, den Start ohne Fenster und den Start ohne eine bestimmte Bibliothek; siehe `STUDIO-CHANGES.md` darin), dazu in `third_party/liveshell` der unveränderte Quelltext von LiveShell {hh.LS_VERSION} in der Payload. Er liegt hier, weil die ELF beide weitergibt (GPL-3.0). |
+| `{hh.SOURCE_NAME}` | Der Quelltext des Home Screen Manager {hh.VERSION} in der Payload: [das Original]({hh_release}) mit den Änderungen von PS5 Theme Studio (nur die drei frei lizenzierten Schriften, die Korrekturen seiner Pull Requests 24 und 29 und die eigenen Teile des Studios für den Startton, den Start ohne Fenster, den Start ohne eine bestimmte Bibliothek und gegen Änderungen durch fremde Webseiten; siehe `STUDIO-CHANGES.md` darin), dazu in `third_party/liveshell` der unveränderte Quelltext von LiveShell {hh.LS_VERSION} in der Payload. Er liegt hier, weil die ELF beide weitergibt (GPL-3.0). |
 | `PS5-Theme-Studio-{version}-*.pdf`, `PS5-Theme-Studio-{version}-Docs-HTML.zip` | Die Anleitungen in fünf Sprachen (siehe unten). |
 | `{SUMS}`, `{SIG}` | Prüfsummen aller Dateien dieses Releases, signiert mit dem Schlüssel, mit dem die Konsolen Updates prüfen. Download prüfen: `python tools/verify_release.py <Ordner>` (aus diesem Repository). |
 
@@ -376,6 +378,38 @@ def manifest():
         return json.load(f)
 
 
+def elf_inputs():
+    """one hash of everything here that goes into the ELF, as it is on this PC: build/, the web editor, theme.js"""
+    code, out = git("ls-files", "-z", "--", "build", "app/editor.html", "app/theme.js")
+    names = sorted(n for n in out.split("\0") if n)
+    if code != 0 or not names:
+        fail("git does not list the files of build/ (is this a clone of the repository?)")
+    h = hashlib.sha256()
+    for n in names:
+        h.update(("%s  %s\n" % (sha256_file(path(n)), n)).encode("utf-8"))
+    return h.hexdigest()
+
+
+def record_elf():
+    with open(path(ELF_RECORD.replace(os.sep, "/")), "w", encoding="utf-8", newline="\n") as f:
+        json.dump({"elf": sha256_file(path(ELF.replace(os.sep, "/"))), "inputs": elf_inputs()}, f)
+
+
+def record_problem():
+    """None when the ELF was built (tools/release.py build) from the files as they are now"""
+    again = "build it again (tools/release.py build)"
+    try:
+        with open(path(ELF_RECORD.replace(os.sep, "/")), encoding="utf-8") as f:
+            rec = json.load(f)
+    except (OSError, ValueError):
+        return "%s: no record of what it was built from: %s" % (ELF, again)
+    if rec.get("elf") != sha256_file(path(ELF.replace(os.sep, "/"))):
+        return "%s is not the file the last build wrote: %s" % (ELF, again)
+    if rec.get("inputs") != elf_inputs():
+        return "build/, app/editor.html or app/theme.js changed after %s was built: %s" % (ELF, again)
+    return None
+
+
 def elf_problem():
     """None when release/ZhiThemes-Creator.elf is this release's build, else what is wrong"""
     p = path(ELF.replace(os.sep, "/"))
@@ -388,7 +422,7 @@ def elf_problem():
         make_update.check_elf(data)
     except SystemExit as e:
         return str(e)
-    return None
+    return record_problem()
 
 
 def manifest_problem():
@@ -424,7 +458,9 @@ def changelog_problems():
 
 def dirty():
     """changed files Git sees (release/ and other ignored folders do not count)"""
-    _, out = git("status", "--porcelain")
+    code, out = git("status", "--porcelain")
+    if code != 0:
+        fail("git status does not work here: is this a clone of the repository, and git installed?")
     return [l for l in out.splitlines() if l.strip()]
 
 
@@ -433,10 +469,28 @@ def tag_commit(version):
     return out if code == 0 else None
 
 
-def github_release_exists(version):
-    r = subprocess.run(["gh", "release", "view", "v" + version, "--repo", rel.REPO, "--json", "tagName"],
-                       capture_output=True, text=True, cwd=ROOT)
-    return r.returncode == 0
+def github_release(version):
+    """{file name: "sha256:..."} of the release on GitHub, None when there is none, SystemExit when GitHub cannot be asked"""
+    try:
+        r = subprocess.run(["gh", "release", "view", "v" + version, "--repo", rel.REPO, "--json", "assets"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", cwd=ROOT)
+    except OSError:
+        fail("the GitHub CLI (gh) is not installed")
+    if r.returncode == 0:
+        return {x.get("name"): x.get("digest") or "" for x in json.loads(r.stdout or "{}").get("assets", [])}
+    if "release not found" in r.stderr.lower():
+        return None
+    fail("GitHub did not answer: %s" % (r.stderr.strip() or "gh ended with %d" % r.returncode))
+
+
+def branch_problem():
+    """None when GitHub's branch is an ancestor of HEAD (a push would go through), else what is wrong"""
+    r = subprocess.run(["git", "-C", ROOT, "fetch", "--quiet", "origin", rel.BRANCH], capture_output=True, text=True)
+    if r.returncode != 0:
+        return "git fetch does not reach GitHub: %s" % r.stderr.strip()
+    if git("merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD")[0] != 0:
+        return "GitHub's %s has commits that are not here: git pull first, then stage again" % rel.BRANCH
+    return None
 
 
 # ---------------------------------------------------------------- commands
@@ -460,10 +514,20 @@ def cmd_status(a):
     print("  %-24s %s" % ("tag v" + rel.VERSION, "none" if not tag else ("at HEAD" if tag == head else "at " + tag[:10])))
     staged = os.path.isfile(os.path.join(path(UPLOAD.replace(os.sep, "/")), rel.VERSION, SUMS))
     print("  %-24s %s" % ("staged", "yes, release/upload/%s" % rel.VERSION if staged else "no"))
-    published = github_release_exists(rel.VERSION)
-    print("  %-24s %s" % ("on GitHub", "yes" if published else "no"))
+    try:
+        published = github_release(rel.VERSION) is not None
+        print("  %-24s %s" % ("on GitHub", "yes" if published else "no"))
+    except SystemExit as e:
+        published = None
+        print("  %-24s unknown (%s)" % ("on GitHub", str(e).replace("ERROR: ", "")))
+    if published:
+        code, ahead = git("rev-list", "--count", "origin/%s..HEAD" % rel.BRANCH)
+        if code == 0 and ahead != "0":
+            print("  %-24s %s commits are not on GitHub yet" % (rel.BRANCH, ahead))
     unreleased = any(re.search(r"^%s\s*$" % re.escape(head), read(path(f)), re.M) for f, head in CHANGELOGS.values())
-    if published and not unreleased:
+    if published is None and not unreleased and tag and not changed:
+        nxt = "GitHub could not be asked: gh auth status"
+    elif published and not unreleased:
         nxt = "nothing: %s is out. Next release: write what is new under \"## Unreleased\", then bump" % rel.VERSION
     elif published or version_problems() or changelog_problems():
         nxt = "tools/release.py bump <version> --summary \"...\" --summary-de \"...\""
@@ -514,6 +578,7 @@ def cmd_build(a):
         fail("PowerShell not found (the ELF is built through build/build_elf.ps1 and WSL)")
     step("ELF %s / %d (clean build in WSL)" % (rel.VERSION, rel.BUILD))
     run([ps, "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path("build/build_elf.ps1"), "-Clean"])
+    record_elf()
     problem = elf_problem()
     if problem:
         fail(problem)
@@ -528,17 +593,20 @@ def cmd_build(a):
 
 def cmd_check(a):
     problems = version_problems() + changelog_problems()
-    for p in (elf_problem(), manifest_problem(), reviewed_problem()):
+    for p in (elf_problem(), manifest_problem(), reviewed_problem(), hh.check_source()):
         if p:
             problems.append(p)
     if problems:
         fail("not ready:\n  " + "\n  ".join(problems))
-    print("ok: one version everywhere, changelogs, ELF, update/latest.json, guides reviewed")
+    print("ok: one version everywhere, changelogs, ELF, update/latest.json, guides reviewed, Home Screen Manager's source")
     if a.quick:
         return
     py = [sys.executable, "-I", "-X", "utf8"]
+    node_tests = sorted(glob.glob(path("tests/studio/*.test.mjs")))  # by name: node says "ok" to a pattern that fits nothing
+    if not node_tests:
+        fail("no tests in tests/studio")
     for cmd in (py + ["-m", "unittest", "discover", "-s", "tests"],
-                ["node", "--test", "tests/studio/*.test.mjs"],
+                ["node", "--test"] + [os.path.relpath(p, ROOT) for p in node_tests],
                 py + ["tools/check_studio_i18n.py"],
                 py + ["tools/build_editor.py", "--check"],
                 py + ["tools/build_docs.py", "--check"]):
@@ -646,10 +714,22 @@ def cmd_publish(a):
     _, head = git("rev-parse", "HEAD")
     if tag_commit(v) != head:
         fail("the tag v%s is not on HEAD (tools/release.py stage)" % v)
-    if github_release_exists(v):
-        fail("GitHub has a release v%s already" % v)
+    problem = manifest_problem() or branch_problem()
+    if problem:
+        fail(problem)
     elf_sha = sha256_file(os.path.join(out, rel.ASSET % v))
+    if manifest().get("sha256") != elf_sha:
+        fail("the staged ELF is not the one %s names (tools/release.py stage)" % MANIFEST)
+    # a publish that stopped half-way (no network) goes on here: only with exactly the staged files on GitHub
+    there = github_release(v)
+    if there is not None:
+        want = {os.path.basename(p): "sha256:" + sha256_file(p) for p in files}
+        if there != want:
+            fail("GitHub has a release v%s already, with other files: %s" % (
+                v, ", ".join(sorted(n for n in set(want) | set(there) if want.get(n) != there.get(n))) or "?"))
     print("PS5 Theme Studio %s (build %d) to %s:" % (v, rel.BUILD, rel.REPO))
+    if there is not None:
+        print("  the release is there with every file already: only what is missing follows")
     print("  push tag v%s, release with %d files, then push %s (update/latest.json: the consoles find %s)"
           % (v, len(files), rel.BRANCH, v))
     if not a.yes:
@@ -657,17 +737,18 @@ def cmd_publish(a):
             fail("not published")
     step("push tag v%s" % v)
     run(GIT_PUSH + ["origin", "refs/tags/v%s" % v])
-    step("GitHub release v%s" % v)
-    run(["gh", "release", "create", "v" + v, "--repo", rel.REPO, "--verify-tag", "--title", "PS5 Theme Studio " + v,
-         "--notes-file", os.path.join(out, NOTES)] + files)
+    if there is None:
+        step("GitHub release v%s" % v)
+        run(["gh", "release", "create", "v" + v, "--repo", rel.REPO, "--verify-tag", "--title", "PS5 Theme Studio " + v,
+             "--notes-file", os.path.join(out, NOTES)] + files)
     step("push %s" % rel.BRANCH)
     run(GIT_PUSH + ["origin", rel.BRANCH])
     step("what the consoles will read")
-    r = subprocess.run(["gh", "release", "view", "v" + v, "--repo", rel.REPO, "--json", "assets"],
-                       capture_output=True, text=True, cwd=ROOT)
-    digest = next((x.get("digest", "") for x in json.loads(r.stdout or "{}").get("assets", [])
-                   if x.get("name") == rel.ASSET % v), "")
-    print("  release ELF: %s" % ("ok" if digest == "sha256:" + elf_sha else "UNEXPECTED %r" % digest))
+    digest = (github_release(v) or {}).get(rel.ASSET % v, "")
+    if digest != "sha256:" + elf_sha:
+        fail("the ELF of the release on GitHub is not the staged one (%r): the consoles refuse the update until it is "
+             "replaced (gh release upload v%s <ELF> --clobber)" % (digest, v))
+    print("  release ELF: ok")
     for attempt in range(10):  # raw.githubusercontent.com caches for a few minutes
         try:
             with urllib.request.urlopen(rel.MANIFEST_URL + "?t=%d" % time.time(), timeout=20) as f:
@@ -679,7 +760,7 @@ def cmd_publish(a):
             pass
         time.sleep(30)
     else:
-        print("  update/latest.json on GitHub: not %s yet (cache?); check %s later" % (v, rel.MANIFEST_URL))
+        fail("update/latest.json on GitHub is not %s after five minutes: look at %s" % (v, rel.MANIFEST_URL))
     print("\nhttps://github.com/%s/releases/tag/v%s" % (rel.REPO, v))
 
 

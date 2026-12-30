@@ -2,10 +2,10 @@
 
 import { h, cx, formatBytes, timeAgo, slugName } from '../util.js';
 import { icon, logoMark } from '../icons.js';
-import { t, LANGS, lang, setLang, fmtDate } from '../i18n.js';
-import { api, ApiError } from '../api.js';
+import { t, has, LANGS, lang, setLang, fmtDate } from '../i18n.js';
+import { api, ApiError, errText } from '../api.js';
 import { app, emit, on, setPrefs, refreshPs5, loadThemes, go } from '../state.js';
-import { openDialog, btn, toast, popover } from '../ui/kit.js';
+import { openDialog, btn, toast, popover, fieldLabel, switchBox, confirmDialog } from '../ui/kit.js';
 import { checkTheme, worst } from '../health.js';
 import { PRESETS, presetWallpaper, presetThumbSettings } from '../presets.js';
 import { renderThumb } from '../gfx.js';
@@ -117,7 +117,7 @@ export function ps5Editor({ onChange } = {}) {
   }
   const el = h('div', { class: 'col', style: { gap: '12px' } },
     h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 96px', gap: '10px' } },
-      h('div', null, h('label', { class: 'field-label' }, t('ps5.host')), host), h('div', null, h('label', { class: 'field-label' }, t('ps5.port')), port)),
+      h('div', null, fieldLabel(t('ps5.host'), host), host), h('div', null, fieldLabel(t('ps5.port'), port), port)),
     h('div', { class: 'row', style: { flexWrap: 'wrap' } }, saveBtn, testBtn, findBtn), list, result,
     h('div', { class: 'hint-box' }, icon('info'), h('div', null, t('ps5.help'))));
   host.addEventListener('keydown', e => { if (e.key === 'Enter') test(); });
@@ -139,10 +139,10 @@ export async function openSend(name, session) {
   const health = session ? checkTheme(session, {}) : [];
   const body = h('div', { class: 'col', style: { gap: '16px' } });
   let phase = 'ready'; // ready | off (the themes are off on the PS5: ask first) | sending | done | error
-  let activate = true, turnedOn = false;
+  let activate = true, turnedOn = false, stuck = false;
+  let closed = false; // the dialog can be closed while it sends: the result then comes as a message
   let editing = false; // connection editor open: do not redraw over it
   let dlg;
-  const sendBtn = { label: t('send.send'), kind: 'primary', icon: 'send', close: false, onClick: () => run() };
   /* the stored picture is only renewed when the editor closes: from the editor, draw the look on screen */
   let thumbBox = null, liveThumb = null;
   if (session) {
@@ -172,13 +172,21 @@ export async function openSend(name, session) {
   }
 
   function toggle() {
-    const input = h('input', { type: 'checkbox', role: 'switch', checked: activate, onChange: e => { activate = e.target.checked; if (phase === 'off') { phase = 'ready'; render(); } } });
     return h('div', { class: 'row', style: { padding: '2px' } }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('send.activate')), h('div', { class: 'ctl-note' }, t('send.activate.note'))),
-      h('label', { class: 'switch' }, input, h('span', { class: 'track' }), h('span', { class: 'thumb' })));
+      switchBox(t('send.activate'), activate, on => { activate = on; if (phase === 'off') { phase = 'ready'; render(); } }));
+  }
+
+  function footer() {
+    const over = phase === 'done';
+    dlg.el.querySelector('.dialog-foot').replaceChildren(...[
+      btn(t(over || phase === 'sending' ? 'common.close' : 'common.cancel'), { kind: over ? 'primary' : 'ghost', onClick: () => dlg.close(null) }),
+      over || phase === 'sending' ? null : btn(t('send.send'), { kind: 'primary', icon: 'send', onClick: () => run() })].filter(Boolean));
   }
 
   function render() {
+    if (closed) return;
     editing = false;
+    footer();
     if (phase === 'sending') {
       body.replaceChildren(summary(), h('div', { class: 'col', style: { gap: '9px', padding: '14px 16px', borderRadius: 'var(--r-md)', background: 'var(--accent-soft)' } },
         h('div', { class: 'row' }, h('span', { class: 'spinner' }), h('b', { class: 'grow' }, t('send.sending', { name }))),
@@ -186,7 +194,7 @@ export async function openSend(name, session) {
     } else if (phase === 'done') {
       body.replaceChildren(h('div', { class: 'col', style: { alignItems: 'center', gap: '12px', padding: '14px 0 4px', textAlign: 'center' } },
         h('div', { class: 'check-anim' }, icon('check')), h('h3', { style: { fontSize: 'var(--fs-xl)' } }, t('send.done', { name })),
-        h('p', { class: 'muted' }, t(activate ? 'send.done.active' : turnedOn ? 'send.done.turnedOn' : 'send.done.inactive'))));
+        h('p', { class: 'muted' }, t(stuck ? 'send.done.stuck' : activate ? 'send.done.active' : turnedOn ? 'send.done.turnedOn' : 'send.done.inactive'))));
     } else {
       body.replaceChildren(...[conn(), summary(), toggle(), phase === 'error' ? h('div', { class: 'hint-box err' }, icon('warn'), h('div', null, dlg._err)) : null,
         phase === 'off' ? h('div', { class: 'hint-box warn', role: 'alert' }, icon('warn'), h('div', { class: 'grow col', style: { gap: '10px', alignItems: 'flex-start' } },
@@ -201,30 +209,28 @@ export async function openSend(name, session) {
   }
 
   async function run(turnOn = false) {
-    if (phase === 'sending') return false;
-    if (app.ps5.status === 'unset' || !app.ps5.cfg.host) { editConn(); return false; }
+    if (phase === 'sending') return;
+    if (app.ps5.status === 'unset' || !app.ps5.cfg.host) { editConn(); return; }
     phase = 'sending'; render();
     try {
       const r = await api.ps5Send(name, activate, turnOn);
-      if (r && r.reason === 'themes-off') { phase = 'off'; render(); return false; }
-      if (!r || r.ok === false) { phase = 'error'; dlg._err = t(`send.err.${(r && r.reason) || 'failed'}`) + (r && r.message ? ` (${r.message})` : ''); render(); return false; }
-      turnedOn = !!r.turnedOn;
-      phase = 'done'; render();
-      dlg.setFooter([{ label: t('common.close'), kind: 'primary' }]);
-      refreshPs5();
-    } catch (e) { phase = 'error'; dlg._err = e.message; render(); }
-    return false;
+      if (r && r.reason === 'themes-off') phase = 'off';
+      else if (!r || r.ok === false) { phase = 'error'; const key = `send.err.${(r && r.reason) || 'failed'}`; dlg._err = t(has(key) ? key : 'send.err.failed') + (r && r.message ? ` (${r.message})` : ''); }
+      else {
+        phase = 'done'; turnedOn = !!r.turnedOn;
+        stuck = !activate && !!r.activated; /* it should not have become the active theme, but switching back failed */
+        refreshPs5();
+      }
+    } catch (e) { phase = 'error'; dlg._err = errText(e); }
+    render();
+    if (closed) toast(phase === 'done' ? t('send.done', { name }) : phase === 'off' ? t('send.off') : `${name}: ${dlg._err}`, { kind: phase === 'done' ? 'ok' : 'err', timeout: 9000 });
   }
 
-  dlg = openDialog({ title: t('send.title'), icon: 'send', body, actions: [{ label: t('common.cancel'), kind: 'ghost', value: null }, sendBtn] });
-  dlg.setFooter = list => {
-    const foot = dlg.el.querySelector('.dialog-foot');
-    foot.replaceChildren(...list.map(a => btn(a.label, { kind: a.kind, onClick: () => dlg.close(true) })));
-  };
+  dlg = openDialog({ title: t('send.title'), icon: 'send', body, actions: [{ label: t('common.cancel'), kind: 'ghost', value: null }] });
   render();
   // Follow the connection status while the dialog is open (a check may already be running).
   const off = on('ps5', () => { if (!editing && (phase === 'ready' || phase === 'off' || phase === 'error')) render(); });
-  dlg.result.then(off);
+  dlg.result.then(() => { closed = true; off(); });
   refreshPs5();
   return dlg.result;
 }
@@ -249,10 +255,10 @@ export function openHistory(anchor, session) {
     el.append(h('div', { class: 'menu-title' }, t('history.title')));
     if (!rows.length) el.append(h('div', { class: 'dim', style: { padding: '10px' } }, t('history.empty')));
     rows.forEach((e, i) => {
-      el.append(h('button', { class: 'menu-item', onClick: () => { session.rewindTo(session.undoStack.length - 1 - i); p.close(); } },
+      el.append(h('button', { class: 'menu-item', type: 'button', onClick: () => { session.rewindTo(session.undoStack.length - 1 - i); p.close(); } },
         icon(i === 0 ? 'dot' : 'history'), h('span', { class: 'grow' }, e.label), h('span', { class: 'dim', style: { fontSize: 'var(--fs-xs)' } }, timeAgo(e.time / 1000, lang()))));
     });
-  }, { side: 'top', align: 'start' });
+  }, { side: 'top', align: 'start', label: t('history.title') });
 }
 
 // ---------------------------------------------------------------- new theme
@@ -270,9 +276,10 @@ export function openNewTheme({ presetId = '' } = {}) {
     cv.style.width = '100%'; cv.style.height = '100%';
     return { id: p.id, el: b };
   });
+  const starts = h('div', { class: 'opt-grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' } }, cards.map(c => c.el));
   const body = h('div', { class: 'col', style: { gap: '16px' } },
-    h('div', null, h('label', { class: 'field-label' }, t('new.name')), input, err),
-    h('div', null, h('label', { class: 'field-label' }, t('new.start')), h('div', { class: 'opt-grid', style: { gridTemplateColumns: 'repeat(auto-fill, minmax(150px, 1fr))' } }, cards.map(c => c.el))));
+    h('div', null, fieldLabel(t('new.name'), input), input, err),
+    h('div', null, fieldLabel(t('new.start'), starts), starts));
   const dlg = openDialog({
     title: t('new.title'), icon: 'plus', body, size: 'wide',
     actions: [{ label: t('common.cancel'), kind: 'ghost', value: null }, { label: t('new.create'), kind: 'primary', close: false, onClick: () => submit() }],
@@ -286,10 +293,10 @@ export function openNewTheme({ presetId = '' } = {}) {
     try {
       const made = await api.createTheme({ name, author: app.prefs.author ?? app.brand.author, settings: {} });
       await loadThemes();
-      app.pendingPreset = chosen || '';
+      app.pendingPreset = chosen ? { theme: made.name || name, id: chosen } : null;
       dlg.close({ name: made.name || name });
       go(`/edit/${encodeURIComponent(made.name || name)}`);
-    } catch (e) { err.textContent = e.code === 'exists' || e.status === 409 ? t('new.exists') : e.message; err.hidden = false; return false; } finally { creating = false; }
+    } catch (e) { err.textContent = errText(e); err.hidden = false; return false; } finally { creating = false; }
     return true;
   }
   input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
@@ -297,6 +304,9 @@ export function openNewTheme({ presetId = '' } = {}) {
   setTimeout(() => input.focus(), 40);
   return dlg.result;
 }
+
+/** a few names of a list, for a message */
+const names = list => list.slice(0, 5).join(', ') + (list.length > 5 ? ' …' : '');
 
 // ---------------------------------------------------------------- import
 export async function importFiles(files) {
@@ -308,8 +318,9 @@ export async function importFiles(files) {
       const r = await api.importPack(f);
       const name = r.theme || r.name;   // each toast opens its own theme
       last = name;
-      toast(t('import.ok', { name }), { kind: 'ok', action: { label: t('common.open'), onClick: () => go(`/edit/${encodeURIComponent(name)}`) } });
-    } catch (e) { toast(t('import.fail', { name: f.name, msg: e.message }), { kind: 'err' }); }
+      const left = r.left || [];
+      toast(left.length ? t('import.left', { name, files: names(left) }) : t('import.ok', { name }), { kind: left.length ? 'warn' : 'ok', timeout: left.length ? 9000 : undefined, action: { label: t('common.open'), onClick: () => go(`/edit/${encodeURIComponent(name)}`) } });
+    } catch (e) { toast(t('import.fail', { name: f.name, msg: errText(e) }), { kind: 'err' }); }
   }
   await loadThemes();
   return last;
@@ -334,6 +345,9 @@ export function openSettings(tab = 'general') {
   const dlg = openDialog({ title: t('settings.title'), icon: 'settings', body: h('div', null, tabs, body), size: 'wide', actions: [{ label: t('common.close'), kind: 'primary', value: true }] });
 
   function render() {
+    dlg.el.querySelector('.dialog-head h2').textContent = t('settings.title'); /* the language can change in here */
+    dlg.el.querySelector('.dialog-head button').setAttribute('aria-label', t('common.close'));
+    dlg.el.querySelector('.dialog-foot button span').textContent = t('common.close');
     tabs.replaceChildren(...defs.map(([id, key]) => h('button', { role: 'tab', 'aria-selected': String(cur === id), onClick: () => { cur = id; render(); } }, t(key))));
     body.replaceChildren(cur === 'general' ? general() : cur === 'ps5' ? ps5Editor().el : cur === 'library' ? library() : aboutContent());
   }
@@ -346,16 +360,30 @@ export function openSettings(tab = 'general') {
     const hues = [[218, '#5b9bff'], [255, '#8b7bff'], [172, '#2dd4bf'], [14, '#ff7a59'], [330, '#ff5fa8']];
     const author = h('input', { class: 'input', value: app.prefs.author ?? app.brand.author, maxlength: 40, 'aria-label': t('settings.author') });
     author.addEventListener('change', () => setPrefs({ author: author.value.trim() }));
+    const langs = h('div', { class: 'lang-grid' }, LANGS.map(l => h('button', { class: 'lang-btn', type: 'button', lang: l.code, 'aria-pressed': String(lang() === l.code),
+      onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); emit('lang', l.code); render(); } }, h('div', null, l.native, h('small', null, l.code.toUpperCase())))));
+    const looks = seg([['dark', t('settings.dark')], ['light', t('settings.light')], ['system', t('settings.system')]], app.prefs.appearance || 'dark', v => setPrefs({ appearance: v }));
+    const accents = h('div', { class: 'swatches' }, hues.map(([hue, col]) => { const on = (app.prefs.accentHue ?? 218) === hue;
+      return h('button', { class: cx('swatch', on && 'on'), type: 'button', style: { background: col, width: '30px', height: '30px' }, 'aria-label': col, 'aria-pressed': String(on), onClick: () => { setPrefs({ accentHue: hue }); render(); } }); }));
+    const row = (key, checked, onChange) => h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t(key)), h('div', { class: 'ctl-note' }, t(`${key}.note`))),
+      switchBox(t(key), checked, onChange));
     return h('div', { class: 'col', style: { gap: '22px' } },
-      h('div', null, h('label', { class: 'field-label' }, t('settings.language')), h('div', { class: 'lang-grid' }, LANGS.map(l => h('button', { class: 'lang-btn', type: 'button', 'aria-pressed': String(lang() === l.code),
-        onClick: async () => { await setLang(l.code); setPrefs({ lang: l.code }); emit('lang', l.code); render(); } }, h('div', null, l.native, h('small', null, l.code.toUpperCase())))))),
-      h('div', null, h('label', { class: 'field-label' }, t('settings.appearance')), seg([['dark', t('settings.dark')], ['light', t('settings.light')], ['system', t('settings.system')]], app.prefs.appearance || 'dark', v => setPrefs({ appearance: v }))),
-      h('div', null, h('label', { class: 'field-label' }, t('settings.accent')), h('div', { class: 'swatches' }, hues.map(([hue, col]) => h('button', { class: cx('swatch', (app.prefs.accentHue ?? 218) === hue && 'on'), type: 'button', style: { background: col, width: '30px', height: '30px' }, 'aria-label': col, onClick: () => { setPrefs({ accentHue: hue }); render(); } })))),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('settings.motion')), h('div', { class: 'ctl-note' }, t('settings.motion.note'))),
-        h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', checked: !!app.prefs.reduceMotion, onChange: e => setPrefs({ reduceMotion: e.target.checked }) }), h('span', { class: 'track' }), h('span', { class: 'thumb' }))),
-      h('div', { class: 'row' }, h('div', { class: 'grow' }, h('b', { style: { fontWeight: 560 } }, t('settings.updates')), h('div', { class: 'ctl-note' }, t('settings.updates.note'))),
-        h('label', { class: 'switch' }, h('input', { type: 'checkbox', role: 'switch', 'aria-label': t('settings.updates'), checked: app.prefs.updateCheck !== false, onChange: e => setPrefs({ updateCheck: e.target.checked }) }), h('span', { class: 'track' }), h('span', { class: 'thumb' }))),
-      h('div', null, h('label', { class: 'field-label' }, t('settings.author')), author, h('div', { class: 'field-help' }, t('settings.author.help'))));
+      h('div', null, fieldLabel(t('settings.language'), langs), langs),
+      h('div', null, fieldLabel(t('settings.appearance'), looks), looks),
+      h('div', null, fieldLabel(t('settings.accent'), accents), accents),
+      row('settings.motion', app.prefs.reduceMotion, on => setPrefs({ reduceMotion: on })),
+      row('settings.updates', app.prefs.updateCheck !== false, on => setPrefs({ updateCheck: on })),
+      h('div', null, fieldLabel(t('settings.author'), author), author, h('div', { class: 'field-help' }, t('settings.author.help'))));
+  }
+
+  /* a theme that cannot be packed (a file is locked, a picture too big) is said before the download, not found out later */
+  async function backup() {
+    try {
+      const { left } = await api.backupCheck();
+      if (left.length && !(await confirmDialog({ title: t('settings.backup'), icon: 'warn', message: t('settings.backup.left', { names: names(left.map(x => x.name)) }), confirmLabel: t('settings.backup.go') }))) return;
+      const a = h('a', { href: api.backupUrl(), download: 'ps5-theme-studio-backup.zip' });
+      document.body.append(a); a.click(); a.remove();
+    } catch (e) { toast(errText(e), { kind: 'err' }); }
   }
 
   function library() {
@@ -363,11 +391,18 @@ export function openSettings(tab = 'general') {
     return h('div', { class: 'col', style: { gap: '18px' } },
       h('dl', { class: 'kv' }, h('dt', null, t('settings.themes')), h('dd', null, String(app.themes.length)), h('dt', null, t('settings.dataDir')), h('dd', { class: 'mono', style: { fontSize: 'var(--fs-sm)' } }, info.dataDir || '—')),
       h('div', { class: 'row', style: { flexWrap: 'wrap' } },
-        h('a', { class: 'btn', href: api.backupUrl(), download: 'ps5-theme-studio-backup.zip' }, icon('export'), t('settings.backup')),
+        btn(t('settings.backup'), { icon: 'export', onClick: () => backup() }),
         btn(t('settings.restore'), { icon: 'import', onClick: async () => {
           const [f] = await pickFiles('.zip');
           if (!f) return;
-          try { const r = await api.restore(f); await loadThemes(); toast(t('settings.restored', { n: (r.restored || []).length }), { kind: 'ok' }); render(); } catch (e) { toast(e.message, { kind: 'err' }); }
+          try {
+            const r = await api.restore(f);
+            await loadThemes();
+            toast(t('settings.restored', { n: (r.restored || []).length }), { kind: 'ok' });
+            if ((r.failed || []).length) toast(t('settings.restore.failed', { names: names(r.failed.map(x => x.file)) }), { kind: 'err', timeout: 20000 });
+            if ((r.incomplete || []).length) toast(t('settings.restore.incomplete', { names: names(r.incomplete.map(x => x.theme)) }), { kind: 'warn', timeout: 20000 });
+            render();
+          } catch (e) { toast(errText(e), { kind: 'err' }); }
         } }),
         h('a', { class: 'btn ghost', href: '/classic', target: '_blank', rel: 'noopener' }, icon('sliders'), t('settings.classic'))),
       h('p', { class: 'ctl-note' }, t('settings.classic.note')),

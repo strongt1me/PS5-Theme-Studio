@@ -5,7 +5,7 @@ import { h, cx } from '../util.js';
 import { icon } from '../icons.js';
 import { t } from '../i18n.js';
 import { api } from '../api.js';
-import { openDialog, btn } from '../ui/kit.js';
+import { openDialog, btn, fieldLabel } from '../ui/kit.js';
 import { FORMATS, FORMAT_KEYS } from '../covers-model.js';
 
 const KEY_PAGE = 'https://www.steamgriddb.com/profile/preferences/api';
@@ -21,9 +21,12 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
   let busy = '';          // '' | 'search' | 'grids' | 'pick'
   let error = '';
   let seq = 0;            // answers of old requests are ignored
+  let closed = false;
 
   const body = h('div', { class: 'col sg' });
   const dlg = openDialog({ title: t('covers.sgdb.title'), icon: 'search', size: 'wide', body, actions: [{ label: t('common.close'), kind: 'ghost', value: null }] });
+
+  dlg.result.then(() => { closed = true; seq++; });
 
   const fail = e => { error = (e && e.message) || t('covers.error'); };
 
@@ -54,13 +57,15 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
   }
 
   async function use(item) {
+    const as = fmt;         // the format it was shown in, whatever is picked while it loads
     busy = 'pick'; error = ''; render();
     try {
       const r = await fetch(api.sgdbImgUrl(item.url));
       if (!r.ok) throw new Error(t('covers.sgdb.downloadFail'));
       const blob = await r.blob();
+      if (closed) return;
       busy = ''; render();
-      if (await onPick(blob, fmt)) dlg.close(true);
+      if (await onPick(blob, as)) dlg.close(true);
     } catch (e) { fail(e); busy = ''; render(); }
   }
 
@@ -89,7 +94,7 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
     return [
       h('div', { class: 'hint-box' }, icon('info'), h('div', null, h('b', { style: { display: 'block', color: 'var(--text)' } }, t('covers.sgdb.key.title')), t('covers.sgdb.key.help'))),
       h('ol', { class: 'sg-steps' }, ['covers.sgdb.step1', 'covers.sgdb.step2', 'covers.sgdb.step3'].map(k => h('li', null, t(k)))),
-      h('div', null, h('label', { class: 'field-label' }, t('covers.sgdb.key.label')), h('div', { class: 'row' }, input, btn(t('covers.sgdb.key.save'), { kind: 'primary', onClick: () => saveKey(input), cls: busy === 'key' ? 'busy' : '' }))),
+      h('div', null, fieldLabel(t('covers.sgdb.key.label'), input), h('div', { class: 'row' }, input, btn(t('covers.sgdb.key.save'), { kind: 'primary', onClick: () => saveKey(input), cls: busy === 'key' ? 'busy' : '' }))),
       h('div', { class: 'row' }, h('a', { class: 'btn sm', href: KEY_PAGE, target: '_blank', rel: 'noopener' }, icon('link'), t('covers.sgdb.open')),
         set && h('button', { class: 'btn sm ghost', type: 'button', onClick: () => { showKey = false; render(); } }, t('common.back')),
         set && h('button', { class: 'btn sm danger', type: 'button', style: { marginLeft: 'auto' }, onClick: removeKey }, t('covers.sgdb.key.remove'))),
@@ -125,8 +130,8 @@ export function openSgdb({ game, format, hasKey, onKey, onPick }) {
     return [
       h('div', { class: 'row' }, h('div', { class: 'search grow' }, icon('search'), input), btn(t('covers.sgdb.go'), { kind: 'primary', onClick: search, cls: busy === 'search' ? 'busy' : '' }),
         btn('', { icon: 'settings', iconOnly: true, kind: 'ghost', title: t('covers.sgdb.key.change'), onClick: () => { showKey = true; render(); } })),
-      h('div', { class: 'cv-fmts' }, FORMAT_KEYS.map(k => h('button', { class: cx('chip', fmt === k && 'on'), type: 'button', 'aria-pressed': String(fmt === k), onClick: () => { fmt = k; page = 0; grids(); } }, t(`covers.format.${k}`)))),
-      games && games.length > 1 ? h('div', { class: 'sg-games' }, games.map(g => h('button', { class: cx('chip', cur && cur.id === g.id && 'on'), type: 'button', onClick: () => { cur = g; page = 0; grids(); } }, g.name))) : null,
+      h('div', { class: 'cv-fmts' }, FORMAT_KEYS.map(k => h('button', { class: cx('chip', fmt === k && 'on'), type: 'button', disabled: busy === 'pick', 'aria-pressed': String(fmt === k), onClick: () => { fmt = k; page = 0; grids(); } }, t(`covers.format.${k}`)))),
+      games && games.length > 1 ? h('div', { class: 'sg-games' }, games.map(g => h('button', { class: cx('chip', cur && cur.id === g.id && 'on'), type: 'button', disabled: busy === 'pick', onClick: () => { cur = g; page = 0; grids(); } }, g.name))) : null,
       resultsView(),
       pager,
       busy === 'pick' ? h('div', { class: 'row dim' }, h('span', { class: 'spinner' }), t('covers.sgdb.downloading')) : null,

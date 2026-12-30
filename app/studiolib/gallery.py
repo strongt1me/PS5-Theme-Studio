@@ -38,7 +38,7 @@ MAX_PACKAGE_JSON = 6 << 20      # a submission with its preview (base64)
 GALLERY_CACHE_SEC = 300
 GALLERY_READ_SEC = 60          # the list or a preview, in all
 GALLERY_INSTALL_SEC = 1800     # a theme file, in all
-GALLERY_ID = re.compile(r'[a-z0-9][a-z0-9-]{0,47}')
+GALLERY_ID = re.compile(r'(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9-]{0,47}')     # no name Windows keeps for itself
 GALLERY_PATH = re.compile(r'[A-Za-z0-9][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9][A-Za-z0-9._-]{0,99}){0,3}')
 GALLERY_PREVIEW = {'png': ('image/png', (b'\x89PNG\r\n\x1a\n',)), 'jpg': ('image/jpeg', (b'\xff\xd8\xff',)),
                    'jpeg': ('image/jpeg', (b'\xff\xd8\xff',)), 'webp': ('image/webp', (b'RIFF',))}

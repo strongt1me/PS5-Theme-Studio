@@ -11,7 +11,6 @@ from unittest import mock
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), 'app'))
 sys.path.insert(0, HERE)
-import server  # noqa: E402
 from studiolib import home as home_part  # noqa: E402
 from homescreen_standin import HomeScreen, VIDEO_DIR  # noqa: E402
 from test_api_v1 import ApiCase, closed_port  # noqa: E402

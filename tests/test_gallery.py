@@ -300,7 +300,7 @@ class AddThemeTool(unittest.TestCase):
         with open(not_zip, 'wb') as f:
             f.write(b'hello')
         base = ['--name', 'N', '--author', 'a', '--license', 'MIT']
-        for args in ([SAMPLES[0], '--id', 'Bad_Id'] + base, [not_zip, '--id', 'x'] + base,
+        for args in ([SAMPLES[0], '--id', 'Bad_Id'] + base, [SAMPLES[0], '--id', 'con'] + base, [not_zip, '--id', 'x'] + base,
                      [SAMPLES[0], '--id', 'x', '--preview', bad_pic] + base,
                      [SAMPLES[0], '--id', 'x', '--name', 'n' * 61, '--author', 'a', '--license', 'MIT']):
             r = self.run_tool(repo, *args)

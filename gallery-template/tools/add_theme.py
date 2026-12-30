@@ -7,7 +7,8 @@
   python -I -X utf8 tools/add_theme.py . --package gallery-neon-night.zip
 
 The second form takes the ZIP that "Submit your own theme" in PS5 Theme Studio makes (theme, picture and
-theme-info.json); --id, --name, --author, --license and --description given as well replace what it says.
+theme-info.json); --id, --name, --author, --license and --description given as well replace what it says. When its id
+is taken by a theme of another author it stops: give it another --id, or --replace when it is meant to replace that one.
 
 Copies the theme to themes/<id>.ztheme and the picture to previews/<id>.<ext>, and writes its entry with size and
 SHA-256 into index.json, so PS5 Theme Studio loads only exactly this file. The rules are the ones the Studio
@@ -27,7 +28,7 @@ import zipfile
 MAX_FILE = 100 << 20        # GitHub does not take bigger files (without LFS, which raw addresses do not serve)
 MAX_PREVIEW = 4 << 20
 LANGS = ('de', 'es', 'fr', 'it')
-ID = re.compile(r'[a-z0-9][a-z0-9-]{0,47}')
+ID = re.compile(r'(?!(?:con|prn|aux|nul|com[1-9]|lpt[1-9])$)[a-z0-9][a-z0-9-]{0,47}')     # no name Windows keeps for itself
 PREVIEW = {'png': (b'\x89PNG\r\n\x1a\n',), 'jpg': (b'\xff\xd8\xff',), 'jpeg': (b'\xff\xd8\xff',), 'webp': (b'RIFF',)}
 LIMITS = {'name': 60, 'author': 60, 'license': 40}
 
@@ -104,6 +105,7 @@ def run(argv, tmp):
     ap.add_argument('--author')
     ap.add_argument('--license', help='e.g. "CC BY 4.0"; the pictures and music must allow it too')
     ap.add_argument('--preview', help='a picture of the theme (.png .jpg .webp, 16:9, 4 MB at most)')
+    ap.add_argument('--replace', action='store_true', help='with --package: replace the theme of another author too')
     ap.add_argument('--description', default='', help='English, 300 letters at most')
     for code in LANGS:
         ap.add_argument('--description-' + code, default='', help='the description in this language (optional)')
@@ -150,6 +152,10 @@ def run(argv, tmp):
         idx = {'format': 1, 'themes': []}
     if idx.get('format') != 1 or not isinstance(idx.get('themes'), list):
         return fail('index.json is not a gallery list (format 1)')
+    old = next((e for e in idx['themes'] if isinstance(e, dict) and e.get('id') == a.id), None)
+    if a.package and old and old.get('author') != a.author and not a.replace:
+        return fail('the id %s belongs to "%s" by %s already: give another --id, or --replace to replace that theme'
+                    % (a.id, old.get('name'), old.get('author')))
 
     desc = {'en': a.description} if a.description else {}
     for code in LANGS:
@@ -170,12 +176,11 @@ def run(argv, tmp):
     shutil.copyfile(a.theme, os.path.join(a.gallery, entry['file']))
     if a.preview:
         os.makedirs(os.path.join(a.gallery, 'previews'), exist_ok=True)
-        for old in ('png', 'jpg', 'jpeg', 'webp'):         # a new picture of another type replaces the old one
-            p = os.path.join(a.gallery, 'previews', '%s.%s' % (a.id, old))
-            if old != ext and os.path.exists(p):
+        for kind in ('png', 'jpg', 'jpeg', 'webp'):         # a new picture of another type replaces the old one
+            p = os.path.join(a.gallery, 'previews', '%s.%s' % (a.id, kind))
+            if kind != ext and os.path.exists(p):
                 os.remove(p)
         shutil.copyfile(a.preview, os.path.join(a.gallery, entry['preview']))
-    old = next((e for e in idx['themes'] if isinstance(e, dict) and e.get('id') == a.id), None)
     if old and old.get('added'):
         entry['added'] = old['added']
     idx['themes'] = [e for e in idx['themes'] if not (isinstance(e, dict) and e.get('id') == a.id)] + [entry]

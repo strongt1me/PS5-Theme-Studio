@@ -2,6 +2,7 @@
 
 import { contrast, hexToRgb, luminance } from './util.js';
 import { effective } from './fields.js';
+import { fmtNumber } from './i18n.js';
 import { parseSysIcons, withIcon } from './sysicons-model.js';
 
 const MB = 1024 * 1024;
@@ -39,7 +40,7 @@ export function checkTheme(session, ctx = {}) {
     const wall = { r: ctx.wallLuminance * 255, g: ctx.wallLuminance * 255, b: ctx.wallLuminance * 255 };
     for (const [key, id] of [['tabsColor', 'contrast.tabs'], ['nameCopyColor', 'contrast.title'], ['clockColor', 'contrast.clock']]) {
       const c = hexToRgb(e(key));
-      if (c && contrast(c, wall) < 3) add('warn', id, { ratio: contrast(c, wall).toFixed(1) });
+      if (c && contrast(c, wall) < 3) add('warn', id, { ratio: fmtNumber(contrast(c, wall), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
     }
     const dim = Number(e('bgDim')) || 0;
     if (ctx.wallLuminance > 0.55 && dim < 0.2) add('info', 'contrast.bright');

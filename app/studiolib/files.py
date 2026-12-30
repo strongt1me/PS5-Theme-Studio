@@ -8,6 +8,8 @@ import sys
 import tempfile
 import threading
 import time
+import zipfile
+import zlib
 from collections import deque
 
 from .base import FORK_NAME, MAX_TEXT, NAME_CHARS, WIN_RESERVED, ZT_AUTHOR, ZT_HOME, ZT_NAME
@@ -160,40 +162,63 @@ def temp_beside(path, suffix='.tmp'):
     return tempfile.mkstemp(prefix='.%s.' % os.path.basename(path)[:40], suffix=suffix, dir=d)
 
 
-def replace_retry(src, dst, tries=20):
-    """os.replace(). On Windows it fails while another thread has dst open (a reader, a
-    download streaming it): tried again for about a second."""
+def retry_locked(do, tries=20):
+    """do(). On Windows a file cannot be read, replaced or renamed for a moment while another thread or a virus
+    scanner has it open: tried again for about a second, then the error is raised."""
     for i in range(tries):
         try:
-            os.replace(src, dst)
-            return
+            return do()
         except PermissionError:
             if i == tries - 1:
                 raise
             time.sleep(0.05)
 
 
+def replace_retry(src, dst, tries=20):
+    """os.replace() of a file that others may read at this moment."""
+    retry_locked(lambda: os.replace(src, dst), tries)
+
+
+def rename_retry(src, dst):
+    """os.rename() of a theme's folder: on Windows it fails while a file in it is open."""
+    retry_locked(lambda: os.rename(src, dst))
+
+
+# what reading a damaged or crafted ZIP raises (EOFError: data that ends early, ValueError: a name that is not UTF-8)
+ZIP_ERRORS = (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, EOFError, ValueError, zlib.error)
+
+
 def zip_entry_count(path):
-    """The entry count in a ZIP's end record, read before zipfile parses the whole central
-    directory (a small file with millions of entries would take gigabytes); -1 when unreadable.
-    0xFFFF (ZIP64 with more entries) is above every limit here anyway."""
+    """How many entries a ZIP can have, from its end record, read before zipfile parses the whole central
+    directory (a file with millions of entries would take gigabytes); -1 when there is no end record that
+    zipfile and this function read the same way."""
     try:
         with open(path, 'rb') as f:
             f.seek(0, 2)
             size = f.tell()
-            back = min(size, 65536 + 22)
+            back = min(size, 65536 + 22 + 76)
             f.seek(size - back)
             tail = f.read(back)
     except OSError:
         return -1
-    at = tail.rfind(b'PK\x05\x06')
+    # as zipfile: the last 22 bytes when they are an end record without a comment, else the last one before a comment
+    at = len(tail) - 22
+    if at < 0 or tail[at:at + 4] != b'PK\x05\x06' or tail[-2:] != b'\0\0':
+        at = tail.rfind(b'PK\x05\x06')
     if at < 0 or len(tail) - at < 22:
         return -1
-    count = int.from_bytes(tail[at + 10:at + 12], 'little')
+
+    def num(pos, n):
+        return int.from_bytes(tail[pos:pos + n], 'little')
     # zipfile does not trust the count: it parses the whole central directory, whose size is here too.
     # Every entry there takes 46 bytes at least, so that size also bounds the real count.
-    cd_size = int.from_bytes(tail[at + 12:at + 16], 'little')
-    return max(count, cd_size // 46)
+    count = max(num(at + 10, 2), num(at + 12, 4) // 46)
+    if at >= 20 and tail[at - 20:at - 16] == b'PK\x06\x07':      # ZIP64: its own end record counts, not this one
+        end = at - 76
+        if end < 0 or tail[end:end + 4] != b'PK\x06\x06':
+            return -1
+        count = max(num(end + 32, 8), num(end + 40, 8) // 46)
+    return count
 
 
 def same_name(a, b):
@@ -224,10 +249,14 @@ def write_atomic(path, data):
 
 
 def read_text_file(path, limit=MAX_TEXT):
-    try:
+    """The text of a file, '' when there is none. A file that is there and cannot be read raises OSError: taken
+    for empty, a theme would open without its settings and the next save would wipe them."""
+    def read():
         with open(path, 'rb') as f:
             return f.read(limit).decode('utf-8', 'replace')
-    except OSError:
+    try:
+        return retry_locked(read)
+    except (FileNotFoundError, NotADirectoryError):
         return ''
 
 
@@ -243,6 +272,9 @@ def list_files(directory):
 
 class Refuse(Exception):
     pass
+
+
+LOG_LINE_MAX = 2000         # letters of one line: a value of a foreign theme can be megabytes long
 
 
 class Log:
@@ -264,6 +296,8 @@ class Log:
                     sys.version.split()[0]), stamp=False)
 
     def add(self, text, stamp=True):
+        if len(text) > LOG_LINE_MAX:
+            text = text[:LOG_LINE_MAX] + ' ... (%d letters)' % len(text)
         line = ('[%s] ' % time.strftime('%H:%M:%S') if stamp else '') + text
         with self.lock:
             self.lines.append(line)

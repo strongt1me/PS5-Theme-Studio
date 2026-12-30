@@ -107,8 +107,9 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
 13. theme_web.cpp  Web pages cannot change anything through the editor's server (CSRF): a browser
                    sends an Origin header with every POST, so a request that is not a GET is taken
                    only without one (the Studio and other tools on the PC send none) or from this
-                   server's own page (Origin http://<Host>), and only when Host is an address or
-                   localhost, not a name a web site could point at the console (DNS rebinding).
+                   server's own page (Origin http://<Host>), and only when Host is an address or a name
+                   that only the network at home can have (without a dot, or below .local, .fritz.box and
+                   the like), not a name a web site could point at the console (DNS rebinding).
                    The original took such requests from any page open in any browser on the
                    network (delete or overwrite themes, change theme.js).
 14. main.cpp, injector.c, libNineS main.c
@@ -136,6 +137,47 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    other side's jump changes, and its function is called next, the way LiveShell does
                    it with ours. Not when an older theme module is still in (its RunScript hook is
                    there): then everything is left alone as before.
+17. homeui_js_inject.cpp
+                   the list of the PS5's fonts is made by one thread at a time. The original filled it
+                   without a lock: two apps of the ShellUI that started at the same moment wrote into the
+                   same list, and the ShellUI could crash.
+18. main.cpp       a module that is busy is not taken for one that is not there. The module's server answers
+                   one request after the other; during a long one (a video being uploaded) it takes a
+                   connection but says nothing for longer than the 3 s the original waited, and a second
+                   module went in next to it (two of them crash the ShellUI). Now only a refused connection
+                   means "no module", and only when none put in before is still starting (it opens its port
+                   last, after the themes of the Install folder). A busy one is waited for, on one connection
+                   and for as long as it takes; the payload says so once. After a wait it looks again at
+                   everything it had looked at before (the browser, the ShellUI, another HEN); a ShellUI that
+                   is restarting is waited for (up to 2 min). It stops waiting when another HEN or a newer
+                   payload was loaded, and a payload that is not the newest one any more puts no module in and
+                   sends none away. The answer to POST /quit is waited for as
+                   well: it comes after the wallpaper video and the downloads have ended, up to 10 s later,
+                   and the original then said that an old OnionHEN theme was active, with no theme until a
+                   restart. The hooks go out at once; an install that runs in the module ends before it
+                   answers (zt_install.cpp, theme_web.cpp, prx.cpp): the next module deletes what it finds half
+                   done.
+19. main.cpp       the look for another HEN is repeated right before the module goes in. The original looked
+                   only before it waited for the PS5 browser to close, which has no time limit: one loaded
+                   in the meantime shared the ShellUI with ours.
+20. zt_storage.cpp, zt_storage.hpp, zt_theme_json.cpp, zt_install.cpp
+                   a theme is installed beside the others and takes its place when all of its files are
+                   written. The original emptied the old theme first; with no space left on the PS5 (or the
+                   PS5 switched off) its pictures were gone, the new ones cut, and it still said that all was
+                   well. Now the old theme stays as it was, and the reason is given; so too when the pack cannot
+                   be read to its end (damaged, or the USB stick was taken out). Files of the user in the
+                   theme's folder move to the new one. What an interrupted install left behind is put back or
+                   cleaned up at the next start; only folders called .zt-new-<theme> and .zt-old-<theme> are
+                   touched.
+21. zt_storage.cpp, zt_mosaic.cpp
+                   active_theme.txt is written only when it changes, and into a second file first. The
+                   original wrote it at every start of the module; with the PS5 switched off in that moment
+                   it was empty, and the next start showed Default. A folder picture that was cut short that
+                   way is made again.
+22. main.cpp       a connection the other side has closed cannot end the payload (SIGPIPE).
+23. theme_web.cpp  GET /customtile, /custombg and /system/f send a big file whole, in pieces. The original read
+                   it into the memory, 24 MB at most, and sent the cut file as if it were complete (an
+                   animated tile may be bigger).
 """
 import os
 import sys
@@ -287,6 +329,7 @@ template <typename F> void each_entry(const std::string &buf, F f);
    of this payload only when it has this payload's name and was already running
    when the file was written; every other one is left alone. (A real old watcher
    this does not recognise stops by itself, see still_the_watcher().) */
+bool zt_left_alone = false;
 bool zt_is_old_watcher(pid_t pid) {
   long start = 0;
   std::string name, own;
@@ -304,6 +347,7 @@ bool zt_is_old_watcher(pid_t pid) {
   if (stat(kPidFile, &st) == 0 && start > 0 && start <= (long)st.st_mtime && name == own)
     return true;
   logf("pid %d in watcher.pid is another program now (%s), left alone", (int)pid, name.empty() ? "?" : name.c_str());
+  zt_left_alone = true;
   return false;
 }
 
@@ -422,6 +466,10 @@ bool zt_module_began(off_t from) {
 
 /* inject(), and once more when it failed. Returns the injection number (0 = failed) */
 int zt_inject_twice(pid_t shellui, const char *when) {
+  if (!still_the_watcher()) {
+    logf("%s: a newer payload took over, not injecting", when);
+    return 0;
+  }
   const off_t log_before = zt_log_size();
   const int first = inject(shellui);
   if (first)
@@ -444,12 +492,15 @@ int zt_inject_twice(pid_t shellui, const char *when) {
     return 0;
   }
   const bool began = zt_module_began(log_before);
-  const std::string version = began ? "" : ask_module("GET", "/version");
-  if (began || !version.empty()) {
+  bool busy = false;
+  const std::string version = began ? "" : zt_module_version(&busy);
+  if (began || busy || !version.empty()) {
     logf("%s: no second try, the module runs all the same (%s)", when,
-         began ? "it wrote its first line" : version.substr(0, 80).c_str());
+         began ? "it wrote its first line" : busy ? "it takes connections" : version.substr(0, 80).c_str());
     return count_injection(shellui);
   }
+  if (!still_the_watcher()) /* the browser was open for a while */
+    return 0;
   const int second = inject(shellui);
   logf("%s: the second try %s", when, second ? "went in" : "failed too");
   return second;
@@ -903,6 +954,409 @@ int shared_unhook() {
 """
 
 
+# 18. a module that is busy is not "no module" (main.cpp, in place of ask_module() and
+# replace_running_module(); tests/test_takeover.py runs them)
+ASK_FUNCS = r"""
+/* PS5 Theme Studio: how a request to the module ended. Only a refused
+   connection says that nobody is there: a busy server does not answer, and
+   when a few callers wait already it breaks the next connection. */
+enum ZtAsked { ZT_ANSWERED, ZT_NOBODY, ZT_HUNG_UP, ZT_BUSY };
+
+/* One HTTP request to the module in ShellUI; returns the body ("" = no
+   answer, nothing listening). PS5 Theme Studio: secs = how long each piece of
+   the answer may take (0 = as long as go_on() says so, asked every second). */
+std::string ask_module(const char *method, const char *path, int secs = 3, ZtAsked *how = nullptr,
+                       bool (*go_on)() = nullptr) {
+  ZtAsked end = ZT_BUSY;
+  std::string out;
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd >= 0) {
+    timeval tv = {3, 0};
+    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
+    sockaddr_in addr = {};
+    addr.sin_family = AF_INET;
+    addr.sin_port = htons(kPort);
+    addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    if (connect(fd, reinterpret_cast<sockaddr *>(&addr), sizeof(addr)) == 0) {
+      char req[160];
+      const int n = snprintf(req, sizeof(req),
+                             "%s %s HTTP/1.0\r\nContent-Length: 0\r\n\r\n",
+                             method, path);
+      bool more = send(fd, req, n, MSG_NOSIGNAL) == n;
+      for (int waited = 0; more;) {
+        pollfd p = {fd, POLLIN, 0};
+        const int r = poll(&p, 1, 1000);
+        if (r < 0 && errno == EINTR)
+          continue;
+        if (r == 0) {
+          ++waited;
+          more = secs ? waited < secs : go_on && go_on();
+          continue;
+        }
+        char buf[512];
+        const ssize_t got = r < 0 ? -1 : recv(fd, buf, sizeof(buf), 0);
+        if (got > 0)
+          out.append(buf, (size_t)got);
+        else if (got == 0 && out.empty())
+          end = ZT_HUNG_UP;
+        more = got > 0;
+        waited = 0;
+      }
+      if (!out.empty())
+        end = ZT_ANSWERED;
+    } else if (errno == ECONNREFUSED) {
+      end = ZT_NOBODY;
+    }
+    close(fd);
+  }
+  if (how)
+    *how = end;
+  const size_t body = out.find("\r\n\r\n");
+  return body == std::string::npos ? out : out.substr(body + 4);
+}
+
+bool still_the_watcher();
+const char *foreign_payload();
+int themes_to_install();
+int zt_injections(pid_t shellui);
+
+/* PS5 Theme Studio: false when there is nothing to wait for any more: a newer
+   payload has taken over, or another HEN was loaded */
+bool zt_go_on() { return still_the_watcher() && !foreign_payload(); }
+
+/* PS5 Theme Studio: a module went into this ShellUI before and has not left it.
+   When it does not answer it is starting (themes of the Install folder are
+   installed first, its port opens last), or it opens its port again */
+bool zt_module_in_there() {
+  if (zt_injections(onion_find_pid("SceShellUI")) <= 0)
+    return false;
+  const int fd = open(kLog, O_RDONLY);
+  if (fd < 0)
+    return false;
+  struct stat st = {};
+  fstat(fd, &st);
+  off_t at = st.st_size > (1 << 20) ? st.st_size - (1 << 20) : 0;
+  std::string text;
+  char buf[4096];
+  for (ssize_t got; (got = pread(fd, buf, sizeof(buf), at)) > 0; at += got)
+    text.append(buf, (size_t)got);
+  close(fd);
+  const size_t began = text.rfind("[boot] ---- module main");
+  return began != std::string::npos && text.find("zhithemes: unloaded", began) == std::string::npos;
+}
+
+/* PS5 Theme Studio: the ShellUI's number. None = it is restarting: up to 2 min
+   for the new one */
+pid_t zt_wait_shellui() {
+  pid_t pid = onion_find_pid("SceShellUI");
+  for (int i = 0; pid <= 0 && i < 120 && zt_go_on(); ++i) {
+    usleep(1000 * 1000);
+    pid = onion_find_pid("SceShellUI");
+  }
+  return pid;
+}
+
+/* PS5 Theme Studio: the version of the module in ShellUI ("" = none). *busy =
+   there is one and it did not answer. With waited, one that is busy or still
+   starting is waited for (an upload over a slow network takes minutes), on one
+   connection: the ones given up would fill its queue; *waited = that took a
+   while. "" and *busy then: zt_go_on() has ended the wait. */
+std::string zt_module_version(bool *busy, bool *waited = nullptr) {
+  static bool told = false;
+  static int starting = 0, pending = 0; /* seconds without a sign of it; themes in the Install folder */
+  int silent = 0, hung_up = 0;
+  if (waited)
+    *waited = false;
+  for (;;) {
+    ZtAsked how = ZT_NOBODY;
+    const std::string version = ask_module("GET", "/version", silent ? 0 : 3, &how, zt_go_on);
+    *busy = how == ZT_BUSY || how == ZT_HUNG_UP;
+    if (how == ZT_ANSWERED || !waited)
+      return version;
+    if (how == ZT_NOBODY) {
+      const int left = themes_to_install();
+      if (left != pending && starting > 1) /* one of them is done: it goes on */
+        starting = 1;
+      pending = left;
+      if (starting >= (left ? 900 : 20) || !zt_module_in_there())
+        return "";
+      if (!starting++)
+        logf("the module put in before does not answer yet, waiting for it");
+      *busy = true;
+    } else if (how == ZT_HUNG_UP && ++hung_up >= 20) {
+      logf("something on :%d hangs up without a word, none of our modules does that", kPort);
+      *busy = *waited = false;
+      return "";
+    } else if (!silent++) {
+      logf("the module on :%d is busy with another request, waiting for it", kPort);
+    }
+    if (!told && (silent || starting > 2)) {
+      told = true;
+      notify("ZhiThemes is still busy (an upload or an install?).\n"
+             "Loading goes on by itself when it is done.");
+    }
+    *waited = true;
+    if (!zt_go_on())
+      return "";
+    usleep(1000 * 1000);
+  }
+}
+"""
+
+SWAP_FUNCS = r"""
+/* A module already in ShellUI leaves (hooks out, port closed). False when
+   something answers that cannot leave (an old OnionHEN theme build), or
+   (zt_module_waited, PS5 Theme Studio) when it had to be waited for: main()
+   then looks at the browser, the ShellUI and other HENs once more. */
+bool zt_module_waited = false;
+bool replace_running_module() {
+  static int hung_up = 0;
+  bool busy = false;
+  const std::string version = still_the_watcher() ? zt_module_version(&busy, &zt_module_waited) : "";
+  if (busy || zt_module_waited || !still_the_watcher()) {
+    zt_module_waited = true;
+    return false;
+  }
+  if (version.empty()) {
+    logf("no module answering on :%d", kPort);
+    return true;
+  }
+  logf("running module: '%s'", version.c_str());
+  wait_still_home();
+  if (!still_the_watcher()) { /* the module that answers can be the newer payload's by now */
+    zt_module_waited = true;
+    return false;
+  }
+  /* it answers when its video, its downloads and an install have ended: 10 s and more */
+  const time_t t0 = time(nullptr);
+  ZtAsked how = ZT_BUSY;
+  const std::string bye = ask_module("POST", "/quit", 0, &how, zt_go_on);
+  const long took = (long)(time(nullptr) - t0);
+  logf("quit -> '%s'%s (%ld s)", bye.c_str(), how == ZT_ANSWERED ? "" : " (no answer)", took);
+  if (how == ZT_ANSWERED && bye.rfind("bye", 0) != 0)
+    return false;
+  if (how != ZT_ANSWERED || took > 30) { /* gone all the same? */
+    zt_module_waited = how != ZT_HUNG_UP || ++hung_up < 3;
+    return false;
+  }
+  /* the hooks are out when it answers and its thread ends right after;
+     the new module's server retries :4444 until the old one closed it.
+     Short: the Home must still be still when the new module starts */
+  usleep(500 * 1000);
+  return true;
+}
+"""
+
+
+# 20. a theme is installed beside the others, then takes its place (zt_storage.cpp, before zt_theme_clear();
+# tests/test_module_code.py runs it)
+STAGE_FUNCS = r"""
+/* PS5 Theme Studio: a theme is put together in Themes/.zt-new-<name>/ (names
+   with a dot in front are no themes) and takes its place when everything is
+   written. The old one is Themes/.zt-old-<name>/ for the moment between the
+   two renames; zt_theme_recover() puts it back when the PS5 went off right
+   then. */
+#define ZT_STAGE_NEW ".zt-new-"
+#define ZT_STAGE_OLD ".zt-old-"
+
+/* what was made or renamed in a folder is on the disk */
+void sync_dir(const std::string &path) {
+  const int fd = open(path.c_str(), O_RDONLY);
+  if (fd < 0)
+    return;
+  fsync(fd);
+  close(fd);
+}
+
+/* as a theme takes its place: with its folders. (A setting saved while it was
+   away has made only the folder and theme.json again.) */
+bool theme_whole(const std::string &dir) {
+  bool ok = exists(dir + "/theme.json");
+  for (const char *k : kThemeKinds)
+    ok = ok && exists(dir + "/" + k);
+  return ok;
+}
+
+/* what the user put into a theme's folder moves along: next to theme.json and
+   the folders of its pictures, and in those (kind) the folders and the files
+   with a dot in front, which no theme has */
+void keep_the_users(const std::string &from, const std::string &to, bool kind) {
+  std::vector<std::string> names;
+  if (DIR *d = opendir(from.c_str())) {
+    while (dirent *e = readdir(d))
+      if (strcmp(e->d_name, ".") != 0 && strcmp(e->d_name, "..") != 0)
+        names.push_back(e->d_name);
+    closedir(d);
+  }
+  for (const std::string &n : names) {
+    struct stat st = {};
+    bool own = kind ? n[0] != '.' && (stat((from + "/" + n).c_str(), &st) != 0 || !S_ISDIR(st.st_mode))
+                    : n == "theme.json" || n == "theme.json.tmp";
+    for (const char *k : kThemeKinds)
+      own = own || (!kind && n == k);
+    if (!own && !exists(to + "/" + n))
+      rename((from + "/" + n).c_str(), (to + "/" + n).c_str());
+  }
+}
+
+/* Themes/.zt-old-<name>/: back in its place when no theme has taken it. Else
+   it goes, without what the user put there. Its theme.json goes first: a rest
+   that cannot be deleted is no theme. */
+void settle_old(const std::string &name) {
+  const std::string base = ZT_THEMES "/", to = base + name, old = base + ZT_STAGE_OLD + name;
+  if (!exists(old))
+    return;
+  if (!theme_whole(to) && exists(old + "/theme.json")) {
+    rename((to + "/theme.json").c_str(), (old + "/theme.json").c_str()); /* if there is one, it is newer */
+    for (const char *k : kThemeKinds) /* only the empty folders of a theme that is not there */
+      rmdir((to + "/" + k).c_str());
+    rmdir(to.c_str());
+    if (rename(old.c_str(), to.c_str()) == 0)
+      zt_logl('W', "storage: theme %s put back (an install was interrupted)", name.c_str());
+    else
+      zt_logl('W', "storage: theme %s still in %s (errno %d)", name.c_str(), old.c_str(), errno);
+    return;
+  }
+  keep_the_users(old, to, false);
+  for (const char *k : kThemeKinds)
+    keep_the_users(old + "/" + k, to + "/" + k, true);
+  unlink((old + "/theme.json").c_str());
+  remove_tree(old);
+}
+
+std::string zt_theme_stage(const std::string &name) {
+  const std::string stage = ZT_STAGE_NEW + name;
+  remove_tree(std::string(ZT_THEMES "/") + stage);
+  make_theme_dirs(stage);
+  return stage;
+}
+
+void zt_theme_unstage(const std::string &stage) { remove_tree(std::string(ZT_THEMES "/") + stage); }
+
+std::string zt_theme_commit(const std::string &stage, const std::string &name, bool replace) {
+  const std::string base = ZT_THEMES "/", from = base + stage, to = base + name, old = base + ZT_STAGE_OLD + name;
+  if (!zt_theme_name_ok(name))
+    return "invalid name";
+  for (const char *k : kThemeKinds) {
+    if (!exists(from + "/" + k)) /* taken away meanwhile: not a theme without its pictures */
+      return "cannot write " + to;
+    sync_dir(from + "/" + k);
+  }
+  sync_dir(from);
+  bool there = false;
+  {
+    /* no setting is saved between the two: it would make the folder again, and the new one could not take its place */
+    std::lock_guard<ZtWriteLock> lock(zt_theme_write_lock());
+    settle_old(name);
+    there = exists(to);
+    if (there && !replace)
+      return "a theme called " + name + " already exists";
+    if (there && rename(to.c_str(), old.c_str()) != 0)
+      return "cannot write " + to;
+    if (rename(from.c_str(), to.c_str()) != 0) {
+      zt_logl('W', "storage: %s not put in its place (errno %d)", to.c_str(), errno);
+      if (there)
+        rename(old.c_str(), to.c_str());
+      return "cannot write " + to;
+    }
+  }
+  sync_dir(ZT_THEMES); /* the new one is there for certain before the old one goes */
+  if (there)
+    settle_old(name);
+  zt_log("storage: theme %s %s", name.c_str(), there ? "replaced" : "added");
+  return "";
+}
+
+/* only what the functions above have made: <prefix><a theme's name> */
+void zt_theme_recover() {
+  std::vector<std::string> names;
+  if (DIR *d = opendir(ZT_THEMES)) {
+    while (dirent *e = readdir(d))
+      if (starts(e->d_name, ZT_STAGE_NEW) || starts(e->d_name, ZT_STAGE_OLD))
+        names.push_back(e->d_name);
+    closedir(d);
+  }
+  for (const std::string &n : names) {
+    const std::string name = n.substr(strlen(ZT_STAGE_NEW));
+    if (!zt_theme_name_ok(name))
+      continue;
+    if (starts(n, ZT_STAGE_OLD)) {
+      settle_old(name);
+    } else {
+      remove_tree(std::string(ZT_THEMES "/") + n);
+      zt_log("storage: %s of an interrupted install deleted", n.c_str());
+    }
+  }
+}
+
+"""
+
+
+# 21. a picture of the cache that is whole (zt_mosaic.cpp, before save_png(); tests/test_module_code.py runs it)
+PNG_FUNCS = r"""
+/* PS5 Theme Studio: a PNG up to its last chunk (the PS5 went off while it was
+   being written: the name is there, the end is not) */
+bool png_whole(const char *path) {
+  static const unsigned char kEnd[12] = {0, 0, 0, 0, 'I', 'E', 'N', 'D', 0xae, 0x42, 0x60, 0x82};
+  unsigned char end[12] = {};
+  const int fd = open(path, O_RDONLY);
+  if (fd < 0)
+    return false;
+  const off_t size = lseek(fd, 0, SEEK_END);
+  const bool ok = size > 12 && pread(fd, end, sizeof(end), size - 12) == 12 && memcmp(end, kEnd, sizeof(end)) == 0;
+  close(fd);
+  return ok;
+}
+
+"""
+
+
+# 23. a file of any size, whole (theme_web.cpp, before handle())
+WHOLE_FUNCS = r"""
+/* PS5 Theme Studio: a file of any size, whole and in pieces; from a thread of
+   its own while one is free, as GET /asset does. False = not there or empty. */
+bool send_whole(int fd, const std::string &file, const char *type) {
+  const int in = open(file.c_str(), O_RDONLY);
+  struct stat st = {};
+  if (in < 0 || fstat(in, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size <= 0) {
+    if (in >= 0)
+      close(in);
+    return false;
+  }
+  char head[256];
+  const int n = snprintf(head, sizeof(head),
+                         "HTTP/1.0 200 OK\r\n"
+                         "Content-Type: %s\r\n"
+                         "Content-Length: %lld\r\n"
+                         "Cache-Control: no-store\r\n"
+                         "Connection: close\r\n\r\n",
+                         type, (long long)st.st_size);
+  auto *job = new AssetJob{fd, in, n > 0 ? std::string(head, (size_t)n) : std::string()};
+  pthread_t t;
+  pthread_mutex_lock(&g_asset_lock);
+  const bool room = st.st_size > (1 << 20) && g_asset_clients < 4; /* a small one is sent at once */
+  if (room)
+    ++g_asset_clients;
+  pthread_mutex_unlock(&g_asset_lock);
+  if (room && pthread_create(&t, nullptr, asset_client, job) == 0) {
+    pthread_detach(t);
+    g_fd_taken = true;
+    return true;
+  }
+  if (room) {
+    pthread_mutex_lock(&g_asset_lock);
+    --g_asset_clients;
+    pthread_mutex_unlock(&g_asset_lock);
+  }
+  job->fd = -1; /* sent here; the server thread closes fd */
+  asset_send(fd, *job);
+  delete job;
+  return true;
+}
+
+"""
+
+
 def patch(path, old, new, done=None, count=1):
     """old -> new, exactly `count` times. `done`: text only the patched file has, for a patch whose
     new text still contains the old one (then "old not in data" cannot tell that it is in)."""
@@ -916,6 +1370,24 @@ def patch(path, old, new, done=None, count=1):
         sys.exit("ERROR: %s: expected exactly %d occurrence(s) of %r, found %d" % (path, count, old, n))
     with open(path, "wb") as f:
         f.write(data.replace(old, new, count))
+    print("  patched:", os.path.relpath(path))
+
+
+def patch_block(path, first, after, new, done):
+    """Everything from `first` up to (not with) `after` -> new; both have to be there exactly once."""
+    with open(path, "rb") as f:
+        data = f.read()
+    if done in data:
+        print("  already patched:", os.path.relpath(path))
+        return
+    for mark in (first, after):
+        if data.count(mark) != 1:
+            sys.exit("ERROR: %s: expected exactly 1 occurrence of %r, found %d" % (path, mark, data.count(mark)))
+    start, end = data.index(first), data.index(after)
+    if end < start:
+        sys.exit("ERROR: %s: %r comes before %r" % (path, after, first))
+    with open(path, "wb") as f:
+        f.write(data[:start] + new + data[end:])
     print("  patched:", os.path.relpath(path))
 
 
@@ -1374,6 +1846,19 @@ def main():
     patch(main_cpp,
           b'    if (old > 1 && old != getpid() && kill(old, 0) == 0) {\n',
           b'    if (old > 1 && old != getpid() && kill(old, 0) == 0 && zt_is_old_watcher(old)) {\n')
+    patch(main_cpp,
+          b'    const int n = snprintf(buf, sizeof(buf), "%d", getpid());\n'
+          b'    (void)write(out, buf, n);\n'
+          b'    close(out);\n'
+          b'  }\n',
+          b'    const int n = snprintf(buf, sizeof(buf), "%d", getpid());\n'
+          b'    (void)write(out, buf, n);\n'
+          b'    close(out);\n'
+          b'  }\n'
+          b'  if (zt_left_alone) /* PS5 Theme Studio: it can be an earlier start with another name after all. It stops by\n'
+          b'                        itself; an injection it has begun ends first, so that this one sees its module */\n'
+          b'    sleep(3);\n',
+          done=b'  if (zt_left_alone) /* PS5 Theme Studio')
 
     # 14. a second try when the module does not go in, and which step failed
     injector = os.path.join(src, "libNineS", "src", "injector.c")
@@ -1787,34 +2272,42 @@ def main():
           b'  }\n'
           b'  return std::string();\n'
           b'}\n\n'
-          b'/* PS5 Theme Studio: Host is an IPv4 address or localhost (with or without a port), not a\n'
-          b'   name: a web site can point a name of its own at the console (DNS rebinding) */\n'
-          b'bool host_is_address(const std::string &host) {\n'
-          b'  std::string h = host.substr(0, host.find(\':\'));\n'
-          b'  if (strcasecmp(h.c_str(), "localhost") == 0)\n'
-          b'    return true;\n'
+          b'/* PS5 Theme Studio: Host (with or without a port) is an IPv4 address, or a name that only the network at\n'
+          b'   home can have: one without a dot (localhost, ps5) or below .local, .fritz.box and the like. A web site\n'
+          b'   can point any other name at the console (DNS rebinding) */\n'
+          b'bool host_is_home(const std::string &host) {\n'
+          b'  static const char *const kHome[] = {".local", ".lan", ".home", ".internal", ".home.arpa", ".fritz.box"};\n'
+          b'  const std::string h = host.substr(0, host.find(\':\'));\n'
           b'  int dots = 0;\n'
+          b'  bool digits = true;\n'
           b'  for (char ch : h) {\n'
           b'    if (ch == \'.\')\n'
           b'      dots++;\n'
           b'    else if (ch < \'0\' || ch > \'9\')\n'
-          b'      return false;\n'
+          b'      digits = false;\n'
           b'  }\n'
-          b'  return dots == 3;\n'
+          b'  if (h.empty() || dots == 0 || (digits && dots == 3))\n'
+          b'    return !h.empty();\n'
+          b'  for (const char *end : kHome) {\n'
+          b'    const size_t n = strlen(end);\n'
+          b'    if (h.size() > n && strcasecmp(h.c_str() + h.size() - n, end) == 0)\n'
+          b'      return true;\n'
+          b'  }\n'
+          b'  return false;\n'
           b'}\n\n'
           b'void handle(int fd) {\n',
-          done=b'bool host_is_address(')
+          done=b'bool host_is_home(')
     patch(web,
           b'  path = path.substr(0, qmark);\n\n  const size_t want = content_length(head);\n',
           b'  path = path.substr(0, qmark);\n\n'
           b'  /* PS5 Theme Studio: a web page open in a browser (on the PC or the PS5) must not change\n'
           b'     anything here. Browsers send an Origin header with every POST: a request that is not a\n'
           b'     GET is taken without one (the Studio and other tools send none) or from this server\'s\n'
-          b'     own page, the editor (Origin http://<Host>), and only when Host is an address. */\n'
+          b'     own page, the editor (Origin http://<Host>), and only when Host is of the home network. */\n'
           b'  if (method != "GET" && method != "HEAD") {\n'
           b'    const std::string origin = req_header(head, "Origin"), host = req_header(head, "Host");\n'
           b'    if (!origin.empty() &&\n'
-          b'        (!host_is_address(host) || strcasecmp(origin.c_str(), ("http://" + host).c_str()) != 0)) {\n'
+          b'        (!host_is_home(host) || strcasecmp(origin.c_str(), ("http://" + host).c_str()) != 0)) {\n'
           b'      zt_logl(\'W\', "web: %s %.60s refused: origin %.80s, host %.80s", method.c_str(), path.c_str(),\n'
           b'              origin.c_str(), host.c_str());\n'
           b'      return reply(fd, 403, "Forbidden", "text/plain", "only the editor\'s own page may change things");\n'
@@ -1822,6 +2315,411 @@ def main():
           b'  }\n\n'
           b'  const size_t want = content_length(head);\n',
           done=b'only the editor\'s own page may change things')
+
+    # 17. the list of the PS5's fonts is made by one thread at a time
+    patch(inject_cpp,
+          b'std::string font_table() {\n'
+          b'  static std::string cached;\n',
+          b'std::string font_table() {\n'
+          b'  /* PS5 Theme Studio: two apps of the ShellUI start at the same moment, each in its own thread */\n'
+          b'  static std::mutex one_at_a_time;\n'
+          b'  std::lock_guard<std::mutex> lock(one_at_a_time);\n'
+          b'  static std::string cached;\n')
+    # nothing found (never seen): the next call starts with an empty list instead of adding to it
+    patch(inject_cpp,
+          b'  std::vector<std::string> roots = {"/system", "/system_ex", "/preinst"};\n',
+          b'  g_font_paths.clear(); /* PS5 Theme Studio: a first try that found nothing */\n'
+          b'  std::vector<std::string> roots = {"/system", "/system_ex", "/preinst"};\n',
+          done=b'  g_font_paths.clear(); /* PS5 Theme Studio')
+
+    # 18. a module that is busy is not "no module"
+    patch_block(main_cpp,
+                b'/* One HTTP request to the module in ShellUI; returns the body ("" = no\n'
+                b'   answer, nothing listening). */\n',
+                b'/* Swapping the module while someone moves on the Home crashed ShellUI:\n',
+                b'#ifndef MSG_NOSIGNAL\n'
+                b'#define MSG_NOSIGNAL 0x20000 /* FreeBSD: no SIGPIPE when the other side has gone */\n'
+                b'#endif\n' + ASK_FUNCS.lstrip("\n").encode("utf-8") + b'\n',
+                done=b'std::string zt_module_version(bool *busy, bool *waited = nullptr) {')
+    patch(main_cpp, b'#include <netinet/in.h>\n#include <signal.h>\n',
+          b'#include <netinet/in.h>\n#include <poll.h>\n#include <signal.h>\n')
+    patch(main_cpp,
+          b'long long now_ms() {\n',
+          b'/* PS5 Theme Studio: how many modules went into this ShellUI (count_injection()) */\n'
+          b'int zt_injections(pid_t shellui) {\n'
+          b'  long pid = 0, count = 0, boot = 0;\n'
+          b'  const int fd = open(kCountFile, O_RDONLY);\n'
+          b'  if (fd < 0)\n'
+          b'    return 0;\n'
+          b'  char buf[64] = {};\n'
+          b'  (void)read(fd, buf, sizeof(buf) - 1);\n'
+          b'  close(fd);\n'
+          b'  sscanf(buf, "%ld %ld %ld", &pid, &count, &boot);\n'
+          b'  const long now_boot = boot_time();\n'
+          b'  return shellui > 0 && pid == (long)shellui && (!boot || !now_boot || labs(boot - now_boot) < 60) ? (int)count : 0;\n'
+          b'}\n\n'
+          b'long long now_ms() {\n',
+          done=b'int zt_injections(pid_t shellui) {\n')
+    patch_block(main_cpp,
+                b'/* A module already in ShellUI leaves (hooks out, port closed). False when\n'
+                b'   something answers that cannot leave (an old OnionHEN theme build). */\n',
+                b'std::string proc_entries(pid_t pid, bool threads);\n',
+                SWAP_FUNCS.lstrip("\n").encode("utf-8") + b'\n',
+                done=b'bool zt_module_waited = false;')
+    patch(main_cpp,
+          b'  /* the waits first, the module swap last: the still-Home check ran 4 s\n',
+          b'zt_checks: /* PS5 Theme Studio: from here again when the module had to be waited for: what follows is true only now */\n'
+          b'  /* the waits first, the module swap last: the still-Home check ran 4 s\n',
+          done=b'zt_checks: /* PS5 Theme Studio')
+    patch(main_cpp,
+          b'  if (!replace_running_module()) {\n',
+          b'  if (!replace_running_module()) {\n'
+          b'    if (zt_module_waited) { /* PS5 Theme Studio */\n'
+          b'      if (!still_the_watcher()) {\n'
+          b'        logf("watcher %d: a newer watcher took over, stopping", getpid());\n'
+          b'        return 0;\n'
+          b'      }\n'
+          b'      if (foreign_payload()) /* ours leaves as soon as it can: two modules in ShellUI crash it */\n'
+          b'        ask_module("POST", "/quit", 20);\n'
+          b'      if (refuse_foreign("start"))\n'
+          b'        return 1;\n'
+          b'      goto zt_checks;\n'
+          b'    }\n',
+          done=b'    if (zt_module_waited) { /* PS5 Theme Studio */\n')
+    patch(main_cpp,
+          b'    const std::string running = ask_module("GET", "/version");\n'
+          b'    if (!running.empty()) {\n',
+          b'    bool busy = false, waited = false; /* PS5 Theme Studio: there, but with no time to answer */\n'
+          b'    const std::string running = zt_module_version(&busy, &waited);\n'
+          b'    if (busy) { /* the wait has ended: another HEN, or a newer payload */\n'
+          b'      if (!refuse_foreign("restart"))\n'
+          b'        logf("watcher %d: a newer watcher took over, stopping", getpid());\n'
+          b'      return 0;\n'
+          b'    }\n'
+          b'    if (!running.empty()) {\n')
+    patch(main_cpp,
+          b'    const std::string bye = ask_module("POST", "/quit");\n'
+          b'    logf("quit -> \'%s\'; watcher stops',
+          b'    const std::string bye = ask_module("POST", "/quit", 20);\n'
+          b'    logf("quit -> \'%s\'; watcher stops')
+
+    # 19. another HEN loaded while the payload waited for the PS5 browser
+    patch(main_cpp,
+          b'  const int loads = zt_inject_twice(shellui, "start"); /* PS5 Theme Creator edition */\n',
+          b'  if (refuse_foreign("start")) /* PS5 Theme Studio: loaded while this one waited above */\n'
+          b'    return 1;\n'
+          b'  const int loads = zt_inject_twice(shellui, "start"); /* PS5 Theme Creator edition */\n',
+          done=b'  if (refuse_foreign("start")) /* PS5 Theme Studio')
+    patch(main_cpp,
+          b'  if (!loads) {\n',
+          b'  if (!loads && !still_the_watcher()) /* PS5 Theme Studio: the newer payload does it */\n'
+          b'    return 0;\n'
+          b'  static bool zt_again = false;\n'
+          b'  if (!loads && !zt_again && onion_find_pid("SceShellUI") != shellui) { /* it ended before the module was in */\n'
+          b'    zt_again = true;\n'
+          b'    logf("start: once more, into the new SceShellUI");\n'
+          b'    goto zt_checks;\n'
+          b'  }\n'
+          b'  if (!loads) {\n',
+          done=b'  if (!loads && !still_the_watcher())')
+    # 18. the ShellUI can restart while a busy module is waited for: the new one is waited for as well
+    patch(main_cpp,
+          b'  shellui = onion_find_pid("SceShellUI"); /* it may have restarted meanwhile */\n',
+          b'  shellui = zt_wait_shellui(); /* it may have restarted meanwhile (PS5 Theme Studio: or be restarting) */\n'
+          b'  if (!still_the_watcher())\n'
+          b'    return 0;\n')
+    patch(main_cpp,
+          b'  pid_t shellui = onion_find_pid("SceShellUI");\n',
+          b'  pid_t shellui = zt_wait_shellui(); /* PS5 Theme Studio: it may be restarting right now */\n'
+          b'  if (!still_the_watcher())\n'
+          b'    return 0;\n')
+    patch(main_cpp,
+          b'    shellui = onion_find_pid("SceShellUI");\n'
+          b'    logf("ShellUI restarted while starting; now pid %d", shellui);\n',
+          b'    shellui = zt_wait_shellui(); /* PS5 Theme Studio */\n'
+          b'    logf("ShellUI restarted while starting; now pid %d", shellui);\n')
+    patch(main_cpp,
+          b'    /* PS5 Theme Creator edition: once more when it failed, and said when that failed too */\n',
+          b'    if (refuse_foreign("restart")) /* PS5 Theme Studio: loaded while this one waited above */\n'
+          b'      return 0;\n'
+          b'    /* PS5 Theme Creator edition: once more when it failed, and said when that failed too */\n',
+          done=b'    if (refuse_foreign("restart")) /* PS5 Theme Studio')
+
+    # 20. a theme is installed beside the others, then takes its place
+    storage = os.path.join(src, "shellui", "src", "zt_storage.cpp")
+    patch(storage,
+          b'std::string zt_theme_clear(const std::string &name) {\n',
+          STAGE_FUNCS.lstrip("\n").encode("utf-8") + b'std::string zt_theme_clear(const std::string &name) {\n',
+          done=b'std::string zt_theme_stage(const std::string &name) {')
+    patch(storage,
+          b'  zt_mkdirs(ZT_ASSETS);\n  zt_mkdirs(ZT_THEME_BACKUPS);\n  int moved = 0;\n',
+          b'  zt_mkdirs(ZT_ASSETS);\n  zt_mkdirs(ZT_THEME_BACKUPS);\n'
+          b'  zt_theme_recover(); /* PS5 Theme Studio */\n  int moved = 0;\n')
+    patch(os.path.join(src, "shellui", "include", "zt_storage.hpp"),
+          b'/* empties a theme\'s folder (before a pack replaces it) */\n',
+          b'/* PS5 Theme Studio: a theme installed beside the others (stage), then put in the place of `name`\n'
+          b'   (commit; replace = a theme of that name may be there) or thrown away (unstage). recover: what an\n'
+          b'   interrupted install left behind, at the start */\n'
+          b'std::string zt_theme_stage(const std::string &name);\n'
+          b'std::string zt_theme_commit(const std::string &stage, const std::string &name, bool replace);\n'
+          b'void zt_theme_unstage(const std::string &stage);\n'
+          b'void zt_theme_recover();\n'
+          b'/* held while a theme.json is written or a value in it is changed, and while a theme takes its place.\n'
+          b'   Its thread may take it again. (std::recursive_mutex needs calls of the PS5 this module has never made\n'
+          b'   in ShellUI.) */\n'
+          b'class ZtWriteLock {\n'
+          b'public:\n'
+          b'  void lock() {\n'
+          b'    const void *me = (const void *)pthread_self();\n'
+          b'    if (owner_.load() != me) {\n'
+          b'      mutex_.lock();\n'
+          b'      owner_.store(me);\n'
+          b'    }\n'
+          b'    ++depth_;\n'
+          b'  }\n'
+          b'  void unlock() {\n'
+          b'    if (--depth_)\n'
+          b'      return;\n'
+          b'    owner_.store(nullptr);\n'
+          b'    mutex_.unlock();\n'
+          b'  }\n\n'
+          b'private:\n'
+          b'  std::mutex mutex_;\n'
+          b'  std::atomic<const void *> owner_{nullptr};\n'
+          b'  int depth_ = 0;\n'
+          b'};\n'
+          b'ZtWriteLock &zt_theme_write_lock();\n'
+          b'/* empties a theme\'s folder (before a pack replaces it) */\n',
+          done=b'std::string zt_theme_stage(const std::string &name);')
+    patch(os.path.join(src, "shellui", "include", "zt_storage.hpp"),
+          b'#include <stdint.h>\n\n#include <functional>\n#include <string>\n',
+          b'#include <pthread.h>\n#include <stdint.h>\n\n#include <atomic>\n#include <functional>\n#include <mutex>\n#include <string>\n')
+    patch(os.path.join(src, "shellui", "src", "zt_theme_json.cpp"),
+          b'/* ---------------- the theme file ---------------- */\n',
+          b'/* ---------------- the theme file ---------------- */\n\n'
+          b'ZtWriteLock &zt_theme_write_lock() { return g_write_lock; } /* PS5 Theme Studio */\n',
+          done=b'ZtWriteLock &zt_theme_write_lock() {')
+    # one value changed: from the read to the write, or the old theme's values go into the one that has just replaced it
+    theme_json = os.path.join(src, "shellui", "src", "zt_theme_json.cpp")
+    patch(theme_json, b'\nstd::mutex g_write_lock;\n', b'\nZtWriteLock g_write_lock; /* PS5 Theme Studio */\n')
+    patch(theme_json,
+          b'  std::lock_guard<std::mutex> lock(g_write_lock);\n  return write_atomic(',
+          b'  std::lock_guard<ZtWriteLock> lock(g_write_lock);\n  return write_atomic(')
+    for head in (b'bool zt_theme_write_path(const std::string &file, const std::string &text) {\n',
+                 b'bool zt_theme_info_set(const std::string &name, const ZtThemeInfo &info) {\n'):
+        patch(theme_json, head, head + b'  std::lock_guard<ZtWriteLock> lock(g_write_lock); /* PS5 Theme Studio */\n',
+              done=head + b'  std::lock_guard<')
+    for head in (b'bool theme_set_field_in(const std::string &file, const std::string &key, const std::string &value) {\n',
+                 b'bool theme_set_bool(const std::string &key, bool on) {\n'):
+        patch(os.path.join(src, "shellui", "src", "theme_web.cpp"), head,
+              head + b'  std::lock_guard<ZtWriteLock> lock(zt_theme_write_lock()); /* PS5 Theme Studio */\n',
+              done=head + b'  std::lock_guard<')
+    install = os.path.join(src, "shellui", "src", "zt_install.cpp")
+    patch(install,
+          b'#include <algorithm>\n#include <atomic>\n#include <functional>\n#include <initializer_list>\n#include <string>\n',
+          b'#include <algorithm>\n#include <atomic>\n#include <functional>\n#include <initializer_list>\n'
+          b'#include <mutex>\n#include <string>\n')
+    patch(install,
+          b'bool zip_file(int fd, const Entry &e, const std::string &dest, const char *allowed, uint64_t *total,\n'
+          b'              std::string *why) {\n',
+          b'const char kCannotWrite[] = "cannot write"; /* PS5 Theme Studio: the PS5\'s fault, not the file\'s */\n'
+          b'bool zip_file(int fd, const Entry &e, const std::string &dest, const char *allowed, uint64_t *total,\n'
+          b'              std::string *why) {\n',
+          done=b'const char kCannotWrite[] = "cannot write";')
+    patch(install, b'    *why = "cannot write";\n    return false;\n  }\n  unsigned char head[16] = {};\n',
+          b'    *why = kCannotWrite;\n    return false;\n  }\n  unsigned char head[16] = {};\n')
+    patch(install,
+          b'    return write_out(out, d, n);\n  });\n  if (ok && !checked',
+          b'    if (write_out(out, d, n))\n'
+          b'      return true;\n'
+          b'    *why = kCannotWrite;\n'
+          b'    return false;\n'
+          b'  });\n  if (ok && !checked')
+    patch(install,
+          b'  ok = ok && rename(temp.c_str(), dest.c_str()) == 0;\n  if (!ok)\n    unlink(temp.c_str());\n  else\n    *total += size;\n',
+          b'  ok = ok && rename(temp.c_str(), dest.c_str()) == 0;\n'
+          b'  if (!ok && why->empty())\n    *why = kCannotWrite;\n'
+          b'  if (!ok)\n    unlink(temp.c_str());\n  else\n    *total += size;\n')
+    patch(install,
+          b'                        const std::string &replace = std::string()) {\n'
+          b'  const int fd = open(path.c_str(), O_RDONLY);\n',
+          b'                        const std::string &replace = std::string()) {\n'
+          b'  /* PS5 Theme Studio: one after the other (two of the same name would share one folder) */\n'
+          b'  static std::mutex one_at_a_time;\n'
+          b'  std::lock_guard<std::mutex> lock(one_at_a_time);\n'
+          b'  const int fd = open(path.c_str(), O_RDONLY);\n')
+    patch(install,
+          b'  std::string err = there ? zt_theme_clear(n) : zt_theme_new(n, std::string());\n'
+          b'  if (!err.empty()) {\n'
+          b'    close(fd);\n'
+          b'    return err;\n'
+          b'  }\n',
+          b'  /* PS5 Theme Studio: beside the others; the theme it replaces stays until every file is written */\n'
+          b'  const std::string stage = zt_theme_stage(n);\n'
+          b'  std::string err;\n')
+    patch(install,
+          b'std::atomic<bool> g_menu_installing{false};\n',
+          b'std::atomic<bool> g_menu_installing{false};\n'
+          b'std::atomic<bool> g_leaving{false}; /* PS5 Theme Studio: zt_install_leave() */\n',
+          done=b'std::atomic<bool> g_leaving{false};')
+    patch(install,
+          b'    g_menu_installing.store(true);\n    pthread_t t;\n',
+          b'    bool idle = false; /* PS5 Theme Studio: the editor can begin one at the same moment, the module can leave */\n'
+          b'    if (!g_menu_installing.compare_exchange_strong(idle, true))\n'
+          b'      return "another theme is being installed";\n'
+          b'    if (g_leaving.load()) {\n'
+          b'      g_menu_installing.store(false);\n'
+          b'      return "another theme is being installed";\n'
+          b'    }\n'
+          b'    pthread_t t;\n')
+    patch(install,
+          b'void zt_menu_notify(const std::string &text) { menu_tell(text); }\n',
+          b'/* PS5 Theme Studio: the module is about to leave (POST /quit): no install begins any more. wait: one that runs\n'
+          b'   ends first (the next module deletes what it finds half done) */\n'
+          b'void zt_install_leave(bool wait) {\n'
+          b'  g_leaving.store(true);\n'
+          b'  if (wait && g_menu_installing.load())\n'
+          b'    zt_log("install: one is running, the module leaves when it is done");\n'
+          b'  while (wait && g_menu_installing.load())\n'
+          b'    usleep(100 * 1000);\n'
+          b'}\n\n'
+          b'void zt_menu_notify(const std::string &text) { menu_tell(text); }\n',
+          done=b'void zt_install_leave(bool wait) {\n')
+    patch(os.path.join(src, "shellui", "include", "zt_storage.hpp"),
+          b'void zt_install_dropped();\n',
+          b'void zt_install_dropped();\n'
+          b'/* PS5 Theme Studio: before the module leaves: no install begins any more; wait: and one that runs is done */\n'
+          b'void zt_install_leave(bool wait);\n',
+          done=b'void zt_install_leave(bool wait);\n')
+    patch(web,
+          b'  if (method == "POST" && path == "/quit") {\n',
+          b'  if (method == "POST" && path == "/quit") {\n'
+          b'    zt_install_leave(false); /* PS5 Theme Studio */\n',
+          done=b'    zt_install_leave(false); /* PS5 Theme Studio */\n')
+    patch(web,
+          b'    return reply(fd, 200, "OK", "text/plain", "bye " + std::to_string(n));\n',
+          b'    zt_install_leave(true); /* PS5 Theme Studio: after the hooks are out, another HEN may be waiting for that */\n'
+          b'    return reply(fd, 200, "OK", "text/plain", "bye " + std::to_string(n));\n',
+          done=b'    zt_install_leave(true); /* PS5 Theme Studio')
+    prx_cpp = os.path.join(src, "shellui", "src", "prx.cpp")
+    patch(prx_cpp,
+          b'#include "zt_stats.hpp"\n',
+          b'#include "zt_stats.hpp"\n'
+          b'#include "zt_storage.hpp" /* PS5 Theme Studio: zt_install_leave() */\n',
+          done=b'#include "zt_storage.hpp"')
+    patch(prx_cpp,
+          b'  zt_memory_log(pid, "quit");\n',
+          b'  zt_install_leave(true); /* PS5 Theme Studio: its thread runs this module\'s code */\n'
+          b'  zt_memory_log(pid, "quit");\n',
+          done=b'  zt_install_leave(true); /* PS5 Theme Studio')
+    patch(install,
+          b'    const std::string dir = zt_theme_dir_of(n, kind.c_str());\n'
+          b'    zt_mkdirs(dir);\n'
+          b'    const std::string dest = dir + "/" + file;\n'
+          b'    std::string why;\n'
+          b'    if (!zip_file(fd, e, dest, allowed, &total, &why)) {\n',
+          b'    const std::string dir = zt_theme_dir_of(stage, kind.c_str());\n'
+          b'    const std::string dest = dir + "/" + file;\n'
+          b'    std::string why;\n'
+          b'    if (!zip_file(fd, e, dest, allowed, &total, &why)) {\n'
+          b'      if (why == kCannotWrite) { /* no space left: not a theme with half of its pictures */\n'
+          b'        zt_logl(\'W\', "install: %s: cannot write %s (errno %d)", path.c_str(), dest.c_str(), errno);\n'
+          b'        close(fd);\n'
+          b'        zt_theme_unstage(stage);\n'
+          b'        return "cannot write the files of this theme (is the storage full?)";\n'
+          b'      }\n'
+          b'      if (why == "cannot unpack" && (e.method == 0 || e.method == 8)) { /* nor one that ends in the middle */\n'
+          b'        zt_logl(\'W\', "install: %s: cannot read %s (errno %d)", path.c_str(), e.name.c_str(), errno);\n'
+          b'        close(fd);\n'
+          b'        zt_theme_unstage(stage);\n'
+          b'        return "the file cannot be read to its end (damaged, or the USB stick was taken out?)";\n'
+          b'      }\n')
+    patch(install,
+          b'  if (!zt_theme_save(n, info, text))\n'
+          b'    return "cannot write " + zt_theme_file(n);\n'
+          b'  if (n == active) {\n'
+          b'    if (!before.empty())\n'
+          b'      zt_carry_personal(before, zt_theme_file(n));\n'
+          b'  } else if (!(err = zt_theme_use(n)).empty())\n'
+          b'    return err;\n',
+          b'  if (!zt_theme_save(stage, info, text)) {\n'
+          b'    zt_theme_unstage(stage);\n'
+          b'    return "cannot write " + zt_theme_file(n);\n'
+          b'  }\n'
+          b'  if (n == active && !before.empty())\n'
+          b'    zt_carry_personal(before, zt_theme_file(stage));\n'
+          b'  if (!(err = zt_theme_commit(stage, n, there)).empty()) {\n'
+          b'    zt_theme_unstage(stage);\n'
+          b'    return err;\n'
+          b'  }\n'
+          b'  if (n != active && !(err = zt_theme_use(n)).empty())\n'
+          b'    return err;\n')
+
+    # 21. files the PS5 reads at the next start are never half written
+    patch(storage,
+          b'  write_all(ZT_ACTIVE_FILE, name + "\\n");\n}\n',
+          b'  /* PS5 Theme Studio: only when it changes, and never half written */\n'
+          b'  const std::string line = name + "\\n", part = ZT_ACTIVE_FILE ".part";\n'
+          b'  if (read_all(ZT_ACTIVE_FILE) == line)\n'
+          b'    return;\n'
+          b'  if (!write_all(part.c_str(), line) || rename(part.c_str(), ZT_ACTIVE_FILE) != 0) {\n'
+          b'    unlink(part.c_str());\n'
+          b'    zt_logl(\'W\', "storage: active_theme.txt not written (errno %d)", errno);\n'
+          b'  }\n}\n')
+    mosaic = os.path.join(src, "shellui", "src", "zt_mosaic.cpp")
+    patch(mosaic,
+          b'  chunk("IEND", nullptr, 0);\n  close(fd);\n  return ok && rename(tmp.c_str(), path) == 0;\n',
+          b'  chunk("IEND", nullptr, 0);\n'
+          b'  close(fd);\n'
+          b'  if (ok && rename(tmp.c_str(), path) == 0)\n'
+          b'    return true;\n'
+          b'  unlink(tmp.c_str());\n'
+          b'  return false;\n')
+    # its pictures are made on the Home's own thread: no fsync there, a picture the PS5 went off with is made again
+    patch(mosaic,
+          b'/* RGBA PNG, deflated a row at a time',
+          PNG_FUNCS.lstrip("\n").encode("utf-8") + b'/* RGBA PNG, deflated a row at a time',
+          done=b'bool png_whole(const char *path) {')
+    patch(mosaic,
+          b'  if (stat(path.c_str(), &st) == 0) {\n    /* same games, colour and opacity',
+          b'  if (stat(path.c_str(), &st) == 0 && png_whole(path.c_str())) {\n    /* same games, colour and opacity')
+    patch(mosaic,
+          b'  if (stat(path.c_str(), &st) == 0)\n    return true; /* same games, style and colour: already made */\n',
+          b'  if (stat(path.c_str(), &st) == 0 && png_whole(path.c_str()))\n'
+          b'    return true; /* same games, style and colour: already made */\n')
+    patch(mosaic,
+          b'  if (stat(dest.c_str(), &st) == 0)\n    return true;\n',
+          b'  if (stat(dest.c_str(), &st) == 0 && png_whole(dest.c_str()))\n    return true;\n')
+
+    # 22. a connection the other side has closed cannot end the payload
+    patch(main_cpp,
+          b'int main() {\n  mkdir("/user/data", 0777);\n',
+          b'int main() {\n'
+          b'  signal(SIGPIPE, SIG_IGN); /* PS5 Theme Studio: the other side of a connection may go at any time */\n'
+          b'  mkdir("/user/data", 0777);\n')
+
+    # 23. a big file is sent whole
+    patch(web,
+          b'/* PS5 Theme Studio: a header of the request ("" when it is missing) */\n',
+          WHOLE_FUNCS.lstrip("\n").encode("utf-8") +
+          b'/* PS5 Theme Studio: a header of the request ("" when it is missing) */\n',
+          done=b'bool send_whole(int fd, const std::string &file, const char *type) {')
+    patch(web,
+          b'    const std::string data = read_file(file.c_str());\n'
+          b'    if (data.empty())\n'
+          b'      return reply(fd, 404, "Not Found", "text/plain", "missing");\n'
+          b'    return reply(fd, 200, "OK", ext == "png" ? "image/png" : ext == "mp4" ? "video/mp4" : "image/jpeg", data);\n',
+          b'    if (!send_whole(fd, file, ext == "png" ? "image/png" : ext == "mp4" ? "video/mp4" : "image/jpeg"))\n'
+          b'      return reply(fd, 404, "Not Found", "text/plain", "missing");\n'
+          b'    return;\n')
+    patch(web,
+          b'    const std::string data = read_file(file.c_str());\n'
+          b'    if (data.empty())\n'
+          b'      return reply(fd, 404, "Not Found", "text/plain", "no access");\n'
+          b'    return reply(fd, 200, "OK", "application/octet-stream", data);\n',
+          b'    if (!send_whole(fd, file, "application/octet-stream"))\n'
+          b'      return reply(fd, 404, "Not Found", "text/plain", "no access");\n'
+          b'    return;\n')
 
 
 if __name__ == "__main__":

@@ -713,6 +713,8 @@ def pdf_details(pdf_path, title, lang):
     try:
         from pypdf import PdfReader, PdfWriter
     except ImportError:
+        print("WARNING: pypdf is missing (python -m pip install pypdf): %s stays without title, author and language, "
+              "and its pages are not counted" % os.path.basename(pdf_path), file=sys.stderr)
         return None
     logging.getLogger("pypdf").setLevel(logging.ERROR)  # the browser's PDFs make it warn about their trailer
     reader = PdfReader(pdf_path)

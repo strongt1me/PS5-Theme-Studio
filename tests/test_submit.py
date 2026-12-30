@@ -116,6 +116,14 @@ class Package(ApiCase):
         self.assertTrue(os.path.isfile(os.path.join(repo, *e['file'].split('/'))))
         self.assertTrue(os.path.isfile(os.path.join(repo, *e['preview'].split('/'))))
 
+        # the same author may send a new version; another one does not get the place without being told to
+        self.assertEqual(add(data)[0], 0)
+        self.assertEqual(add(data, '--author', 'Another')[0], 2)
+        with open(os.path.join(repo, 'index.json'), encoding='utf-8') as f:
+            self.assertEqual([x['author'] for x in json.load(f)['themes']], ['Someone'])
+        self.assertEqual(add(data, '--author', 'Another', '--id', 'my-theme-2')[0], 0)
+        self.assertEqual(add(data, '--author', 'Another', '--replace')[0], 0)
+
 
 if __name__ == '__main__':
     unittest.main()

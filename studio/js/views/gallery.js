@@ -35,7 +35,7 @@ export function renderGallery(root) {
     btn(t('gallery.submit'), { icon: 'upload', size: 'sm', kind: 'ghost', onClick: () => openSubmit() }));
 
   function state(ic, title, text, action) {
-    mount(body, h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(ic)), h('h3', null, title), text ? h('p', null, text) : null, action || null));
+    mount(body, h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(ic)), h('h2', null, title), text ? h('p', null, text) : null, action || null));
   }
 
   function card(it) {

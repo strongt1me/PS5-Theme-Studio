@@ -38,7 +38,10 @@ export function applyPrefs() {
 
 /* saves one after the other, each with the newest prefs: a slow save can never land after a newer one */
 let saveTimer = 0, saving = Promise.resolve();
-const savePrefsNow = opts => { saveTimer = 0; saving = saving.then(() => api.savePrefs({ ...app.prefs }, opts)).catch(() => {}); };
+const savePrefsNow = opts => { saveTimer = 0; saving = saving.then(async () => {
+  if (app.prefsUnread) { app.prefs = { ...(await api.prefs()), ...app.prefs }; app.prefsUnread = false; } /* they could not be read at the start: never replaced by the few of this window */
+  await api.savePrefs({ ...app.prefs }, opts);
+}).catch(() => {}); };
 export function setPrefs(patch) {
   Object.assign(app.prefs, patch);
   applyPrefs();
@@ -47,9 +50,12 @@ export function setPrefs(patch) {
   saveTimer = setTimeout(savePrefsNow, 300);
 }
 /* a change made just before the window closes is still saved */
-addEventListener('pagehide', () => { if (saveTimer) { clearTimeout(saveTimer); api.savePrefs({ ...app.prefs }, { keepalive: true }).catch(() => {}); } });
+addEventListener('pagehide', () => { if (saveTimer && !app.prefsUnread) { clearTimeout(saveTimer); api.savePrefs({ ...app.prefs }, { keepalive: true }).catch(() => {}); } });
 
 // ---------------------------------------------------------------- PS5 link
+/** the console the Studio talks to: a view that shows one console's data starts anew when this changes */
+export const ps5Address = () => (app.ps5.cfg && app.ps5.cfg.host ? `${app.ps5.cfg.host}:${app.ps5.cfg.port}` : '');
+
 export async function loadPs5Config() {
   try { app.ps5.cfg = await api.ps5(); } catch { /* offline server: keep defaults */ }
   app.ps5.status = app.ps5.cfg && app.ps5.cfg.host ? 'unknown' : 'unset';
@@ -102,7 +108,7 @@ export const go = path => { if (location.hash !== `#${path}`) location.hash = pa
 export function parseRoute() {
   const h = location.hash.replace(/^#/, '') || '/';
   const m = /^\/edit\/(.+)$/.exec(h);
-  if (m) return { name: 'edit', theme: decodeURIComponent(m[1]) };
+  if (m) { try { return { name: 'edit', theme: decodeURIComponent(m[1]) }; } catch { return { name: 'library' }; } } /* not an address of the Studio */
   if (h.startsWith('/welcome')) return { name: 'welcome' };
   if (h === '/covers' || h.startsWith('/covers/')) return { name: 'covers' };
   if (h === '/gallery') return { name: 'gallery' };

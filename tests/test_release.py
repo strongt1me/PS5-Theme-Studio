@@ -1,17 +1,25 @@
 """tools/release.py: one version everywhere, bump, changelogs, release page and checksums."""
+import argparse
+import contextlib
 import datetime
+import io
+import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 sys.path.insert(0, os.path.join(ROOT, "build"))
 import release  # noqa: E402
 import studio_release as rel  # noqa: E402
+
+REAL_BRANCH_PROBLEM, REAL_GIT = release.branch_problem, release.git
 
 
 class OneVersion(unittest.TestCase):
@@ -170,6 +178,14 @@ class SignedSums(unittest.TestCase):
         problems, lines = self.vr.check(self.out, self.pub)
         self.assertEqual(problems, [])
         self.assertTrue(any(x.startswith("not here") for x in lines))
+        # a file that only looks like one of the release; anything else in the folder is the user's own business
+        for name in ("holiday.jpg", "PS5-Theme-Studio-9.9.9-new.elf"):
+            with open(os.path.join(self.out, name), "wb") as f:
+                f.write(b"x")
+        problems, _ = self.vr.check(self.out, self.pub)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("9.9.9-new.elf: not in", problems[0])
+        os.remove(os.path.join(self.out, "PS5-Theme-Studio-9.9.9-new.elf"))
         # a changed download
         with open(os.path.join(self.out, "PS5-Theme-Studio-9.9.9.elf"), "ab") as f:
             f.write(b"!")
@@ -195,6 +211,113 @@ class SignedSums(unittest.TestCase):
             release.verify_staged(self.out)
         problems, _ = self.vr.check(self.out, self.pub)
         self.assertIn(release.SIG, problems[0])
+
+
+class ElfRecord(unittest.TestCase):
+    """an ELF built before the last change of build/, the web editor or theme.js does not go out"""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.path = lambda p, root=None: os.path.join(self.tmp, *p.split("/"))
+        for name, value in (("path", self.path), ("ROOT", self.tmp)):
+            p = mock.patch.object(release, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        for f in ("build/patch.py", "app/editor.html", "app/theme.js", "release/ZhiThemes-Creator.elf"):
+            os.makedirs(os.path.dirname(self.path(f)), exist_ok=True)
+            release.write(self.path(f), f)
+        for cmd in (["init", "-q"], ["add", "build", "app"]):
+            subprocess.run(["git", "-C", self.tmp] + cmd, check=True, capture_output=True)
+
+    def test_record(self):
+        self.assertIn("no record", release.record_problem())
+        release.record_elf()
+        self.assertIsNone(release.record_problem())
+        for f in ("build/patch.py", "app/editor.html", "app/theme.js"):
+            release.write(self.path(f), "changed")
+            self.assertIn("changed after", release.record_problem(), f)
+            release.write(self.path(f), f)
+        release.write(self.path("release/ZhiThemes-Creator.elf"), "another")
+        self.assertIn("not the file", release.record_problem())
+
+
+class Publish(unittest.TestCase):
+    """publish goes on where it stopped, and never past a sign that something is wrong"""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.v = rel.VERSION
+        out = os.path.join(self.tmp, "release", "upload", self.v)
+        os.makedirs(out)
+        self.files = []
+        for name in (rel.ASSET % self.v, release.SUMS):
+            self.files.append(os.path.join(out, name))
+            release.write(self.files[-1], name)
+        self.sha = {os.path.basename(p): "sha256:" + release.sha256_file(p) for p in self.files}
+        elf = self.sha[rel.ASSET % self.v][7:]
+        self.ran, self.there = [], None
+        latest = {"version": self.v, "build": rel.BUILD, "sha256": elf}
+
+        def run(cmd, **kw):
+            self.ran.append(" ".join(cmd[:3]) if cmd[0] == "gh" else cmd[-1])
+            if cmd[:3] == ["gh", "release", "create"]:
+                self.there = dict(self.sha)
+        real_path = release.path
+        stubs = {"path": lambda p, root=None: os.path.join(self.tmp, *p.split("/")) if p.startswith("release/") else real_path(p),
+                 "run": run, "dirty": lambda: [], "verify_staged": lambda out: self.files, "tag_commit": lambda v: "abc",
+                 "git": lambda *a: (0, rel.BRANCH if "--abbrev-ref" in a else "abc"), "manifest": lambda: latest,
+                 "manifest_problem": lambda: None, "branch_problem": lambda: None, "github_release": lambda v: self.there}
+        for name, value in stubs.items():
+            p = mock.patch.object(release, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+        p = mock.patch.object(release.urllib.request, "urlopen", lambda *a, **kw: io.BytesIO(json.dumps(latest).encode()))
+        p.start()
+        self.addCleanup(p.stop)
+
+    def publish(self):
+        with contextlib.redirect_stdout(io.StringIO()):
+            release.cmd_publish(argparse.Namespace(yes=True))
+
+    def test_whole_and_half(self):
+        tag, main = "refs/tags/v" + self.v, rel.BRANCH
+        self.publish()
+        self.assertEqual(self.ran, [tag, "gh release create", main])
+        self.ran.clear()                       # stopped after the release: the push of the branch is still missing
+        self.publish()
+        self.assertEqual(self.ran, [tag, main])
+
+    def test_refused(self):
+        self.there = {**self.sha, release.SUMS: "sha256:0"}
+        with self.assertRaisesRegex(SystemExit, release.SUMS):
+            self.publish()
+        self.there = None
+        for name in ("manifest_problem", "branch_problem"):
+            with mock.patch.object(release, name, lambda: "no " + name), self.assertRaisesRegex(SystemExit, "no " + name):
+                self.publish()
+        self.assertEqual(self.ran, [], "nothing was pushed")
+
+    def test_the_branch_on_github(self):
+        def g(folder, *a):
+            subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=t@example.com"] + list(a), check=True, capture_output=True)
+        here, there, other = (os.path.join(self.tmp, n) for n in ("here", "there.git", "other"))
+        subprocess.run(["git", "init", "-q", "--bare", "-b", rel.BRANCH, there], check=True, capture_output=True)
+        for folder in (here, other):
+            subprocess.run(["git", "clone", "-q", there, folder], check=True, capture_output=True)
+            g(folder, "checkout", "-q", "-B", rel.BRANCH)
+        g(here, "commit", "-q", "--allow-empty", "-m", "a")
+        g(here, "push", "-q", "origin", rel.BRANCH)
+        mock.patch.stopall()
+        with mock.patch.object(release, "ROOT", here):
+            g(here, "commit", "-q", "--allow-empty", "-m", "b")
+            self.assertIsNone(REAL_BRANCH_PROBLEM())
+            g(other, "pull", "-q", "origin", rel.BRANCH)
+            g(other, "commit", "-q", "--allow-empty", "-m", "someone else")
+            g(other, "push", "-q", "origin", rel.BRANCH)
+            with mock.patch.object(release, "git", REAL_GIT):
+                self.assertIn("git pull", REAL_BRANCH_PROBLEM())
 
 
 @unittest.skipUnless(shutil.which("openssl"), "needs the openssl command")

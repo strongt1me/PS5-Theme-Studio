@@ -1,6 +1,7 @@
 // UI check of PS5 Theme Studio (studio/), in every language, dark and light, at several window sizes: texts
 // cut off, boxes past the window's edges, text covered by another element, text with too little contrast
-// (tools/page_checks.mjs), texts left in English, and JavaScript errors.
+// (tools/page_checks.mjs), controls a screen reader or the keyboard cannot use (tools/access_checks.mjs), texts left in
+// English, and JavaScript errors.
 //
 //   node tools/studio_audit.mjs [--langs de,en,es,fr,it] [--looks dark,light] [--sizes 1600x1000,1100x700,640x720]
 //                               [--shots <dir>] [--out report.json] [--views <regexp>] [--edge "C:\...\msedge.exe"]
@@ -13,11 +14,12 @@
 // Part of a modified version of ZhiThemes by Zhi (GPL-3.0, see NOTICE).
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PAGE_CHECKS } from './page_checks.mjs';
+import { ACCESS_CHECKS } from './access_checks.mjs';
+import { freePorts } from './free_ports.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -31,7 +33,7 @@ const ONLY = new RegExp(opt('--views', '.'));
 const EDGE = opt('--edge', ['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
   'C:/Program Files/Microsoft/Edge/Application/msedge.exe', '/usr/bin/microsoft-edge', '/usr/bin/google-chrome'].find(p => existsSync(p)));
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
-const PORTS = { studio: 4481, ps5: 4482, gallery: 4483, hh: 18291, live: 19251, ctl: 19252, cdp: 9381 };
+const PORTS = await freePorts('studio', 'ps5', 'gallery', 'hh', 'live', 'ctl', 'cdp');
 const LOCALE = { de: 'de-DE', en: 'en-US', es: 'es-ES', fr: 'fr-FR', it: 'it-IT' };
 const THEMES = ['Nova', 'Vega', 'Orion']; /* names that are no text of the Studio (the English check) */
 const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -50,7 +52,6 @@ function run(cmd, argv, what) {
 }
 const stopAll = () => { for (const p of children.splice(0)) { try { p.kill(); } catch { /* gone */ } } };
 process.on('exit', stopAll);
-const portFree = port => new Promise(res => { const s = createServer().once('error', () => res(false)).once('listening', () => s.close(() => res(true))); s.listen(port, '127.0.0.1'); });
 async function waitHttp(url, what) {
   for (let i = 0; i < 150; i++) { try { if ((await fetch(url)).status < 500) return; } catch { /* not up */ } await sleep(150); }
   throw new Error(`${what} did not start (${url})`);
@@ -151,9 +152,9 @@ async function browser(lang, profile) {
 // ---------------------------------------------------------------- in the page
 /* the drawn PS5 preview and the theme pictures are the theme's look, not the Studio's: not checked; menus,
    tooltips and messages open over the page on purpose */
-const CHECK = JSON.stringify({ cutOk: '.ellipsis', skip: 'svg, canvas, pre, code, .stage-frame, .thumb, .pv-wall',
-  layers: '.popover, .toasts, .toast, [role=tooltip], .tip, .editor.panel-open > section.panel', sideways: '' });
-const PAGE = PAGE_CHECKS + `
+const CHECK = JSON.stringify({ cutOk: '.ellipsis, .sr-only', skip: 'svg, canvas, pre, code, .stage-frame, .thumb, .pv-wall',
+  layers: '.popover, .toasts, .toast, [role=tooltip], .tip, .editor.panel-open > section.panel', sideways: '.crop-stage' }); /* the crop window shows a part of a bigger picture */
+const PAGE = PAGE_CHECKS + ACCESS_CHECKS + `
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const vis = el => el && el.getBoundingClientRect().width > 0;
   const all = sel => [...document.querySelectorAll(sel)].filter(vis);
@@ -161,10 +162,21 @@ const PAGE = PAGE_CHECKS + `
   const dlg = () => all('[role=dialog]').pop();
   const setVal = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); };
   async function until(fn, what, ms = 15000) {
-    for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) { const el = fn(); if (el) return el; }
+    for (const end = Date.now() + ms; Date.now() < end; await sleep(150)) { const el = await fn(); if (el) return el; }
     throw new Error('not found: ' + what);
   }
-  const layout = () => check(${CHECK});
+  const tr = async key => (await (await fetch('i18n/' + document.documentElement.lang + '.json')).json())[key];
+  const named = async key => { const text = await tr(key); return all('button').find(b => b.textContent.trim() === text); };
+  /* a picture as if it had been chosen in the file dialog that the page has just opened */
+  async function choosePicture(w, h) {
+    const c = Object.assign(document.createElement('canvas'), { width: w, height: h }), x = c.getContext('2d');
+    x.fillStyle = '#3a6'; x.fillRect(0, 0, w, h); x.fillStyle = '#fd6'; x.fillRect(w / 4, h / 4, w / 2, h / 2);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')), dt = new DataTransfer();
+    dt.items.add(new File([blob], 'picture.png', { type: 'image/png' }));
+    const i = [...document.querySelectorAll('input[type=file]')].pop();
+    i.files = dt.files; i.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  const layout = lang => [...check(${CHECK}), ...access({ lang, skip: '.stage-frame, .thumb, .pv-wall, svg' })];
   /* the texts on the page that are an English text of the Studio left untranslated */
   function english(en) {
     const out = new Set(), w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
@@ -185,6 +197,9 @@ const VIEWS = [
   ['library', '#/', `return !!(await until(() => one('main .tcard'), 'the library'));`],
   ['new-theme', '', `one('main button.btn.primary').click(); await until(() => dlg(), 'the New theme dialog'); await sleep(500); return true;`],
   ['library-search', '#/', `const i = await until(() => one('main .lib-tools input'), 'the search'); setVal(i, 'zzqq'); await sleep(500); return true;`],
+  ['theme-menu', '#/', `(await until(() => one('main .tcard .more'), 'the library')).click(); await sleep(500); return !!one('.popover');`],
+  ['theme-rename', '', `(await named('menu.rename')).click(); await until(() => dlg(), 'the rename dialog'); await sleep(500); return true;`],
+  ['theme-delete', '#/', `(await until(() => one('main .tcard .more'), 'the library')).click(); await sleep(400); (await named('menu.delete')).click(); await until(() => dlg(), 'the question'); await sleep(500); return true;`],
   ['language-menu', '#/', `const b = await until(() => one('.hdr-lang-code'), 'the language button'); b.closest('button').click(); await sleep(500); return !!one('.popover');`],
   ['ps5-menu', '#/', `const b = await until(() => one('.ps5-pill'), 'the PS5 button'); b.click(); await sleep(500); return !!one('.popover');`],
   /* the preview's scenes, then the editor's sections one after the other (as many as the rail has) */
@@ -192,6 +207,13 @@ const VIEWS = [
     const g = all('section.stage .seg[role=group]').pop(); g.querySelectorAll('button')[${i}].click(); await sleep(1200); return true;`]),
   ...[...Array(14).keys()].map(i => ['editor-' + (i + 1), i ? '' : EDITOR, `await until(() => all('nav.rail button').length, 'the editor');
     const b = all('nav.rail button')[${i}]; if (!b) return false; b.click(); await sleep(700); return true;`]),
+  ['editor-search', EDITOR, `setVal(await until(() => one('.panel .search input'), 'the search'), 'a'); await sleep(900); return true;`],
+  ['colour-picker', EDITOR, `await until(() => all('nav.rail button').length, 'the editor');
+    for (const b of all('nav.rail button')) { b.click(); await sleep(400); const c = one('.colorbtn'); if (c) { c.click(); await sleep(500); return !!one('.popover'); } } return false;`],
+  ['font-gallery', EDITOR, `await until(() => all('nav.rail button').length, 'the editor');
+    for (const b of all('nav.rail button')) { b.click(); await sleep(500); const f = await named('font.gallery'); if (f) { f.click(); await until(() => dlg(), 'the fonts'); await sleep(1500); return true; } } return false;`],
+  ['icons-all', EDITOR, `await until(() => all('nav.rail button').length, 'the editor');
+    for (const b of all('nav.rail button')) { b.click(); await sleep(500); const f = await named('sysicons.all'); if (f) { f.click(); await sleep(1500); return true; } } return false;`],
   ['palette', EDITOR, `await until(() => one('nav.rail'), 'the editor'); document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, bubbles: true })); await sleep(600);
     const i = one('.palette input, [role=dialog] input'); if (!i) return false; setVal(i, 'ti'); await sleep(600); return true;`],
   ['history', EDITOR, `await until(() => all('footer.statusbar button.st').length > 3, 'the status bar'); all('footer.statusbar button.st')[3].click(); await sleep(600); return true;`],
@@ -201,8 +223,12 @@ const VIEWS = [
     all('[role=dialog] [role=tab]')[${i}].click(); await sleep(700); return true;`]),
   ['home-tiles', '#/home', `await until(() => one('main .hm-tabs'), 'Home screen'); await sleep(1500); return true;`],
   ['home-live', '#/home/live', `await until(() => one('main input[role=switch]'), 'the live wallpaper'); const s = one('main input[role=switch]'); if (!s.checked) { s.click(); await sleep(2500); } return true;`],
+  ['home-rename', '#/home', `await until(() => one('main .hm-hide'), 'the tiles'); one('.hm-hide').nextElementSibling.click(); await until(() => dlg(), 'the rename dialog'); await sleep(500); return true;`],
+  ['home-sound', '#/home/sound', `await until(() => one('main .bs-pick'), 'the sounds'); await sleep(1000); return true;`],
   ['covers', '#/covers', `await until(() => one('.cv-game'), 'Covers'); await sleep(1500); return true;`],
-  ['covers-sgdb', '', `const b = all('main button').find(b => /SteamGridDB/.test(b.textContent)); if (!b) return false; b.click(); await until(() => dlg(), 'the SteamGridDB dialog'); await sleep(800); return true;`],
+  ['covers-crop', '', `if (!(await named('covers.add'))) { one('.cv-game').click(); await until(() => named('covers.add'), 'the game'); }
+    (await named('covers.add')).click(); await sleep(300); await choosePicture(900, 700); await until(() => one('.crop-stage'), 'the crop dialog'); await sleep(600); return true;`],
+  ['covers-sgdb', '#/covers', `await until(() => one('.cv-game'), 'Covers'); await sleep(1000); const b = all('main button').find(b => /SteamGridDB/.test(b.textContent)); if (!b) return false; b.click(); await until(() => dlg(), 'the SteamGridDB dialog'); await sleep(800); return true;`],
   ['gallery', '#/gallery', `await until(() => all('main img, main .empty, main .err').length, 'the gallery'); await sleep(1500); return true;`],
   ['gallery-submit', '', `const b = all('.gal-foot button').pop(); if (!b) return false; b.click(); await until(() => one('.submit-grid canvas'), 'the picture in the submit dialog'); await sleep(600); return true;`],
   ['report', '#/', `document.dispatchEvent(new KeyboardEvent('keydown', { key: ',', ctrlKey: true, bubbles: true })); await until(() => dlg(), 'the settings'); all('[role=dialog] [role=tab]')[3].click(); await sleep(600);
@@ -224,6 +250,11 @@ async function auditLanguage(lang, tmp, found) {
   for (const d of [studioData, ps5Data, gal]) mkdirSync(d, { recursive: true });
   writeFileSync(join(studioData, 'ps5.json'), JSON.stringify({ host: '127.0.0.1', port: PORTS.ps5 }));
   writeFileSync(join(studioData, 'prefs.json'), JSON.stringify({ lang, appearance: LOOKS[0], reduceMotion: true }));
+  /* the PS5's own system icons: plain squares here (Sony's are never part of this project) */
+  const icons = join(ps5Data, 'SysIcons');
+  mkdirSync(icons, { recursive: true });
+  for (const name of JSON.parse(readFileSync(join(ROOT, 'studio', 'data', 'fields.json'), 'utf8')).systemIcons)
+    writeFileSync(join(icons, name + '.svg'), '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect x="12" y="12" width="40" height="40" rx="8" fill="#fff"/></svg>');
   writeFileSync(join(dir, 'launch.py'), LAUNCHER);
   run(PYTHON, ['-I', join(ROOT, 'app', 'server.py'), '--port', String(PORTS.ps5), '--data', ps5Data], 'PS5 stand-in');
   run(PYTHON, ['-I', join(ROOT, 'tests', 'homescreen_standin.py'), '--hh-port', String(PORTS.hh), '--live-port', String(PORTS.live),
@@ -285,7 +316,7 @@ async function auditLanguage(lang, tmp, found) {
           if (failure) (found.layout['view did not open: ' + failure.message.slice(0, 160)] ||= []).push(at);
           errorsOf(at);
           if (!open) continue;
-          for (const x of await b.js('return layout()')) {
+          for (const x of await b.js(`return layout('${lang}')`)) {
             const key = `${x.kind}: "${x.text}"${x.where ? ' (' + x.where + ')' : ''}`;
             (found.layout[key] = found.layout[key] || []).push(at);
           }
@@ -306,9 +337,6 @@ async function auditLanguage(lang, tmp, found) {
 
 // ---------------------------------------------------------------- main
 if (!EDGE) { console.error('Microsoft Edge not found: pass --edge <path of msedge.exe or chrome.exe>'); process.exit(2); }
-for (const [what, port] of Object.entries(PORTS)) {
-  if (!await portFree(port)) { console.error(`port ${port} (${what}) is in use: stop what uses it and try again`); process.exit(2); }
-}
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 const tmp = mkdtempSync(join(tmpdir(), 'studio-audit-'));
 const report = {};

@@ -115,12 +115,31 @@ def tracked_files(ref, dirs):
     return r.stdout.decode().splitlines()
 
 
+def ignored_files(dirs):
+    """Files on this PC under `dirs` that an ignore rule keeps out of Git: the Studio here has them, the ZIP would not."""
+    r = subprocess.run(["git", "-C", ROOT, "ls-files", "-o", "-i", "--exclude-standard", "--"] + dirs, capture_output=True)
+    if r.returncode != 0:
+        sys.exit("ERROR: git ls-files: %s" % r.stderr.decode(errors="replace").strip())
+    # Python's cache and the original artwork studio/assets/ref are kept out on purpose
+    return [n for n in r.stdout.decode().splitlines() if "/__pycache__/" not in n and not n.startswith("studio/assets/ref/")]
+
+
 def build(archive, package, prefix, out_path, ref=None):
     """The repository ZIP plus <prefix>python/ from the embeddable package. With `ref`, every
     file Git tracks under REQUIRED_DIRS at that ref must be in the archive too: a file Git does
     not track there (an over-broad .gitignore rule, same class of bug as studio/data/fields.json
     up to 1.0.2, when the Studio showed "Server not reachable") would otherwise go missing from
-    the ZIP without anyone noticing."""
+    the ZIP without anyone noticing. The ZIP gets its name only when it is whole."""
+    part = out_path + ".part"
+    try:
+        _build(archive, package, prefix, part, ref)
+        os.replace(part, out_path)
+    finally:
+        if os.path.exists(part):
+            os.remove(part)
+
+
+def _build(archive, package, prefix, out_path, ref):
     names = set()
     with zipfile.ZipFile(io.BytesIO(archive)) as src, zipfile.ZipFile(io.BytesIO(package)) as py, \
             zipfile.ZipFile(out_path, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as out:
@@ -196,6 +215,9 @@ def main():
     ap.add_argument("--no-guides", action="store_true", help="skip the check of the user guides (a test build only)")
     a = ap.parse_args()
     guides = [] if a.no_guides else guides_ready(a.ref)
+    ignored = ignored_files(REQUIRED_DIRS)
+    if ignored:
+        sys.exit("ERROR: .gitignore keeps these files out of the ZIP: %s" % ", ".join(ignored[:10]))
     package = python_package(a.download)
     prefix = "PS5-Theme-Studio-%s/" % rel.VERSION
     os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)

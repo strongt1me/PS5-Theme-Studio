@@ -106,7 +106,7 @@ export function bootSoundPane({ stateCard, failCard, describe, retryBtn }) {
     const head = h('div', { class: 'bs-top' },
       h('span', { class: 'art' }, icon(ART[which])),
       h('div', { class: 'grow' },
-        h('h3', null, t(`boot.${which}.title`), ' ', h('span', { class: cx('badge', mine ? 'accent' : '') }, t(mine ? 'boot.badge.custom' : 'boot.badge.original'))),
+        h('h2', null, t(`boot.${which}.title`), ' ', h('span', { class: cx('badge', mine ? 'accent' : '') }, t(mine ? 'boot.badge.custom' : 'boot.badge.original'))),
         h('p', null, t(`boot.${which}.when`), ' · ', h('span', { class: 'mono' }, s.file))));
     return h('section', { class: cx('bs-card', mine && 'on'), 'data-id': `s:${which}`, 'aria-busy': String(running || S.busy === which) },
       head, facts, problem(which, s, st), running ? progress() : controls(which, s, locked));

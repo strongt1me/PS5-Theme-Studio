@@ -85,3 +85,13 @@ test('video names LiveShell keeps as they are', () => {
   assert.equal(M.isMp4({ name: 'a.mov', type: 'video/quicktime' }), false);
   assert.equal(M.isMp4({ name: 'blob', type: 'video/mp4' }), true);
 });
+
+test('a video never takes the place of another one in the queue', () => {
+  assert.equal(M.freeVideoName('Meer.mp4', [], ['Meer.mp4']), 'Meer.mp4', 'sent again: replaces the one on the console');
+  assert.equal(M.freeVideoName('Meer.mp4', ['Meer.mp4'], []), 'Meer-2.mp4');
+  assert.equal(M.freeVideoName('MEER.mp4', ['meer.mp4', 'MEER-2.mp4'], []), 'MEER-3.mp4');
+  const a = M.freeVideoName('海.mp4', [], []), b = M.freeVideoName('山.mp4', [a], []);
+  assert.notEqual(a, b, 'two names without a usable letter');
+  assert.notEqual(M.freeVideoName('山.mp4', [], [a]), a, 'nor a video on the console that is another one');
+  assert.equal(M.freeVideoName('Größe.mp4', [], ['Groesse.mp4', 'Grosse.mp4']), M.videoName('Größe.mp4'), 'an umlaut loses nothing');
+});

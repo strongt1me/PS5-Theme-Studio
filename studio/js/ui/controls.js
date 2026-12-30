@@ -6,8 +6,9 @@ import { h, cx, uid, clamp, formatBytes } from '../util.js';
 import { icon } from '../icons.js';
 import { t, fieldText, optionLabel } from '../i18n.js';
 import { F, field, stock, effective, normalize, displayFactor, toDisplay, fromDisplay, isVisible, isDisabled, groupColor, groupPatch } from '../fields.js';
-import { openColorPicker, DEFAULT_SWATCHES } from './colorpicker.js';
+import { openColorPicker, DEFAULT_SWATCHES, markSwatch } from './colorpicker.js';
 import { toast, menu } from './kit.js';
+import { errText } from '../api.js';
 import { MUSIC_ACCEPT } from '../music.js';
 import { bundledFont, bundledFonts, loadBundledFonts, takeBundledFont } from '../fonts.js';
 import { pickFont } from './fontpicker.js';
@@ -45,9 +46,9 @@ function chrome(spec, f, ctx, keys, body, { inline = false } = {}) {
   const label = spec.labelKey ? t(spec.labelKey) : (spec.label || txt.label);
   const hint = spec.hintKey ? t(spec.hintKey) : (spec.hint ?? txt.hint);
   const lab = h('label', { for: id }, label);
-  const info = hint ? h('span', { class: 'info', tabindex: 0, 'data-tip': hint, 'aria-label': hint }, icon('info', 16)) : null;
+  const info = hint ? h('button', { class: 'info', type: 'button', 'data-tip': hint, 'aria-label': hint }, icon('info', 16)) : null;
   const dot = h('span', { class: 'chg', hidden: true, 'aria-hidden': 'true' });
-  const badge = spec.badge ? h('span', { class: 'badge warn', 'data-tip': t(`badge.${spec.badge}.tip`) }, t(`badge.${spec.badge}`)) : null;
+  const badge = spec.badge ? h('button', { class: 'badge warn', type: 'button', 'data-tip': t(`badge.${spec.badge}.tip`) }, t(`badge.${spec.badge}`)) : null;
   const rst = h('button', { class: 'rst', type: 'button', 'data-tip': t('common.reset'), 'aria-label': t('common.reset'), onClick: () => ctx.session.reset(keys, `${t('common.reset')}: ${label}`) }, icon('reset'));
   const top = h('div', { class: 'ctl-top' }, lab, info, badge, dot, rst);
   const note = spec.noteKey ? h('div', { class: 'ctl-note' }, t(spec.noteKey)) : null;
@@ -63,7 +64,16 @@ function chrome(spec, f, ctx, keys, body, { inline = false } = {}) {
     el.classList.toggle('off', off);
     if (off) el.setAttribute('aria-disabled', 'true'); else el.removeAttribute('aria-disabled');
   };
-  return { el, id, state };
+  /* what the field's label names: the input itself, or the box around several buttons */
+  const names = target => {
+    if (target.matches('input, select, textarea')) { target.id = id; return; }
+    lab.removeAttribute('for');
+    lab.id = `${id}-l`;
+    if (!target.matches('button')) target.setAttribute('role', 'group');
+    target.setAttribute('aria-labelledby', target.matches('button') ? `${lab.id} ${id}` : lab.id);
+    target.id = id;
+  };
+  return { el, id, state, names };
 }
 
 function evalSimple(req, session) {
@@ -87,7 +97,7 @@ function slider(spec, f, ctx) {
   const rail = h('div', { class: 'slider' }, h('div', { class: 'rail' }), fill, mark, range);
   const row = h('div', { class: 'ctl-row' }, rail, num, unitEl);
   const c = chrome(spec, f, ctx, [k], h('div', null, row, sub));
-  range.id = c.id; /* the field's label names the slider */
+  c.names(range);
   const mx = () => (spec.max != null ? spec.max : dynMax(f, s));
   const mn = () => (spec.min != null ? spec.min : f.min);
 
@@ -104,7 +114,7 @@ function slider(spec, f, ctx) {
     const lo = mn(), hi = mx();
     range.min = String(lo); range.max = String(hi);
     const v = Number(s.get(k));
-    if (document.activeElement !== range) range.value = String(v);
+    range.value = String(v); /* also while it has the focus: undo must move it */
     if (document.activeElement !== num) { num.value = String(toDisplay(f, v)); num.min = String(toDisplay(f, lo)); num.max = String(toDisplay(f, hi)); }
     const pct = hi > lo ? clamp((v - lo) / (hi - lo), 0, 1) * 100 : 0;
     fill.style.width = `${pct}%`;
@@ -123,7 +133,7 @@ function toggle(spec, f, ctx) {
   const sw = h('label', { class: 'switch' }, input, h('span', { class: 'track' }), h('span', { class: 'thumb' }));
   const c = chrome(spec, f, ctx, [k], null, { inline: true });
   c.el.querySelector('.ctl-top').append(sw);
-  input.id = c.id;
+  c.names(input);
   input.addEventListener('change', () => s.set(k, input.checked, { label: fieldText(f).label }));
   function refresh() { input.checked = Boolean(s.get(k)); c.state(); }
   return { el: c.el, refresh, keys: [k] };
@@ -137,7 +147,9 @@ function segmented(spec, f, ctx) {
     const raw = f.type === 'bool' ? o.value === 'true' : o.value;
     s.set(k, raw, { label: fieldText(f).label });
   } }, o.label));
-  const c = chrome(spec, f, ctx, [k], h('div', { class: 'seg full', role: 'group' }, btns));
+  const seg = h('div', { class: 'seg full' }, btns);
+  const c = chrome(spec, f, ctx, [k], seg);
+  c.names(seg);
   function refresh() {
     const cur = String(s.get(k));
     btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cur ? 'true' : 'false'));
@@ -152,6 +164,7 @@ function select(spec, f, ctx) {
   const sel = h('select', { class: 'select', 'aria-label': fieldText(f).label }, opts.map(o => h('option', { value: o.value }, o.label)));
   sel.addEventListener('change', () => s.set(k, sel.value, { label: fieldText(f).label }));
   const c = chrome(spec, f, ctx, [k], sel);
+  c.names(sel);
   function refresh() { const cur = String(s.get(k)); if (![...sel.options].some(o => o.value === cur)) sel.append(h('option', { value: cur }, cur)); sel.value = cur; c.state(); }
   return { el: c.el, refresh, keys: [k] };
 }
@@ -161,7 +174,9 @@ function optgrid(spec, f, ctx) {
   const opts = optionsOf(f, spec);
   const btns = opts.map(o => h('button', { type: 'button', class: 'opt', 'aria-pressed': 'false', dataset: { v: o.value }, onClick: () => s.set(k, o.value, { label: fieldText(f).label }) },
     spec.glyph ? spec.glyph(o.value) : null, h('span', null, o.label)));
-  const c = chrome(spec, f, ctx, [k], h('div', { class: 'opt-grid' }, btns));
+  const box = h('div', { class: 'opt-grid' }, btns);
+  const c = chrome(spec, f, ctx, [k], box);
+  c.names(box);
   function refresh() { const cur = String(s.get(k)); btns.forEach(b => b.setAttribute('aria-pressed', b.dataset.v === cur ? 'true' : 'false')); c.state(); }
   return { el: c.el, refresh, keys: [k] };
 }
@@ -173,9 +188,10 @@ function colorField(spec, f, ctx) {
   const k = f.key, s = ctx.session;
   const sw = h('span', { class: 'sw' });
   const hex = h('span', { class: 'hex' });
-  const btn = h('button', { class: 'colorbtn', type: 'button', 'aria-label': fieldText(f).label }, sw, hex, icon('chevD', 15));
+  const btn = h('button', { class: 'colorbtn', type: 'button' }, sw, hex, icon('chevD', 15));
   const quick = spec.quick === false ? null : h('div', { class: 'swatches' });
   const c = chrome(spec, f, ctx, [k], h('div', { class: 'col', style: { gap: '8px' } }, btn, quick));
+  c.names(btn); /* "Frame colour #5B9BFF" */
   btn.addEventListener('click', () => openColorPicker(btn, {
     value: s.get(k) || '', allowEmpty: f.empty !== false && f.empty !== undefined ? Boolean(f.empty) : false,
     palette: ctx.palette ? ctx.palette() : [], swatches: spec.swatches,
@@ -187,9 +203,10 @@ function colorField(spec, f, ctx) {
   }
   function refresh() {
     const v = s.get(k) || '';
-    sw.style.background = v || 'repeating-conic-gradient(var(--bg-4) 0 25%, transparent 0 50%) 50% / 8px 8px';
+    sw.style.background = v ? '' : 'repeating-conic-gradient(var(--bg-4) 0 25%, transparent 0 50%) 50% / 8px 8px';
+    if (v) sw.style.backgroundColor = v; // only ever a colour, never the url(...) of someone else's theme
     hex.textContent = labelOfColor(v);
-    quick && quick.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', (b.dataset.c || '').toLowerCase() === v.toLowerCase()));
+    if (quick) markSwatch(quick, v);
     c.state();
   }
   return { el: c.el, refresh, keys: [k] };
@@ -221,7 +238,7 @@ function colorGroup(spec, ctx) {
     const col = groupColor(g, s.settings);
     sw.style.background = col; hex.textContent = col.toUpperCase();
     btn.setAttribute('aria-label', `${fakeSpec.label || fieldText(f0).label}: ${col.toUpperCase()}`);
-    quick.querySelectorAll('.swatch').forEach(b => b.classList.toggle('on', b.dataset.c.toLowerCase() === col));
+    markSwatch(quick, col);
     switchWrap.refresh();
     alphaSpec && alphaSpec.refresh();
     body.style.display = s.get(g.toggleKey) ? '' : 'none';
@@ -236,7 +253,7 @@ function textField(spec, f, ctx) {
   const input = h('input', { class: 'input', type: 'text', spellcheck: 'false', autocomplete: 'off' });
   input.addEventListener('change', () => s.set(k, input.value, { label: fieldText(f).label }));
   const c = chrome(spec, f, ctx, [k], input);
-  input.id = c.id;
+  c.names(input);
   function refresh() { if (document.activeElement !== input) input.value = String(s.get(k) ?? ''); c.state(); }
   return { el: c.el, refresh, keys: [k] };
 }
@@ -246,6 +263,7 @@ function numberField(spec, f, ctx) {
   const input = h('input', { class: 'input num', type: 'number', step: f.step || 1 });
   input.addEventListener('change', () => s.set(k, Number(input.value), { label: fieldText(f).label }));
   const c = chrome(spec, f, ctx, [k], h('div', { class: 'ctl-row' }, input, f.unit ? h('span', { class: 'dim' }, f.unit) : null));
+  c.names(input);
   function refresh() { if (document.activeElement !== input) input.value = String(s.get(k)); c.state(); }
   return { el: c.el, refresh, keys: [k] };
 }
@@ -253,7 +271,7 @@ function numberField(spec, f, ctx) {
 // ------------------------------------------------------------------ files (wallpaper, overlay, icons, fonts)
 /* one music preview at a time ("Listen" next to the Home music); it stops when the view changes */
 let player = null;
-function stopPlayer() {
+export function stopPlayer() {
   if (!player) return;
   const p = player;
   player = null;
@@ -297,6 +315,7 @@ function fileField(spec, f, ctx) {
       .catch(() => { if (mine()) { stopPlayer(); toast(t('music.cannotPlay'), { kind: 'err' }); } });
   }
   const c = chrome(spec, f, ctx, [k], card);
+  c.names(card);
   const showProgress = p => { bar.classList.remove('indeterminate'); bar.firstChild.style.width = `${Math.round(p * 100)}%`; };
   const endProgress = () => { bar.hidden = true; bar.firstChild.style.width = '0'; choose.disabled = false; input.value = ''; };
   let busy = false;
@@ -307,7 +326,7 @@ function fileField(spec, f, ctx) {
     try {
       const saved = await ctx.upload({ ...spec, key: k, kind }, file, p => { if (p != null) showProgress(p); });
       if (saved) s.patch({ [k]: saved, ...(spec.enableKey ? { [spec.enableKey]: true } : {}) }, { label: fieldText(f).label });
-    } catch (e) { if (e && e.code !== 'aborted') toast(e.message || String(e), { kind: 'err' }); }
+    } catch (e) { if (e && e.code !== 'aborted') toast(errText(e), { kind: 'err' }); }
     finally { busy = false; endProgress(); }
   }
   if (music) {
@@ -369,6 +388,7 @@ function fontField(spec, f, ctx) {
   const up = h('button', { class: 'btn sm', type: 'button', onClick: () => fileInput.click() }, icon('upload'), t('font.upload'));
   const look = h('button', { class: 'btn sm', type: 'button', onClick: async () => { const font = await pickFont(String(s.get(k) || '')); if (font) take(font); } }, icon('type'), t('font.gallery'));
   const c = chrome(spec, f, ctx, [k], h('div', { class: 'col', style: { gap: '8px' } }, sel, h('div', { class: 'row', style: { flexWrap: 'wrap' } }, look, up), fileInput));
+  c.names(sel);
   const build = () => {
     const cur = String(s.get(k) || '');
     const sys = optionsOf(f, {});
@@ -387,7 +407,7 @@ function fontField(spec, f, ctx) {
   async function take(font) {
     sel.disabled = look.disabled = true;
     try { s.set(k, await takeBundledFont(s, font), { label: fieldText(f).label }); }
-    catch (e) { toast(t('font.failed', { name: font.name }), { kind: 'err' }); console.warn(e); build(); }
+    catch (e) { if (e.code !== 'aborted') { toast(t('font.failed', { name: font.name }), { kind: 'err' }); console.warn(e); } build(); }
     finally { sel.disabled = look.disabled = false; }
   }
   sel.addEventListener('change', () => {
@@ -402,7 +422,7 @@ function fontField(spec, f, ctx) {
     try {
       const saved = await ctx.upload({ ...spec, key: k, kind: 'fonts' }, file, () => {});
       if (saved) s.set(k, saved, { label: fieldText(f).label });
-    } catch (e) { toast(e.message || String(e), { kind: 'err' }); }
+    } catch (e) { if (e.code !== 'aborted') toast(errText(e), { kind: 'err' }); }
     finally { up.classList.remove('busy'); fileInput.value = ''; }
   });
   function refresh() { build(); c.state(); }

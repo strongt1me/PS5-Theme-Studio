@@ -2,6 +2,8 @@
 import hashlib
 import io
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -25,7 +27,7 @@ def zip_bytes(files):
 class ReleaseZip(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp(prefix="ztc-relzip-")
-        self.addCleanup(__import__("shutil").rmtree, self.tmp, True)
+        self.addCleanup(shutil.rmtree, self.tmp, True)
         self.package = zip_bytes({"python.exe": b"MZ fake", "python314._pth": b"python314.zip\n.\n",
                                   "LICENSE.txt": b"PSF"})
         self.archive = zip_bytes({PREFIX + n: b"x" for n in mrz.REQUIRED})
@@ -49,11 +51,25 @@ class ReleaseZip(unittest.TestCase):
             files = {PREFIX + n: b"x" for n in mrz.REQUIRED if n != gone}
             with self.assertRaises(SystemExit):
                 mrz.build(zip_bytes(files), self.package, PREFIX, os.path.join(self.tmp, "r.zip"))
+            self.assertEqual(os.listdir(self.tmp), [], "no half ZIP is left behind")
+
+    def test_a_failed_build_leaves_the_zip_from_before(self):
+        out = os.path.join(self.tmp, "r.zip")
+        mrz.build(self.archive, self.package, PREFIX, out)
+        with open(out, "rb") as f:
+            before = f.read()
+        with self.assertRaises(SystemExit):
+            mrz.build(zip_bytes({PREFIX + "Start-Studio.bat": b"x"}), self.package, PREFIX, out)
+        with open(out, "rb") as f:
+            self.assertEqual(f.read(), before)
+
+    @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, ".git")), "needs the Git checkout")
+    def test_no_ignored_file_the_studio_has_here(self):
+        self.assertEqual(mrz.ignored_files(mrz.REQUIRED_DIRS), [])
 
     @unittest.skipUnless(os.path.isdir(os.path.join(ROOT, ".git")), "needs the Git checkout")
     def test_git_tracks_what_the_studio_needs(self):
         # .gitignore once hid studio/data/fields.json: every release ZIP up to 1.0.2 lacked it
-        import subprocess
         r = subprocess.run(["git", "-C", ROOT, "ls-files", "--"] + mrz.REQUIRED, capture_output=True, text=True)
         self.assertEqual(sorted(r.stdout.split()), sorted(mrz.REQUIRED))
 
@@ -95,6 +111,20 @@ class Launcher(unittest.TestCase):
         self.assertLess(bat.index("python\\python.exe"), bat.index("py -3"))
         self.assertIn("--open", bat)                       # the server opens the window once it listens
         self.assertIn('if not exist "app\\server.py" goto :nozip', bat)
+        # a folder on the network: pushd gives it a drive letter, every way out gives it back
+        self.assertIn('pushd "%~dp0"', bat)
+        self.assertEqual(bat.count("exit /b"), bat.count("popd"))
+
+    @unittest.skipUnless(os.name == "nt", "a Windows start file")
+    def test_launcher_passes_on_how_the_studio_ended(self):
+        with tempfile.TemporaryDirectory(prefix="ztc bat & ") as tmp:
+            os.makedirs(os.path.join(tmp, "app"))
+            shutil.copyfile(os.path.join(ROOT, "Start-Studio.bat"), os.path.join(tmp, "Start-Studio.bat"))
+            for want in (0, 3):
+                with open(os.path.join(tmp, "app", "server.py"), "w") as f:
+                    f.write("import os, sys\nsys.exit(%d if os.path.isfile('Start-Studio.bat') else 9)\n" % want)
+                r = subprocess.run([os.path.join(tmp, "Start-Studio.bat")], stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
+                self.assertEqual(r.returncode, want, r.stdout + r.stderr)
 
 
 if __name__ == "__main__":

@@ -10,10 +10,11 @@ export const bool = (v) => v === true || v === 'true';
 export const str = (v) => (typeof v === 'string' ? v : '');
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-/** effective settings: stock defaults overridden by the changed keys */
+/** effective settings: stock defaults overridden by the changed keys. No setting is a CSS picture: a "colour" with url(...)
+    in it, in a theme from someone else, would make the preview ask another server for it */
 export function effective(settings, defaults) {
   const E = Object.assign({}, defaults);
-  for (const k in settings) E[k] = settings[k];
+  for (const k in settings) if (!/(url|image-set)\s*\(/i.test(str(settings[k]))) E[k] = settings[k];
   return E;
 }
 

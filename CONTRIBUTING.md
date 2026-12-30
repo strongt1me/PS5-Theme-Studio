@@ -42,7 +42,7 @@ python -I -X utf8 tools/build_editor.py --check
 python -I -X utf8 tools/build_docs.py --check
 ```
 
-For changes you can see, `node tools/studio_audit.mjs` (Studio) and `node tools/ui_audit.mjs` (classic editor) open every view in every language and report cut-off texts, texts left in English and too little contrast. They need Edge or Chrome.
+For changes you can see, `node tools/studio_audit.mjs` (Studio) and `node tools/ui_audit.mjs` (classic editor) open every view in every language and report cut-off texts, texts left in English and too little contrast; `node tools/studio_flows.mjs` goes through saving, uploading and undo. They need Edge or Chrome.
 
 ## Please keep in mind
 
@@ -97,7 +97,7 @@ python -I -X utf8 tools/build_editor.py --check
 python -I -X utf8 tools/build_docs.py --check
 ```
 
-Für sichtbare Änderungen öffnen `node tools/studio_audit.mjs` (Studio) und `node tools/ui_audit.mjs` (klassischer Editor) jede Ansicht in jeder Sprache und melden abgeschnittene Texte, Texte, die noch Englisch sind, und zu wenig Kontrast. Sie brauchen Edge oder Chrome.
+Für sichtbare Änderungen öffnen `node tools/studio_audit.mjs` (Studio) und `node tools/ui_audit.mjs` (klassischer Editor) jede Ansicht in jeder Sprache und melden abgeschnittene Texte, Texte, die noch Englisch sind, und zu wenig Kontrast; `node tools/studio_flows.mjs` geht Speichern, Hochladen und Rückgängig durch. Sie brauchen Edge oder Chrome.
 
 #### Bitte beachten
 

@@ -5,7 +5,7 @@
                                                            (each chunk: {"strings": {EN: ""}, "templates": {EN: ""}})
   python -I -X utf8 tools/pack_tools.py merge <code> <name> <native>
                                                            merge lang/_parts/<code>/done_*.json (same shape, EN -> translation)
-                                                           into lang/<code>.json
+                                                           into lang/<code>.json; what the pack has already stays
   python -I -X utf8 tools/pack_tools.py check <code>       validate lang/<code>.json against lang/_catalog.json
 
 Part of a modified version of ZhiThemes by Zhi (GPL-3.0, see NOTICE).
@@ -53,17 +53,19 @@ def skeleton(code):
 
 
 def merge(code, name, native):
-    strings, templates = {}, {}
+    target = os.path.join(LANG, code + '.json')
+    old = jload(target) if os.path.exists(target) else {}
+    strings, templates = dict(old.get('strings', {})), dict(old.get('templates', {}))
     files = sorted(glob.glob(os.path.join(LANG, '_parts', code, 'done_*.json')))
     if not files:
         print('no done_*.json files in lang/_parts/%s' % code)
         return 1
     for f in files:
         part = jload(f)
-        strings.update(part.get('strings', {}))
-        templates.update(part.get('templates', {}))
-    pack = {'meta': {'code': code, 'name': name, 'native': native}, 'strings': strings, 'templates': templates}
-    jsave(os.path.join(LANG, code + '.json'), pack)
+        strings.update({k: v for k, v in part.get('strings', {}).items() if v.strip()})      # "" = not translated yet
+        templates.update({k: v for k, v in part.get('templates', {}).items() if v.strip()})
+    pack = {'meta': {**old.get('meta', {}), 'code': code, 'name': name, 'native': native}, 'strings': strings, 'templates': templates}
+    jsave(target, pack)
     print('merged %d chunks: %d texts, %d templates -> lang/%s.json' % (len(files), len(strings), len(templates), code))
     return check(code)
 

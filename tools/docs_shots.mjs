@@ -13,14 +13,14 @@
 // console would show.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { freePorts } from './free_ports.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs', 'manual', 'img');
-const PORTS = { studio: 4461, ps5: 4462, hh: 18090, live: 19050, ctl: 19051, cdp: 9341 };
+const PORTS = await freePorts('studio', 'ps5', 'hh', 'live', 'ctl', 'cdp');
 const W = 1600, H = 1000;
 const EXAMPLE_IP = '192.168.0.50';
 const VERSION = JSON.parse(readFileSync(join(ROOT, 'studio', 'brand.json'), 'utf8')).version;
@@ -55,12 +55,6 @@ const EDGE = opt('--edge', ['C:\\Program Files (x86)\\Microsoft\\Edge\\Applicati
 const PYTHON = process.platform === 'win32' ? 'python' : 'python3';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-function portFree(port) {
-  return new Promise(res => {
-    const s = createServer().once('error', () => res(false)).once('listening', () => s.close(() => res(true)));
-    s.listen(port, '127.0.0.1');
-  });
-}
 
 // a quiet tone of some seconds as a WAV file (16 bit, mono, 8 kHz)
 function wav(seconds) {
@@ -333,13 +327,13 @@ async function shootLanguage(lang, tmp) {
 
 // ---------------------------------------------------------------- main
 if (!EDGE) { console.error('Microsoft Edge not found: pass --edge <path of msedge.exe or chrome.exe>'); process.exit(2); }
-for (const [what, port] of Object.entries(PORTS)) {
-  if (!await portFree(port)) { console.error(`port ${port} (${what}) is in use: stop what uses it and try again`); process.exit(2); }
-}
 const tmp = mkdtempSync(join(tmpdir(), 'ps5ts-docs-'));
 const marksFile = join(OUT, 'marks.json');
 const allMarks = existsSync(marksFile) ? JSON.parse(readFileSync(marksFile, 'utf8')) : {};
 let failed = false;
+/* a name that no picture has would write nothing and still say it is done */
+const unknown = ONLY.filter(n => !readFileSync(fileURLToPath(import.meta.url), 'utf8').includes(`shot(b, lang, '${n}'`));
+if (unknown.length) { console.error(`ERROR: no such picture: ${unknown.join(', ')}`); process.exit(2); }
 try {
   for (const lang of LANGS) {
     console.log(`${lang}:`);

@@ -5,7 +5,7 @@ import { h, downloadBlob } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { api } from '../api.js';
 import { app, setPrefs } from '../state.js';
-import { openDialog, btn, toast } from '../ui/kit.js';
+import { openDialog, btn, toast, fieldLabel } from '../ui/kit.js';
 import { renderThumb, canvasToBlob } from '../gfx.js';
 import { effective } from '../fields.js';
 import { wallpaperImage } from './thumbs.js';
@@ -17,10 +17,12 @@ export const LICENSES = ['CC BY 4.0', 'CC BY-SA 4.0', 'CC BY-NC 4.0', 'CC0 1.0']
 
 const openPage = url => window.open(url, '_blank', 'noopener');
 
-/** the gallery id for a name: a-z, 0-9 and -, 48 letters at most ('' when nothing is left) */
+/** the gallery id for a name: a-z, 0-9 and -, 48 letters at most ('' when nothing is left); a name Windows keeps for
+    itself (con, nul ...) gets an ending */
 export function galleryId(name) {
-  return String(name).normalize('NFKD').replace(/ß/g, 'ss').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  const id = String(name).normalize('NFKD').replace(/ß/g, 'ss').replace(/[\u0300-\u036f]/g, '').toLowerCase()
     .replace(/[^a-z0-9]+/g, '-').slice(0, 48).replace(/^-+|-+$/g, '');
+  return /^(con|prn|aux|nul|com[1-9]|lpt[1-9])$/.test(id) ? `${id}-theme` : id;
 }
 
 /** the address of a new issue with only the version filled in (nothing of the report goes into an address) */
@@ -41,8 +43,8 @@ export async function openReport() {
     toast(t('report.copied'), { kind: 'ok' });
   };
   const body = h('div', { class: 'col', style: { gap: '14px' } },
-    h('div', null, h('label', { class: 'field-label' }, t('report.what')), what),
-    h('div', null, h('label', { class: 'field-label' }, t('report.text')), view, h('div', { class: 'field-help' }, t('report.private'))),
+    h('div', null, fieldLabel(t('report.what'), what), what),
+    h('div', null, fieldLabel(t('report.text'), view), view, h('div', { class: 'field-help' }, t('report.private'))),
     h('div', { class: 'row', style: { flexWrap: 'wrap' } },
       btn(t('report.copy'), { icon: 'copy', kind: 'primary', onClick: copy }),
       btn(t('report.save'), { icon: 'export', onClick: () => downloadBlob(new Blob([view.value], { type: 'text/plain' }), 'ps5-theme-studio-report.txt') }),
@@ -75,9 +77,10 @@ export function openSubmit(theme = '') {
   const own = h('input', { type: 'checkbox' });
   const pic = h('div', { class: 'thumb skeleton', style: { aspectRatio: '16/9', borderRadius: '10px', overflow: 'hidden' } });
   const err = h('div', { class: 'field-help', style: { color: 'var(--err)' }, role: 'alert', hidden: true });
-  const field = (label, el, help) => h('div', null, h('label', { class: 'field-label' }, label), el, help ? h('div', { class: 'field-help' }, help) : null);
+  const field = (label, el, help) => h('div', null, fieldLabel(label, el), el, help ? h('div', { class: 'field-help' }, help) : null);
   const say = text => { err.textContent = text; err.hidden = !text; };
-  let canvas = null, seq = 0, dlg;
+  let canvas = null, seq = 0, dlg, typed = false;
+  author.addEventListener('input', () => { typed = true; });
 
   async function load() {
     const mine = ++seq;
@@ -88,7 +91,7 @@ export function openSubmit(theme = '') {
       const d = await api.theme(pick.value);
       const cv = await previewOf(pick.value, d.settings);
       if (mine !== seq) return;
-      if (d.author) author.value = d.author;
+      if (!typed) author.value = d.author || app.prefs.author || '';   /* never the author of the theme picked before */
       desc.value = (d.description || '').replace(/\s+/g, ' ').slice(0, 300);
       cv.style.cssText = 'width:100%;height:100%;display:block';
       canvas = cv; pic.replaceChildren(cv);

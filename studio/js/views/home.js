@@ -6,8 +6,8 @@ import { h, cx, mount, formatBytes } from '../util.js';
 import { icon } from '../icons.js';
 import { t, has } from '../i18n.js';
 import { api } from '../api.js';
-import { app, on } from '../state.js';
-import { btn, toast, confirmDialog, openDialog, menu } from '../ui/kit.js';
+import { app, on, ps5Address } from '../state.js';
+import { btn, toast, confirmDialog, openDialog, menu, fieldLabel } from '../ui/kit.js';
 import { openSettings, pickFiles } from './dialogs.js';
 import * as M from '../home-model.js';
 import { videoStill } from '../still.js';
@@ -47,14 +47,14 @@ const link = (href, text) => h('a', { href, target: '_blank', rel: 'noopener nor
 // ---------------------------------------------------------------- video uploads to LiveShell
 // One queue for the whole Studio: an upload goes on while you are on another page, the live tab
 // shows it again (with its progress and Cancel) when you come back, and closing the window asks first.
-const uploads = { list: [], running: false, view: null };
+const uploads = { list: [], running: false, view: null, there: [] };     // there: the videos on the console's own drive
 const stills = new Map();        // video name -> how often its picture was sent (the browser keeps the old one otherwise)
 
 function queueVideos(files) {
   for (const f of files) {
     if (!M.isMp4(f)) { toast(t('live.notMp4', { name: f.name }), { kind: 'warn' }); continue; }
     if (f.size > M.MAX_VIDEO) { toast(t('live.tooBig', { name: f.name }), { kind: 'warn' }); continue; }
-    uploads.list.push({ name: M.videoName(f.name), size: f.size, file: f, p: 0, started: false, ctl: new AbortController() });
+    uploads.list.push({ name: M.freeVideoName(f.name, uploads.list.map(u => u.name), uploads.there), size: f.size, file: f, p: 0, started: false, ctl: new AbortController() });
   }
   if (uploads.view) uploads.view.changed();
   if (!uploads.running) runUploads();
@@ -81,6 +81,7 @@ async function runUploads() {
         if (u.pct) u.pct.textContent = `${Math.round(p * 100)} %`;
       }, u.ctl.signal));
       toast(t('live.sent', { name: u.name }), { kind: 'ok' });
+      uploads.there.push(u.name);
       await sendStill(u.name, still);
     } catch (e) {
       if (e.code !== 'aborted') toast(t('live.upload.fail', { name: u.name, message: describe(e) }), { kind: 'err', timeout: 8000 });
@@ -194,6 +195,7 @@ export function renderHome(root, startTab = 'tiles') {
       const r = check(await api.live());
       if (!alive) return;
       S.live = r; S.liveFail = null;
+      uploads.there = (r.videos || []).filter(v => v.internal).map(v => v.path.split('/').pop());
     } catch (e) { if (alive) S.liveFail = e; }
     if (alive) poll();
   }
@@ -230,7 +232,7 @@ export function renderHome(root, startTab = 'tiles') {
   }
 
   function stateCard(art, title, text, ...acts) {
-    return h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(art)), h('h3', null, title), text && h('p', null, text),
+    return h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(art)), h('h2', null, title), text && h('p', null, text),
       acts.length > 0 && h('div', { class: 'row', style: { flexWrap: 'wrap', justifyContent: 'center' } }, acts));
   }
   const retryBtn = () => btn(t('covers.retry'), { kind: 'primary', icon: 'refresh', onClick: () => load(true) });
@@ -331,7 +333,7 @@ export function renderHome(root, startTab = 'tiles') {
     }
     const acts = e.type === 'folder' ? [h('span', { class: 'dim hm-fnote', 'data-tip': t('home.folder.tip') }, icon('info', 15))] : [
       !x.folder && btn(x.hidden ? t('home.show') : t('home.hide'), {
-        icon: x.hidden ? 'eye' : 'eyeOff', size: 'sm', kind: x.hidden ? '' : 'ghost', disabled: busy, cls: 'hm-hide',
+        icon: x.hidden ? 'eye' : 'eyeOff', size: 'sm', kind: x.hidden ? '' : 'ghost', disabled: busy, cls: 'hm-hide', narrow: true,
         onClick: () => setHidden(e, !x.hidden),
       }),
       btn('', { icon: 'edit', iconOnly: true, size: 'sm', kind: 'ghost', title: t('home.rename'), disabled: busy, onClick: () => rename(e) }),
@@ -430,7 +432,7 @@ export function renderHome(root, startTab = 'tiles') {
     }
     const dlg = openDialog({
       title: t('home.rename.title'), icon: 'edit', size: 'narrow',
-      body: h('div', null, h('label', { class: 'field-label' }, t('home.rename.label')), input,
+      body: h('div', null, fieldLabel(t('home.rename.label'), input), input,
         h('div', { class: 'row hm-rn' }, h('span', { class: 'field-help grow' }, known && info.renamed && info.origName ? t('home.rename.orig', { name: info.origName }) : t('home.rename.help')), count), err),
       actions: [
         known && info.renamed ? { label: t('home.rename.reset'), kind: 'ghost', icon: 'reset', close: false, onClick: async close => { if (await save('')) close(true); } } : null,
@@ -599,7 +601,7 @@ export function renderHome(root, startTab = 'tiles') {
     const sw = h('input', { type: 'checkbox', role: 'switch', checked: !!l.enabled, disabled: S.liveBusy || stopping, 'aria-label': t('live.switch'), onChange: ev => setPower(ev.target.checked) });
     const hero = h('div', { class: cx('hm-hero', l.running && !starting && !stuck && 'on'), 'data-id': '*hero', 'aria-busy': String(stopping || starting) },
       h('div', { class: 'art' }, stopping || (starting && !waited) ? h('span', { class: 'spinner' }) : icon(stuck ? 'warn' : 'video')),
-      h('div', { class: 'grow' }, h('h3', null, t('live.title')), h('p', null, status)),
+      h('div', { class: 'grow' }, h('h2', null, t('live.title')), h('p', null, status)),
       h('label', { class: 'cv-sw' }, h('span', { class: 'switch' }, sw, h('span', { class: 'track' }), h('span', { class: 'thumb' })),
         h('span', null, t(l.enabled ? 'live.on' : 'live.off'))));
     const credit = h('div', { class: 'hm-credit' }, icon('info', 14), h('span', null, t('live.credit', { version: l.version || '' }), ' ', link(LS_URL, 'github.com/ZiZc3/LiveShell')));
@@ -691,7 +693,11 @@ export function renderHome(root, startTab = 'tiles') {
   uploads.view = hook;
 
   draw();
-  const off = on('ps5', () => { if ((S.phase === 'unset' || S.phase === 'error') && app.ps5.cfg.host && app.ps5.status !== 'checking') load(); });
+  const at = ps5Address();
+  const off = on('ps5', () => {
+    if (ps5Address() !== at) { app.redraw(); return; } /* another console: nothing of the old one stays on screen */
+    if ((S.phase === 'unset' || S.phase === 'error') && app.ps5.cfg.host && app.ps5.status !== 'checking') load();
+  });
   load();
 
   return () => {

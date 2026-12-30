@@ -8,7 +8,7 @@ ZhiThemes is built on OnionHEN (<https://github.com/aydencharles/onionHEN>, GPL-
 Base: ZhiThemes 0.1.1-alpha. The author attribution "ZhiThemes by Zhi" is kept in the editors' headers and About
 pages, the payload start notification, the log headers and the documentation.
 
-Modified by strongt1me, December 2026 (last change: 2026-12-24). The exact changes to the ZhiThemes sources are
+Modified by strongt1me, December 2026 (last change: 2026-12-30). The exact changes to the ZhiThemes sources are
 the patches in `build/apply_creator_patches.py`, applied to the unchanged ZhiThemes 0.1.1-alpha source. Every
 published ELF is built from that source plus this repository; both are available, so the complete corresponding
 source of the binary is.
@@ -40,14 +40,18 @@ source of the binary is.
   pull request 24 gives the threads that put custom backgrounds back and that make a folder a big stack (the console's
   default of 64 KB was too small there and could end Home Screen Manager), and its pull request 29 closes the folder page
   after a game was started from it and goes to the home screen when a folder is left with circle (one opened from the Game
-  Library left an empty screen). Three parts are the Studio's own, two of 2026-12-28. The first (`studio-boot-sound.patch`, experimental): the
+  Library left an empty screen). Four parts are the Studio's own, two of 2026-12-28. The first (`studio-boot-sound.patch`, experimental): the
   start-up sounds. `src/sysboot.c` replaces the sound of switching on (`sfx_coldboot.at9`) or of coming back from rest mode
   (`sfx_warmboot.at9`) in `/system_ex/vsh_asset/` by a WAV or MP3 of your own, the way Home Screen Manager replaces its home
   screen music, and puts the console's own file back byte for byte; nothing is written before a checked copy of that file is
   on the console, and the new file has the header, length and size of the console's own. The second (`studio-quiet-start.patch`): when the payload starts Home Screen Manager, its menu stays closed for that one start, whatever its settings say (the payload leaves `studio_start.txt` in the data folder just before).
   A third one (2026-12-30, `studio-shell-library.patch`): pull request 29 linked the console's `libSceShellUIUtil.sprx`, and a
   payload that links a library the console does not give it is not started at all; now the library is looked up at the start,
-  and without it a folder closes as in the original 2.5 (after a game was started its window stays until circle is pressed). A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
+  and without it a folder closes as in the original 2.5 (after a game was started its window stays until circle is pressed).
+  A fourth one (2026-12-30, `studio-own-page-only.patch`): twelve paths that change something (profile pictures, where the
+  system tiles open, offline activation, fake sign-in) could be used by a web page open in any browser in the same network;
+  now they need a POST from Home Screen Manager's own page or from a program that is no browser, as every other change does.
+  A patch that does not fit the source line by line stops the build. The source ZIP also leaves out what is not part of the program: the font collection of its repository (more than
   100 fonts to download, those seven among them) and the pictures of its README. The block of script that translated the
   menu of 2.4 in 1.0.10 (`build/homescreen_i18n/`) is gone: 2.5 speaks seven languages itself, takes the PS5's system
   language and shows its messages on the PS5 in it too.
@@ -106,12 +110,17 @@ source of the binary is.
 - Stores themes on disk in the format the payload uses; `.ztheme` export/import follow `zt_theme_json.cpp` and
   `zt_install.cpp`. Listens on 127.0.0.1 only, checks Host and Origin, limits ZIP entries and sizes.
 - Serves the Studio at `/`, the original ZhiThemes editor at `/classic`, and a REST API under `/api/v1`.
-- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_covers.py`, `tests/test_gallery.py`, `tests/test_home.py` (against
-  `tests/homescreen_standin.py`), `tests/studio/`.
+- An import, a restore or a rename happens whole or not at all: a theme is put together beside the others and takes its
+  place when it is complete. Each theme has a revision (`rev`); a save that names an older one is refused (409 `changed`), so
+  two windows do not overwrite each other. Files left out of an import (`left`), themes that cannot go into a backup
+  (`GET /api/v1/backup?check=1`) and those a restore could not bring back (`failed`, `incomplete`) are named.
+- Tests: `tests/test_server.py`, `tests/test_api_v1.py`, `tests/test_robust.py`, `tests/test_covers.py`, `tests/test_gallery.py`,
+  `tests/test_home.py` (against `tests/homescreen_standin.py`), `tests/studio/`; step by step in a browser: `tools/studio_flows.mjs`.
 
 **Classic editor** (`app/src/editor.src.html`, built into `app/editor.html`)
 - Multilingual interface (language layer `app/src/i18n.js`, packs in `lang/`); "Modified version" badge;
-  the external Google Fonts request was removed.
+  the external Google Fonts request was removed, and pictures, videos and fonts are loaded only from the editor's own
+  server (Content-Security-Policy): a "colour" with `url(...)` in someone else's theme cannot call another web site.
 - "Report a problem" points to PS5 Theme Studio's issues (`strongt1me/PS5-Theme-Studio`), not ZhiThemes', and
   the report file is called `PS5-Theme-Studio-report-<time>.txt`. The links to the original project stay.
 - Back, view by view: each view (tab, Info page, Home / Settings / Trophies of the Screen tab, the element picked
@@ -188,8 +197,10 @@ Everything else in the engine is unchanged.
   from any page open in any browser on the network: a site visited on the PC could delete or overwrite themes or
   `theme.js` on the console without being able to read the answer (CSRF; tried on a PS5). Browsers send an Origin
   header with every POST, so a request that is not a GET is taken only without one (the Studio and other tools on
-  the PC send none) or from the editor's own page (Origin `http://<Host>`), and only when Host is an IPv4 address or
-  localhost, not a name a site could point at the console (DNS rebinding). Refused requests are logged.
+  the PC send none) or from the editor's own page (Origin `http://<Host>`), and only when Host is an IPv4 address or a
+  name that only the network at home can have (without a dot, or below `.local`, `.lan`, `.home`, `.internal`,
+  `.home.arpa` or `.fritz.box`), not a name a site could point at the console (DNS rebinding). Refused requests are
+  logged.
 - A second try when the module does not go into ShellUI (patch 14). The original gave up: at the start the payload
   ended, and after a ShellUI restart the theme stayed away until the next one. The payload now waits 3 s (10 s when
   the module was already being started) and tries once more, only into the same ShellUI and only when nothing of the
@@ -208,6 +219,30 @@ Everything else in the engine is unchanged.
   PS5 with firmware 13.60 it was the ELF loader's, so Home Screen Manager could not be started. Now the program must
   have the payload's own name and must have been running already when the file was written. Test:
   `tests/test_watcher_pid.py`.
+- The list of the PS5's fonts is made by one thread at a time (patch 17). The original filled it without a lock; two apps
+  of ShellUI that started at the same moment could crash it.
+- A busy module is not taken for a missing one (patch 18). The module's server answers one request after the other. During
+  a long one (a video being uploaded) it said nothing for longer than the 3 s the original waited, and a second module went
+  in next to it. Now only a refused connection means that none is there, and only when none put in before is still
+  starting. A busy one is waited for as long as it takes, on one connection; the payload says so once and then looks
+  again at everything it had looked at before (the browser, ShellUI, another HEN); a ShellUI that is restarting is waited
+  for (up to 2 min). It stops waiting when another HEN or a newer payload was loaded, and a payload that is not the newest
+  one any more puts no module in. The answer to `POST /quit` is waited for as well, because it comes after the wallpaper video
+  and running downloads have ended; the original then named an old OnionHEN theme, and no theme showed until a restart.
+  The hooks go out at once; an install that runs in the module ends before the module answers. The payload also survives a connection the other side
+  has closed (patch 22, SIGPIPE).
+- The look for another HEN is repeated right before the module goes in (patch 19): waiting for the PS5 browser to close has
+  no time limit, and one can be loaded in the meantime. Tests for the three: `tests/test_takeover.py`.
+- A theme is installed beside the others and takes its place when all of its files are written (patch 20). The original
+  emptied the old theme first: with no space left on the PS5 its pictures were gone, the new ones cut, and it still said
+  that all was well. Now the old theme stays as it was, and the reason is given, also when the pack cannot be read to its
+  end (damaged, or the USB stick was taken out); files of the user in the theme's folder
+  move to the new one. What an interrupted install left behind is put back or cleaned up at the next start (only folders
+  called `.zt-new-<theme>` and `.zt-old-<theme>`). A setting saved in the same moment waits for it. `active_theme.txt` is written only when it changes, and into a second
+  file first (patch 21): with the PS5 switched off in that moment it was empty, and the next start showed *Default*. A
+  folder picture that was cut short that way is made again.
+- Animated tiles, game backgrounds and system fonts of any size are sent whole (patch 23); the original cut them at 24 MB.
+  Tests for these: `tests/test_module_code.py` compiles the changed files of the module itself and runs them on the PC.
 - `build_elf.ps1 -Diag` / `build_elf.sh --diag` builds a diagnostic ELF (`release/ZhiThemes-Creator-diag.elf`) with
   extra fsynced log lines; `tools/klog_record.py` records a console's kernel log (klogsrv, port 3232) to a file.
   In that build the module list switches to the ptrace authid only for its own few system calls (the module start

@@ -55,7 +55,10 @@ export function formatBytes(n) {
   const u = ['KB', 'MB', 'GB'];
   let i = -1;
   do { n /= 1024; i++; } while (n >= 1024 && i < u.length - 1);
-  return `${n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)} ${u[i]}`;
+  const d = n >= 100 ? 0 : n >= 10 ? 1 : 2;
+  /* "1,50 MB" where a comma is used: i18n.js sets the page's language */
+  const loc = typeof document === 'undefined' ? 'en' : document.documentElement.lang || undefined;
+  return `${new Intl.NumberFormat(loc, { minimumFractionDigits: d, maximumFractionDigits: d }).format(n)} ${u[i]}`;
 }
 
 export function timeAgo(ts, lang) {

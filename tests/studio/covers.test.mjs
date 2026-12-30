@@ -105,7 +105,8 @@ test('picking a picture writes the choice and leaves the default out', () => {
 test('deleting a picture drops the choice that pointed at it', () => {
   assert.deepEqual(M.afterDelete('sq', 'PPSA01528', 3, { 'PPSA01528/1x1': 3, PPSA09076: 1 }), { PPSA09076: 1 });
   assert.deepEqual(M.afterDelete('sq', 'PPSA01528', 2, { 'PPSA01528/1x1': 3 }), { 'PPSA01528/1x1': 3 });
-  assert.deepEqual(M.afterDelete('sq', 'PPSA01528', 2, { PPSA01528: 2 }), {}, 'the legacy pick goes too');
+  assert.deepEqual(M.afterDelete('sq', 'PPSA01528', 2, { PPSA01528: 2 }), { 'PPSA01528/2x3': 2 }, 'the legacy pick goes, the upright picture keeps its own');
+  assert.deepEqual(M.afterDelete('v', 'PPSA01528', 2, { PPSA01528: 2, 'PPSA01528/1x1': 3 }), { 'PPSA01528/1x1': 3 });
   assert.deepEqual(M.afterDelete('bg', 'PPSA01528', 2, { PPSA01528: 2 }), {});
   assert.deepEqual(M.afterDelete('lg', 'PPSA01528', 1, { 'PPSA01528/logo': 1 }), {});
 });

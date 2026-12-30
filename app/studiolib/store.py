@@ -2,6 +2,8 @@
 """The library on the disk: themes, their files, packing and installing a .ztheme.
 
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
+import contextlib
+import hashlib
 import json
 import os
 import re
@@ -10,18 +12,27 @@ import tempfile
 import threading
 import time
 import zipfile
-import zlib
 
 from .base import (
-    CHUNK, KINDS, MAX_ASSET, MAX_ASSETS, MAX_ENTRIES, MAX_PACK, MAX_TEXT, PACK_PERSONAL, PERSONAL, WIN_RESERVED)
+    CHUNK, KINDS, MAX_ASSET, MAX_ASSETS, MAX_ENTRIES, MAX_LOCAL_FILES, MAX_PACK, MAX_TEXT, PACK_PERSONAL, PERSONAL,
+    WIN_RESERVED)
 from .theme_text import (
     FONT_KEYS, Info, WALL_KEYS, clamp_number, is_icon_key, json_of, json_text, make_factory, merge_script, sys_icon_files,
     parse_theme_json, text_of, theme_values, unquote, values_of_text)
 from .files import (
-    Refuse, allowed_types, file_name_ok, list_files, quoted_after, read_text_file, replace_retry, same_name, sniff,
-    temp_beside, theme_name_ok, theme_safe, type_ok, unsafe_entry_name, upload_name, upload_name_ok, write_atomic,
-    zip_entry_count)
-from .common import MAX_THUMB, THUMB_EXTS
+    Refuse, ZIP_ERRORS, allowed_types, file_name_ok, list_files, quoted_after, read_text_file, rename_retry,
+    replace_retry, same_name, sniff, temp_beside, theme_name_ok, theme_safe, type_ok, unsafe_entry_name, upload_name,
+    upload_name_ok, write_atomic, zip_entry_count)
+from .common import ApiError, MAX_THUMB, THUMB_EXTS
+
+SPARE_DISK = 64 << 20       # what an install leaves free on the disk
+
+
+class Budget:
+    """How many bytes may be unpacked: for one pack, or for all packs of a backup together."""
+
+    def __init__(self, limit=MAX_PACK):
+        self.left = limit
 
 
 class Store:
@@ -33,11 +44,35 @@ class Store:
         self.log = log
         self.factory = make_factory(template_text.replace('\r\n', '\n'))
         os.makedirs(self.themes_dir, exist_ok=True)
-        for n in os.listdir(self.themes_dir):       # what a delete could not remove while a file was open
-            if n.startswith('.deleted-'):
-                shutil.rmtree(os.path.join(self.themes_dir, n), ignore_errors=True)
+        self.arriving = []      # follow(): the themes a file is on its way to
+        self._put_back()
         self.active = ''
         self._load_active()
+
+    def _put_back(self):
+        """At the start: a theme that was between two names when the Studio ended gets its name again, what a delete
+        (a file was open) or an install cut short has left goes."""
+        for n in sorted(os.listdir(self.themes_dir), reverse=True):     # the newest .replaced- of a theme first
+            path = os.path.join(self.themes_dir, n)
+            name = ''
+            if n.startswith('.rename-'):
+                name = n[8:]                    # _move
+            elif n.startswith('.replaced-'):
+                name = n[10:].partition('-')[2]     # _install_one
+            elif not n.startswith(('.deleted-', '.install-')):
+                continue
+            if (theme_name_ok(name) and os.path.isfile(os.path.join(path, 'theme.json'))
+                    and not any(same_name(x, name) for x in self.theme_names())):
+                try:
+                    for d in [self.theme_dir_of(name, k) for k in KINDS] + [self.theme_path(name)]:
+                        with contextlib.suppress(OSError):      # only the empty folders of a theme that is not there
+                            os.rmdir(d)
+                    rename_retry(path, os.path.join(self.themes_dir, name))
+                    self.log.add('storage: theme %s put back (the Studio ended in the middle of a step)' % name)
+                except OSError as e:            # it stays for the next start
+                    self.log.add('storage: theme %s not put back from %s: %s' % (name, n, e))
+            elif not n.startswith('.rename-'):
+                shutil.rmtree(path, ignore_errors=True)
 
     # -- paths
     def theme_path(self, name=''):
@@ -90,7 +125,10 @@ class Store:
             write_atomic(self._active_file(), name + '\n')
 
     def _load_active(self):
-        name = self.disk_name(read_text_file(self._active_file(), 200).strip())
+        try:
+            name = self.disk_name(read_text_file(self._active_file(), 200).strip())
+        except OSError:
+            name = ''
         names = self.theme_names()
         if not self.exists(name):
             if name:
@@ -176,6 +214,13 @@ class Store:
             if unquote(cur) != v and not self.set_field(to_name, k, v):
                 self.log.add('storage: %s not carried to %s' % (k, to_name))
 
+    @staticmethod
+    def _with_personal(values, from_text):
+        """The same for a theme that is not in its place yet: its values with the personal ones of from_text."""
+        src = {k: v for k, v in theme_values(from_text) if k in PERSONAL and len(v) > 1 and v[0] == v[-1] == "'"}
+        there = {k for k, _v in values}
+        return [(k, v) for k, v in src.items() if k not in there] + [(k, src.get(k, v)) for k, v in values]
+
     def merged_script(self):
         return merge_script(self.factory, self.read_text(''))
 
@@ -206,7 +251,10 @@ class Store:
         items = []
         for n in self.theme_names():
             files, size = self._dir_size(self.theme_path(n))
-            st = os.stat(self.theme_file(n))
+            try:
+                st = os.stat(self.theme_file(n))
+            except OSError:     # renamed or deleted since the names were read
+                continue
             lst = []
             for k in KINDS:
                 d = self.theme_dir_of(n, k)
@@ -267,7 +315,11 @@ class Store:
                         try:
                             os.link(src, dst)
                         except OSError:
-                            shutil.copy2(src, dst)
+                            try:
+                                shutil.copy2(src, dst)
+                            except OSError as e:        # no half copy that blocks the name
+                                shutil.rmtree(self.theme_path(name), ignore_errors=True)
+                                return 'cannot copy %s (%s)' % (f, e.strerror or e.errno)
                         linked += 1
             if not self.save(name, info, text):
                 shutil.rmtree(self.theme_path(name), ignore_errors=True)
@@ -283,25 +335,70 @@ class Store:
                 return 'invalid name (letters, digits, . - _ only)'
             if to == name:
                 return ''
+            if not same_name(name, to) and self.taken(to):
+                return 'a theme called ' + to + ' already exists'
             try:
-                if name.lower() == to.lower():       # only the case changes: via a name in between (as api_rename)
-                    mid = os.path.join(self.themes_dir, '.rename-%d' % os.getpid())
-                    os.rename(self.theme_path(name), mid)
-                    os.rename(mid, self.theme_path(to))
-                elif self.taken(to):
-                    return 'a theme called ' + to + ' already exists'
-                else:
-                    os.rename(self.theme_path(name), self.theme_path(to))
+                self._move(name, to)
             except OSError as e:
                 return 'cannot rename (%s)' % (e.strerror or e.errno)
-            if same_name(self.active, name):
-                self.set_active(to)
+            self.log.add('storage: theme %s renamed %s' % (name, to))
+            return ''
+
+    def _move(self, name, to):
+        """The theme's folder gets another name, all of it or not at all (OSError)."""
+        old, new = self.theme_path(name), self.theme_path(to)
+        if same_name(name, to):         # only the case changes: via a name in between
+            mid = os.path.join(self.themes_dir, '.rename-' + name)
+            rename_retry(old, mid)
+            try:
+                rename_retry(mid, new)
+            except OSError:
+                rename_retry(mid, old)
+                raise
+        else:
+            rename_retry(old, new)
+        for a in self.arriving:
+            if same_name(a[0], name):
+                a[0] = to
+        # it has its new name: what fails from here on (another program holds the file) is no failed rename
+        if same_name(self.active, name):
+            self.set_active(to)
+        try:
             self.make_dirs(to)
             info = self.info_of(to)
             info.name = to
-            self.info_set(to, info)
-            self.log.add('storage: theme %s renamed %s' % (name, to))
-            return ''
+            if not self.info_set(to, info):
+                self.log.add('storage: %s: the name in its theme.json not changed' % to)
+        except OSError as e:
+            self.log.add('storage: %s: the name in its theme.json not changed: %s' % (to, e))
+
+    def _aside(self, name, why='deleted'):
+        """The theme's folder goes out of the way in one step: a file in it that is still open leaves the theme whole
+        (OSError) instead of half of it. -> where it is now. why 'replaced': _put_back brings it back when nothing has
+        taken its place."""
+        gone = os.path.join(self.themes_dir, '.%s-%d-%s' % (why, time.time_ns(), name))
+        rename_retry(self.theme_path(name), gone)
+        return gone
+
+    def _remove(self, name):
+        """The theme goes with its files (OSError: it is still there, whole)."""
+        gone = self._aside(name)
+        for a in self.arriving:
+            if same_name(a[0], name):
+                a[0] = ''
+        shutil.rmtree(gone, ignore_errors=True)
+
+    @contextlib.contextmanager
+    def follow(self, name):
+        """While a file for the theme arrives: a list with the theme's name, which a rename changes and a delete empties."""
+        a = [name]
+        with self.lock:
+            self.arriving.append(a)
+        try:
+            yield a
+        finally:
+            with self.lock:
+                self.arriving = [x for x in self.arriving if x is not a]
 
     def delete(self, name):
         with self.lock:
@@ -309,7 +406,10 @@ class Store:
                 return 'no theme ' + name
             if same_name(name, self.active):
                 return 'the theme in use cannot be deleted: use another one first'
-            shutil.rmtree(self.theme_path(name), ignore_errors=True)
+            try:
+                self._remove(name)
+            except OSError as e:
+                return 'cannot delete %s (%s)' % (name, e.strerror or e.errno)
             self.log.add('storage: theme %s deleted with its files' % name)
             return ''
 
@@ -458,8 +558,9 @@ class Store:
             for kind in KINDS:
                 for f in list_files(self.theme_dir_of(name, kind)):
                     add(kind, f)
-        if len(files) > MAX_ASSETS:
-            return 'too many files for one .ztheme (%d, at most %d)' % (len(files), MAX_ASSETS), None
+        most = MAX_LOCAL_FILES if full else MAX_ASSETS
+        if len(files) > most:
+            return 'too many files for one .ztheme (%d, at most %d)' % (len(files), most), None
         pvals, _ = values_of_text(out)
         if clamp:
             pvals = [(k, clamp_number(k, v)) for k, v in pvals]
@@ -505,14 +606,28 @@ class Store:
                 return m
         return n
 
-    def install_file(self, path, file_name, replace='', activate=True):
-        """-> (error, theme name). activate=False (the Studio): the theme in use stays the one in use."""
+    def install_file(self, path, file_name, replace='', activate=True, budget=None, left=None):
+        """-> (error, theme name). activate=False (the Studio): the theme in use stays the one in use, and a theme
+        may have more files than the PS5 takes. budget: shared by the packs of a backup. left: a list that gets the
+        names of the files left out (wrong type, damaged)."""
         dot = file_name.rfind('.')
         stem = file_name if dot <= 0 else file_name[:dot]
         with self.lock:
-            return self._install_one(path, stem, replace, activate)
+            try:
+                stage = os.path.join(self.themes_dir, '.install-%d' % time.time_ns())
+                os.mkdir(stage)
+                return self._install_one(path, stem, replace, activate, stage, budget or Budget(),
+                                         left if left is not None else [])
+            except OSError as e:
+                self.log.add('install: %s: %s' % (os.path.basename(path), e))
+                return 'the theme could not be written (%s)' % (e.strerror or e.errno), ''
+            finally:
+                shutil.rmtree(stage, ignore_errors=True)
 
-    def _install_one(self, path, stem, replace, activate=True):
+    def _install_one(self, path, stem, replace, activate, stage, budget, left):
+        """The new theme is made in the folder stage and moved to its place when it is whole: a full disk or a broken
+        pack never costs the theme it replaces."""
+        most_entries, most_files = (MAX_ENTRIES, MAX_ASSETS) if activate else (MAX_LOCAL_FILES + 100, MAX_LOCAL_FILES)
         try:
             size = os.path.getsize(path)
             with open(path, 'rb') as f:
@@ -526,20 +641,26 @@ class Store:
         zf = None
         try:
             if is_zip:
-                if zip_entry_count(path) > MAX_ENTRIES * 2:   # folders count too
+                count = zip_entry_count(path)
+                if count > most_entries * 8:    # an upper bound: long names and folders count too
                     return 'too many files in this pack', ''
                 try:
-                    zf = zipfile.ZipFile(path)
-                    entries = [e for e in zf.infolist() if not e.filename.endswith('/')]
-                except (zipfile.BadZipFile, OSError, NotImplementedError):
+                    zf = zipfile.ZipFile(path) if count >= 0 else None
+                    entries = [e for e in zf.infolist() if not e.filename.endswith('/')] if zf else []
+                except ZIP_ERRORS:
+                    zf = None
+                if zf is None:
                     return 'broken ZIP file', ''
-                if len(entries) > MAX_ENTRIES:
+                if len(entries) > most_entries:
                     return 'too many files in this pack', ''
                 for e in entries:
                     if unsafe_entry_name(e.filename):
                         return 'unsafe file name in this pack: ' + repr(e.filename[:80]), ''
-                if sum(e.file_size for e in entries) > MAX_PACK:
+                unpacked = sum(e.file_size for e in entries)
+                if unpacked > MAX_PACK:
                     return 'pack too big (more than 4 GB unpacked)', ''
+                if unpacked + SPARE_DISK > shutil.disk_usage(self.themes_dir).free:
+                    return 'not enough free space on this disk', ''
 
                 def zip_text(e):
                     if e.file_size > MAX_TEXT:
@@ -547,7 +668,7 @@ class Store:
                     try:
                         with zf.open(e) as src:
                             data = src.read(MAX_TEXT + 1)
-                    except (zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, zlib.error):
+                    except ZIP_ERRORS:
                         return None
                     return data.decode('utf-8', 'replace') if len(data) <= MAX_TEXT else None
                 base = ''
@@ -577,8 +698,11 @@ class Store:
                     s1 = rel.find('/')
                     if s1 < 0 or rel.find('/', s1 + 1) >= 0 or s1 + 1 >= len(rel):
                         continue
-                    if rel[:s1] in KINDS and len(assets) < MAX_ASSETS:
-                        assets.append((e, rel))
+                    if rel[:s1] in KINDS:
+                        if len(assets) < most_files:
+                            assets.append((e, rel))
+                        else:
+                            left.append(rel)
                 if js:
                     p = parse_theme_json(js)
                     if not p:
@@ -616,11 +740,10 @@ class Store:
             active = self.active
             there = self.exists(n)
             before = self.read_text(active) if n == active else ''
-            err = self.clear(n) if there else self.new(n, '')
-            if err:
-                return err, ''
-            files = refused = 0
-            total = [0]
+            for kind in KINDS:
+                os.makedirs(os.path.join(stage, kind))
+            files = 0
+            renamed, used = {}, set()
             for e, rel in assets:
                 kind, _, orig = rel.partition('/')
                 file = orig if file_name_ok(orig) else upload_name(orig)
@@ -629,77 +752,113 @@ class Store:
                 allowed = allowed_types(kind, file)
                 if not allowed:
                     self.log.add('install: %s left out (not a %s file type)' % (rel, kind))
-                    refused += 1
+                    left.append(rel)
+                    continue
+                base, ext = os.path.splitext(file)
+                for i in range(2, 100):         # two names of the pack can become the same one here
+                    if (kind, file.lower()) not in used:
+                        break
+                    file = '%s-%d%s' % (base[:60], i, ext)
+                used.add((kind, file.lower()))
+                why = self._unpack(zf, e, os.path.join(stage, kind, file), allowed, budget)
+                if why == 'cannot unpack' and there:    # damaged: the theme that is there is the better one
+                    self.log.add('install: %s: cannot read %s, %s stays as it is' % (os.path.basename(path), rel, n))
+                    return 'broken ZIP file', ''
+                if why:
+                    self.log.add('install: %s left out: %s' % (rel, why))
+                    left.append(rel)
                     continue
                 if file != orig:
-                    text = text.replace(orig, file)
-                d = self.theme_dir_of(n, kind)
-                os.makedirs(d, exist_ok=True)
-                ok, why = self._unpack(zf, e, os.path.join(d, file), allowed, total)
-                if not ok:
-                    self.log.add('install: %s left out: %s' % (rel, why))
-                    refused += 1
-                    continue
+                    renamed[orig] = file
                 files += 1
-            if not self.save(n, info, text):
-                return 'cannot write ' + self.theme_file(n), ''
-            if n == active:
-                if before:
-                    self.carry_personal(before, n)
-            elif activate:
+            if renamed:         # only whole names: "_bg.png" is not a part of "my_bg.png"
+                names = '|'.join(re.escape(o) for o in sorted(renamed, key=len, reverse=True))
+                text = re.sub('(?<=[\'"=/])(?:%s)(?=[\'";])' % names, lambda m: renamed[m.group(0)], text)
+            values = values_of_text(text)[0]
+            if before:
+                values = self._with_personal(values, before)
+            if not write_atomic(os.path.join(stage, 'theme.json'), json_text(info, values)):
+                return 'cannot write the theme (is the disk full?)', ''
+            gone = self._aside(n, 'replaced') if there else ''
+            try:
+                rename_retry(stage, self.theme_path(n))
+            except OSError:
+                if gone:
+                    rename_retry(gone, self.theme_path(n))
+                raise
+            if gone:
+                try:        # under this name nothing brings it back
+                    old = os.path.join(self.themes_dir, '.deleted-%d-%s' % (time.time_ns(), n))
+                    rename_retry(gone, old)
+                    gone = old
+                except OSError:
+                    pass
+                shutil.rmtree(gone, ignore_errors=True)
+            if n != active and activate:
                 err = self.use(n)
                 if err:
                     return err, ''
             self.log.add('install: %s -> theme %s (%s, %d of %d files%s)'
                          % (os.path.basename(path), n, origin, files, len(assets), ', replaced the old one' if there else ''))
-            if refused:
-                self.log.add('install: %d file(s) of %s left out (wrong type or too big)' % (refused, n))
+            if left:
+                self.log.add('install: %d file(s) of %s left out' % (len(left), n))
             return '', n
         finally:
             if zf is not None:
                 zf.close()
 
-    def _unpack(self, zf, e, dest, allowed, total):
+    @staticmethod
+    def _unpack(zf, e, dest, allowed, budget):
+        """One file of a pack -> '' or why it is left out. A disk that cannot be written raises OSError."""
+        if e.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            return 'packed in a way that cannot be read here'
         # pictures, videos and fonts hardly shrink in a ZIP: a file packed 100 times smaller is a ZIP bomb
-        # (a small backup of such packs would otherwise fill the disk)
         if e.file_size > (1 << 20) and e.file_size > 100 * max(e.compress_size, 1):
-            return False, 'packed too small for its size'
-        fd, tmp = temp_beside(dest, '.part')
-        os.close(fd)
+            return 'packed too small for its size'
+
+        def chunks():
+            try:
+                with zf.open(e) as src:
+                    while True:
+                        chunk = src.read(CHUNK)
+                        if not chunk:
+                            return
+                        yield chunk
+            except ZIP_ERRORS:
+                raise Refuse('cannot unpack')
         head = b''
         size = 0
         checked = False
-        why = ''
+        fd, tmp = temp_beside(dest, '.part')
         try:
-            with zf.open(e) as src, open(tmp, 'wb') as out:
-                while True:
-                    chunk = src.read(CHUNK)
-                    if not chunk:
-                        break
+            with os.fdopen(fd, 'wb') as out:
+                for chunk in chunks():
                     size += len(chunk)
-                    if size > e.file_size or size > MAX_ASSET or total[0] + size > MAX_PACK:
-                        why = 'bigger than the pack says' if size > e.file_size else 'too big'
-                        raise Refuse()
+                    if size > e.file_size:
+                        raise Refuse('bigger than the pack says')
+                    if size > MAX_ASSET or len(chunk) > budget.left:
+                        raise Refuse('too big')
+                    budget.left -= len(chunk)
                     if not checked:
                         head += chunk[:16 - len(head)]
                         if len(head) == 16 or size >= e.file_size:
                             checked = True
                             if not type_ok(allowed, sniff(head)):
-                                why = 'not the kind of file its name says'
-                                raise Refuse()
+                                raise Refuse('not the kind of file its name says')
                     out.write(chunk)
             if not checked and not type_ok(allowed, sniff(head)):
-                why = 'not the kind of file its name says'
-                raise Refuse()
+                raise Refuse('not the kind of file its name says')
             replace_retry(tmp, dest)
-            total[0] += size
-            return True, ''
-        except (Refuse, zipfile.BadZipFile, OSError, RuntimeError, NotImplementedError, zlib.error):
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
-            return False, why or 'cannot unpack'
+            tmp = ''
+            return ''
+        except Refuse as why:
+            return str(why)
+        finally:
+            if tmp:
+                try:
+                    os.remove(tmp)
+                except OSError:
+                    pass
 
     # -- the Studio's view of the store (the theme in use of the classic editor is never changed, except when
     #    that very theme is deleted; then another one takes its place)
@@ -778,7 +937,10 @@ class Store:
     def summary(self, name):
         files, size = self._dir_size(self.theme_path(name))
         st = os.stat(self.theme_file(name))
-        info = self.info_of(name)
+        try:
+            info = self.info_of(name)
+        except OSError:     # held by another program for a moment: still a theme of the library
+            info = Info(name)
         return {'name': name, 'title': info.name, 'author': info.author, 'description': info.description,
                 'modified': int(st.st_mtime), 'files': max(0, files - 1), 'bytes': max(0, size - st.st_size),
                 'hasThumb': bool(self.thumb_file(name))}
@@ -793,14 +955,25 @@ class Store:
         return out
 
     def settings_of(self, name):
-        values, _ = values_of_text(self.read_text(name))
-        return {k: json.loads(json_of(v)) for k, v in values}
+        text = self.read_text(name)
+        if not text:        # never {}: the page would show an empty theme and save it over this one
+            raise ApiError(500, 'damaged', 'theme.json of %s cannot be read' % name)
+        return {k: json.loads(json_of(v)) for k, v in values_of_text(text)[0]}
+
+    def revision(self, name):
+        """Changes with every change of theme.json: a page that saves says which one it has read."""
+        return hashlib.sha256(read_text_file(self.theme_file(name)).encode('utf-8', 'replace')).hexdigest()[:16]
 
     def detail(self, name):
-        d = self.summary(name)
-        d['settings'] = self.settings_of(name)
-        d['assets'] = self.assets_of(name)
-        return d
+        with self.lock:
+            try:
+                d = self.summary(name)
+            except FileNotFoundError:       # renamed or deleted since the request came
+                raise ApiError(404, 'not-found', 'no theme ' + name)
+            d['settings'] = self.settings_of(name)
+            d['assets'] = self.assets_of(name)
+            d['rev'] = self.revision(name)
+            return d
 
     def api_create(self, name, author, description, values, frm=''):
         """-> '' or a slug: invalid-name, exists, not-found, write-failed. values None = keep the copied ones."""
@@ -832,10 +1005,13 @@ class Store:
             self.log.add('storage: theme %s made by the Studio (%s)' % (name, 'copy of ' + frm if frm else 'empty'))
             return ''
 
-    def api_update(self, name, values, author=None, description=None):
+    def api_update(self, name, values, author=None, description=None, rev=''):
+        """rev: the revision the page has read; another one on the disk (saved in a second window) -> 'changed'."""
         with self.lock:
             if not self.exists(name):
                 return 'not-found'
+            if rev and rev != self.revision(name):
+                return 'changed'
             info = self.info_of(name)
             if author is not None:
                 info.author = author
@@ -853,23 +1029,13 @@ class Store:
                 return 'invalid-name'
             if to == name:
                 return ''
+            if not same_name(name, to) and self.taken(to):
+                return 'exists'
             try:
-                if name.lower() == to.lower():       # only the case changes: via a name in between
-                    mid = os.path.join(self.themes_dir, '.rename-%d' % os.getpid())
-                    os.rename(self.theme_path(name), mid)
-                    os.rename(mid, self.theme_path(to))
-                elif self.taken(to):
-                    return 'exists'
-                else:
-                    os.rename(self.theme_path(name), self.theme_path(to))
-            except OSError:
+                self._move(name, to)
+            except OSError as e:
+                self.log.add('storage: %s not renamed: %s' % (name, e))
                 return 'write-failed'
-            if same_name(self.active, name):
-                self.set_active(to)
-            self.make_dirs(to)
-            info = self.info_of(to)
-            info.name = to
-            self.info_set(to, info)
             self.thumb_move(name, to)
             self.log.add('storage: theme %s renamed %s by the Studio' % (name, to))
             return ''
@@ -878,13 +1044,11 @@ class Store:
         with self.lock:
             if not self.exists(name):
                 return 'not-found'
-            path = self.theme_path(name)
-            shutil.rmtree(path, ignore_errors=True)
-            if os.path.exists(path):     # a file still open (a video being played): move the rest out of the way
-                try:
-                    os.rename(path, os.path.join(self.themes_dir, '.deleted-%d-%s' % (time.time_ns(), name)))
-                except OSError:
-                    pass
+            try:
+                self._remove(name)
+            except OSError as e:
+                self.log.add('storage: %s not deleted: %s' % (name, e))
+                return 'write-failed'
             self.thumb_del(name)
             if same_name(name, self.active):
                 names = self.theme_names()

@@ -6,11 +6,14 @@ import { debounce } from './util.js';
 
 const MAX_HISTORY = 200;
 const COALESCE_MS = 700;
+const RETRY_MS = [5000, 15000, 30000];      /* a save that failed is tried again by itself */
+const same = (a, b) => a === b || (a !== undefined && b !== undefined && JSON.stringify(a) === JSON.stringify(b));
 
 export class ThemeSession extends EventTarget {
   constructor(theme) {
     super();
     this.name = theme.name;
+    this.rev = theme.rev || '';   /* the version on the disk that these settings come from (the server refuses another one) */
     this.author = theme.author || '';
     this.description = theme.description || '';
     // keep only real deviations from stock (a theme made by the classic editor stores every field)
@@ -28,8 +31,27 @@ export class ThemeSession extends EventTarget {
     this.saveState = 'saved'; // saved | dirty | saving | error
     this.lastSaved = Date.now();
     this.dropped = 0;
-    this._save = debounce(() => this.flush().catch(() => { /* shown in the status bar; retried on the next flush */ }), 800);
+    this.closed = false;     /* the theme was left: what is still on its way (an upload) changes nothing any more */
+    this.uploads = new Map(); /* AbortController -> file name */
+    this._save = debounce(() => this.flush().catch(() => { /* shown in the status bar, retried below */ }), 800);
     this._flushing = null;
+    this._retry = 0;
+    this._failed = 0;
+  }
+
+  /** the changes that are not saved yet are dropped */
+  giveUp() { this.saveState = 'saved'; this.close(); }
+
+  /** the theme is left for good: stops its uploads -> the names of the files that did not arrive */
+  close() {
+    if (this.closed) return [];
+    this.closed = true;
+    this._save.cancel();
+    clearTimeout(this._retry);
+    if (this.music) this.music.ctrl.abort();
+    const files = [...this.uploads.values()];
+    for (const ctl of this.uploads.keys()) ctl.abort();
+    return files;
   }
 
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
@@ -40,6 +62,7 @@ export class ThemeSession extends EventTarget {
 
   /** apply a patch {key: value|undefined}; value equal to stock (or undefined) removes the key. */
   patch(patch, { label = '', coalesce = '' } = {}) {
+    if (this.closed) return false;
     const before = {}, after = {};
     for (const [k, raw] of Object.entries(patch)) {
       const f = field(k);
@@ -49,7 +72,7 @@ export class ThemeSession extends EventTarget {
         if (sameAsStock(f, v)) v = undefined;
       }
       const old = k in this.settings ? this.settings[k] : undefined;
-      if (old === v || (old !== undefined && v !== undefined && JSON.stringify(old) === JSON.stringify(v))) continue;
+      if (same(old, v)) continue;
       before[k] = old;
       after[k] = v;
     }
@@ -80,7 +103,7 @@ export class ThemeSession extends EventTarget {
   get canRedo() { return this.redoStack.length > 0; }
 
   undo() {
-    const e = this.undoStack.pop();
+    const e = !this.closed && this.undoStack.pop();
     if (!e) return false;
     this._apply(e.before);
     this.redoStack.push(e);
@@ -90,7 +113,7 @@ export class ThemeSession extends EventTarget {
     return e;
   }
   redo() {
-    const e = this.redoStack.pop();
+    const e = !this.closed && this.redoStack.pop();
     if (!e) return false;
     this._apply(e.after);
     this.undoStack.push(e);
@@ -101,10 +124,21 @@ export class ThemeSession extends EventTarget {
   }
   _apply(map) { for (const [k, v] of Object.entries(map)) { if (v === undefined) delete this.settings[k]; else this.settings[k] = v; } }
 
+  /** takes one step back out, also when others came after it: what was changed again since then stays as it is */
+  revert(entry) {
+    if (this.closed) return false;      /* "Undo" in a message that is still there after the theme was left */
+    if (entry && entry === this.undoStack[this.undoStack.length - 1]) return Boolean(this.undo());
+    if (!entry || !this.undoStack.includes(entry)) return false;
+    const p = {};
+    for (const [k, v] of Object.entries(entry.before)) if (same(this.settings[k], entry.after[k])) p[k] = v;
+    return this.patch(p, { label: entry.label });
+  }
+
   /** jump back to a history position (index in undoStack) */
-  rewindTo(len) { while (this.undoStack.length > len) this.undo(); }
+  rewindTo(len) { while (this.undoStack.length > len && this.undo()) { /* step by step */ } }
 
   setMeta({ author, description }) {
+    if (this.closed) return;
     if (author !== undefined) this.author = author;
     if (description !== undefined) this.description = description;
     this.markDirty();
@@ -120,20 +154,29 @@ export class ThemeSession extends EventTarget {
   /** saves now; rejects when the save failed (a failed save is retried by the next flush) */
   async flush() {
     this._save.cancel();
-    if (this._flushing) { try { await this._flushing; } catch { /* retried below */ } }
+    clearTimeout(this._retry);
+    while (this._flushing) { try { await this._flushing; } catch { /* retried below */ } }
     if (this.saveState !== 'dirty' && this.saveState !== 'error') return;
     this.saveState = 'saving';
     this.emit('save', this.saveState);
     const snapshot = JSON.stringify(this.settings);
-    this._flushing = api.saveTheme(this.name, { settings: this.settings, author: this.author, description: this.description })
+    this._flushing = api.saveTheme(this.name, { settings: this.settings, author: this.author, description: this.description, rev: this.rev })
       .then(res => {
         this.dropped = (res && res.dropped) || 0;
+        this.rev = (res && res.rev) || '';
+        this._failed = 0;
         this.lastSaved = Date.now();
         this.saveState = JSON.stringify(this.settings) === snapshot ? 'saved' : 'dirty';
         this.emit('save', this.saveState);
         if (this.saveState === 'dirty') this._save();
       })
-      .catch(err => { this.saveState = 'error'; this.lastError = err; this.emit('save', this.saveState); throw err; })
+      .catch(err => {
+        this.saveState = 'error'; this.lastError = err; this.emit('save', this.saveState);
+        /* changed in another window, or renamed or deleted there: trying again changes nothing, the user decides */
+        if (err.code === 'changed') this.emit('conflict');
+        else if (err.status !== 404 && !this.closed) this._retry = setTimeout(() => this._save(), RETRY_MS[Math.min(this._failed++, RETRY_MS.length - 1)]);
+        throw err;
+      })
       .finally(() => { this._flushing = null; });
     return this._flushing;
   }
@@ -142,6 +185,7 @@ export class ThemeSession extends EventTarget {
     await this.flush();
     const res = await api.rename(this.name, to);
     this.name = (res && res.name) || to;
+    this.rev = (res && res.rev) || '';
     this.assetVersion = Date.now();
     this.emit('rename', this.name);
     return this.name;
@@ -150,7 +194,13 @@ export class ThemeSession extends EventTarget {
   assetUrl(kind, file) { return file ? api.assetUrl(this.name, kind, file, this.assetVersion) : ''; }
 
   async uploadAsset(kind, file, onProgress, signal) {
-    const res = await api.uploadAsset(this.name, kind, file, onProgress, signal);
+    const ctl = new AbortController(), stop = () => ctl.abort();
+    if (signal) { if (signal.aborted) stop(); else signal.addEventListener('abort', stop); }
+    if (this.closed) stop();
+    this.uploads.set(ctl, file.name);
+    let res;
+    try { res = await api.uploadAsset(this.name, kind, file, onProgress, ctl.signal); }
+    finally { this.uploads.delete(ctl); if (signal) signal.removeEventListener('abort', stop); }
     this.assets = this.assets.filter(a => !(a.kind === kind && a.file === res.file)).concat({ kind, file: res.file, size: res.size });
     this.assetVersion = Date.now();
     /* the same name again (a new crop of the same picture): the value does not change, so say it here,

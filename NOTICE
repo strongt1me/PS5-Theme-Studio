@@ -39,10 +39,11 @@ version: PS5 Theme Studio builds it from its source (commit
 39e92fdb28aa75866b3d06ca6577e26bb990803c), leaves out seven of its ten
 built-in fonts, whose files state no free license (changed on 2026-12-25),
 puts in the fixes of its pull requests 24 and 29 (changed on 2026-12-28), and
-adds three parts of its own: one replaces the console's start-up sounds and
+adds four parts of its own: one replaces the console's start-up sounds and
 puts them back (experimental), one keeps its menu closed when the payload
-starts it (both added on 2026-12-28), and one looks up a library of the
-console's shell instead of linking it (2026-12-30), see STUDIO-CHANGES.md in
+starts it (both added on 2026-12-28), one looks up a library of the console's
+shell instead of linking it, and one takes changes only from its own page or
+from programs that are no browser (both 2026-12-30), see STUDIO-CHANGES.md in
 its source. The payload carries LiveShell 1.7.0 by ZiZc3
 (https://github.com/ZiZc3/LiveShell), GNU GPL v3, too, built by PS5 Theme
 Studio from its unchanged source (commit

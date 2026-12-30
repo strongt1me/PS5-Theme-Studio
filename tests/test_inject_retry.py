@@ -34,7 +34,7 @@ static const char *zt_inject_step = "";
 /* the console: what each try does, and what is true while the payload waits */
 static std::string step1, step2, version_now, boot_line, foreign_now;
 static int tries = 0, counted = 0, slept = 0;
-static bool newer_watcher = false, browser_ok = true, cut_log = false;
+static bool newer_watcher = false, newer_later = false, newer_browser = false, browser_ok = true, cut_log = false;
 static pid_t pid_now = 100;
 
 static void add_log(const std::string &text, const char *mode = "ab") {
@@ -56,13 +56,21 @@ static int inject(pid_t) {
   return step.empty() ? count_injection(0) : 0;
 }
 static bool still_the_watcher() { return !newer_watcher; }
-static bool wait_browser_closed(const char *) { return browser_ok; }
+static bool wait_browser_closed(const char *) {
+  newer_watcher = newer_watcher || newer_browser;
+  return browser_ok;
+}
 static void close_browser_helpers() {}
 static pid_t onion_find_pid(const char *) { return pid_now; }
 static const char *foreign_payload() { return foreign_now.empty() ? nullptr : foreign_now.c_str(); }
-static std::string ask_module(const char *, const char *) { return version_now; }
+static bool busy_now = false;
+static std::string zt_module_version(bool *busy) {
+  *busy = busy_now;
+  return busy_now ? "" : version_now;
+}
 static unsigned fake_sleep(unsigned s) {
   slept += (int)s;
+  newer_watcher = newer_watcher || newer_later;
   if (cut_log)
     add_log("", "wb");
   if (!boot_line.empty())
@@ -86,6 +94,9 @@ int main(int argc, char **argv) {
     if (a.rfind("pid=", 0) == 0) pid_now = atoi(v.c_str());
     if (a.rfind("boot=", 0) == 0) boot_line = std::string((size_t)atoi(v.c_str()), 'y') + "\nI [boot] ---- module main\nend\n";
     if (a == "newer") newer_watcher = true;
+    if (a == "newer later") newer_later = true;
+    if (a == "newer browser") newer_browser = true;
+    if (a == "busy") busy_now = true;
     if (a == "browser") browser_ok = false;
     if (a == "cut") cut_log = true;
   }
@@ -155,7 +166,7 @@ class SecondTry(unittest.TestCase):
 
     def test_never_a_second_module(self):
         for args in (["version=1.0.10"], ["boot=0"], ["boot=10"], ["boot=4075"], ["boot=4090"], ["boot=9000"],
-                     ["cut", "boot=3"]):
+                     ["cut", "boot=3"], ["busy"]):               # busy: it runs, but has no time to answer
             with self.subTest(args=args):
                 got, out = self.run_case("step1=start", *args)
                 self.assertEqual(got, (1, 1, 10))
@@ -174,7 +185,9 @@ class SecondTry(unittest.TestCase):
         self.assertEqual(self.run_case("step1=attach", "foreign=OnionHEN")[0], (0, 1, 3))
 
     def test_no_second_try_when_a_newer_payload_took_over(self):
-        self.assertEqual(self.run_case("step1=attach", "newer")[0], (0, 1, 3))
+        self.assertEqual(self.run_case("newer")[0], (0, 0, 0))
+        self.assertEqual(self.run_case("step1=attach", "newer later")[0], (0, 1, 3))
+        self.assertEqual(self.run_case("step1=attach", "newer browser")[0], (0, 1, 3))
         self.assertEqual(self.run_case("step1=attach", "browser")[0], (0, 1, 3))
 
 

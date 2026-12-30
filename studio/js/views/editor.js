@@ -3,13 +3,13 @@
 import { h, cx, mount, throttleRaf, debounce, clamp, downloadBlob } from '../util.js';
 import { icon } from '../icons.js';
 import { t, has, onLang, fieldText, sectionTitle, lang, optionLabel } from '../i18n.js';
-import { api } from '../api.js';
+import { api, errText } from '../api.js';
 import { app, emit, on, go } from '../state.js';
 import { F, field, isVisible } from '../fields.js';
 import { ThemeSession } from '../session.js';
 import { CATEGORIES, categoryById, TARGET_MAP } from '../schema.js';
-import { buildControl } from '../ui/controls.js';
-import { buildMacro } from '../macros.js';
+import { buildControl, stopPlayer } from '../ui/controls.js';
+import { buildMacro, MACRO_KEYS } from '../macros.js';
 import { btn, menu, toast, openDialog } from '../ui/kit.js';
 import { cropWallpaper } from '../ui/crop.js';
 import { AUDIO_FILE, musicMp4 } from '../music.js';
@@ -18,7 +18,7 @@ import { PRESETS, applyPreset, presetWallpaper, presetThumbSettings } from '../p
 import { checkTheme, worst } from '../health.js';
 import { renderThumb } from '../gfx.js';
 import { openSend, openHealth, openHistory } from './dialogs.js';
-import { storeThumb } from './thumbs.js';
+import { keepMine } from './unsaved.js';
 
 const SCENES = ['home', 'hub', 'settings', 'trophies'];
 const TARGETS = ['background', 'particles', 'tabs', 'icons', 'clock', 'tiles', 'focus', 'title', 'buttons', 'trophies', 'userinfo', 'footer'];
@@ -29,7 +29,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   let session = reuse;
   if (!session) {
     let theme;
-    try { theme = await api.theme(name); } catch (e) { if (stale()) return () => {}; toast(t('editor.loadFail', { name }), { kind: 'err' }); go('/'); return () => {}; }
+    try { theme = await api.theme(name); } catch (e) { if (stale()) return () => {}; toast(`${t('editor.loadFail', { name })}. ${errText(e)}`, { kind: 'err' }); go('/'); return () => {}; }
     if (stale()) return () => {}; /* the user went elsewhere while the theme loaded */
     session = new ThemeSession(theme);
   }
@@ -51,7 +51,8 @@ export async function renderEditor(view, status, name, stale = () => false, reus
       let f = file;
       if (spec.key === 'homeMusic') return uploadMusic(spec, file, setProgress);
       if (spec.kind === 'wallpapers' && spec.key !== 'bgOverlay' && /^image\/(png|jpe?g|webp)$/.test(file.type)) {
-        const blob = await cropWallpaper(file);
+        let blob;
+        try { blob = await cropWallpaper(file); } catch { toast(t('covers.decodeFail'), { kind: 'err' }); return null; }
         if (!blob) return null;
         f = new File([blob], `${file.name.replace(/\.[^.]+$/, '')}.jpg`, { type: 'image/jpeg' });
       } else if (/\.mp4$/i.test(file.name) && file.size > 150 * 1024 * 1024) {
@@ -133,7 +134,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
       pv.setScene(state.scene); pv.setCompare(state.compare); pv.setGuides(state.guides);
     } catch (e) {
       console.error(e);
-      pvHost.append(h('div', { class: 'empty' }, h('h3', null, t('editor.noPreview')), h('p', null, String(e.message || e))));
+      pvHost.append(h('div', { class: 'empty' }, h('h2', null, t('editor.noPreview')), h('p', null, String(e.message || e))));
     }
   }
   let hoverTarget = null;
@@ -144,11 +145,16 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   const panelBody = h('div', { class: 'panel-body' });
   const panel = h('section', { class: 'panel', 'aria-label': t('editor.settings') }, panelHead, panelBody);
 
-  function categoryKeys(c) {
+  /* every field the controls of a group can change: what "changed" counts and "reset" puts back */
+  function groupKeys(g) {
     const out = [];
-    for (const g of c.groups) for (const ctl of g.controls || []) { if (ctl.key) out.push(ctl.key); if (ctl.group) { const cg = F.colorGroups.find(x => x.id === ctl.group); if (cg) out.push(...cg.keys, cg.toggleKey); } if (ctl.enableKey) out.push(ctl.enableKey); }
-    return out.filter(k => field(k));
+    for (const ctl of g.controls || []) {
+      const cg = ctl.group && F.colorGroups.find(x => x.id === ctl.group);
+      out.push(ctl.key, ctl.enableKey, ...(cg ? [...cg.keys, cg.toggleKey, cg.alphaKey] : []), ...(ctl.macro ? MACRO_KEYS[ctl.macro] || [] : []));
+    }
+    return [...new Set(out)].filter(k => k && field(k));
   }
+  const categoryKeys = c => [...new Set(c.groups.flatMap(groupKeys))];
 
   function renderRail() {
     rail.replaceChildren(...CATEGORIES.map(c => {
@@ -196,8 +202,10 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   async function doPreset(p) {
     try {
       await applyPreset(session, p, t('preset.applied', { name: t(`preset.${p.id}.name`) }));
-      toast(t('preset.applied', { name: t(`preset.${p.id}.name`) }), { kind: 'ok', action: { label: t('common.undo'), onClick: () => session.undo() } });
-    } catch (e) { toast(e.message, { kind: 'err' }); }
+      if (session.closed) return;
+      const step = session.undoStack[session.undoStack.length - 1];
+      toast(t('preset.applied', { name: t(`preset.${p.id}.name`) }), { kind: 'ok', action: { label: t('common.undo'), onClick: () => session.revert(step) } });
+    } catch (e) { if (e.code !== 'aborted') toast(errText(e), { kind: 'err' }); }
   }
 
   function groupEl(g, cat) {
@@ -225,8 +233,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     }
     el.toggle = toggle;
     el.updateCount = () => {
-      const keys = (g.controls || []).flatMap(c => c.key ? [c.key] : c.group ? F.colorGroups.find(x => x.id === c.group).keys : []).filter(k => field(k));
-      const n = session.changedCount(keys);
+      const n = session.changedCount(groupKeys(g));
       cnt.textContent = n ? t('panel.changed', { n }) : '';
     };
     if (openGroups.has(g.id)) build();
@@ -283,6 +290,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   }
 
   function renderPanel() {
+    stopPlayer(); /* its Stop button goes with the old panel */
     registry.clear();
     const c = categoryById(state.cat);
     const input = h('input', { class: 'input', type: 'search', placeholder: t('panel.search'), value: state.query, 'aria-label': t('panel.search') });
@@ -298,7 +306,8 @@ export async function renderEditor(view, status, name, stale = () => false, reus
       const keys = c.advanced ? Object.keys(session.settings) : categoryKeys(c);
       if (!session.changedCount(keys)) return;
       session.reset(keys, t('panel.reset'));
-      toast(t('panel.resetDone'), { kind: 'ok', action: { label: t('common.undo'), onClick: () => session.undo() } });
+      const step = session.undoStack[session.undoStack.length - 1];
+      toast(t('panel.resetDone'), { kind: 'ok', action: { label: t('common.undo'), onClick: () => session.revert(step) } });
     } });
     panelHead.replaceChildren(h('div', { class: 'row' }, h('h2', null, t(`cat.${c.id}`)), resetBtn), h('p', null, t(`cat.${c.id}.desc`)),
       h('div', { class: 'search' }, icon('search'), input));
@@ -367,7 +376,7 @@ export async function renderEditor(view, status, name, stale = () => false, reus
     h('div', { class: 'stage-host' }, frame),
     h('div', { class: 'stage-foot' }, icon('info', 15), h('span', null, t('stage.hint')), h('div', { class: 'grow' }), h('span', null, '1920 × 1080')));
 
-  const editorEl = h('div', { class: 'editor fade-in' }, rail, panel, stage);
+  const editorEl = h('div', { class: 'editor fade-in' }, h('h1', { class: 'sr-only' }, session.name), rail, panel, stage);
 
   // ------------------------------------------------------------------ status bar
   const saveDot = h('span', { class: 'dot ok' });
@@ -415,9 +424,19 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   session.addEventListener('change', onChange);
   session.addEventListener('save', renderStatus);
   session.addEventListener('history', renderStatus);
-  const offLang = () => {};
+  let asking = false;
+  const onConflict = async () => {
+    if (asking || session.closed) return; /* leaving the theme asks by itself */
+    asking = true;
+    const mine = await keepMine(session);
+    asking = false;
+    if (session.closed) return;
+    if (mine) { session.rev = ''; session.flush().catch(() => {}); } else { session.giveUp(); app.redraw(); }
+  };
+  session.addEventListener('conflict', onConflict);
 
-  const typing = el => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+  /* fields that take letters: a slider or a switch does not, so the shortcuts work while one has the focus */
+  const typing = el => el && ((el.tagName === 'INPUT' && !/^(range|checkbox|radio|button|file|color)$/.test(el.type)) || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
   const onKey = e => {
     if (document.querySelector('.scrim')) { /* a dialog is open: its own keys only */
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') e.preventDefault();
@@ -442,35 +461,35 @@ export async function renderEditor(view, status, name, stale = () => false, reus
   window.addEventListener('beforeunload', onUnload);
 
   async function exportCurrent() {
-    try { await session.flush(); downloadBlob(await api.packBlob(session.name), `${session.name}.ztheme`); toast(t('export.ok', { name: session.name }), { kind: 'ok' }); } catch (e) { toast(e.message, { kind: 'err' }); }
+    try { await session.flush(); downloadBlob(await api.packBlob(session.name), `${session.name}.ztheme`); toast(t('export.ok', { name: session.name }), { kind: 'ok' }); } catch (e) { toast(errText(e), { kind: 'err' }); }
   }
 
   // public handles for the header / palette
-  app.editor = { session, exportCurrent, send: () => openSend(session.name, session), jumpTo, undo: doUndo, redo: doRedo, toggleCompare: () => setCompare(!state.compare), setCategory, preset: p => doPreset(p),
+  const handle = app.editor = { session, exportCurrent, send: () => openSend(session.name, session), jumpTo, undo: doUndo, redo: doRedo, toggleCompare: () => setCompare(!state.compare), setCategory, preset: p => doPreset(p),
     health: () => openHealth(session, { wallLuminance: wallLum }, () => refreshAll()), rename: async to => { const n = await session.rename(to); app.keepSessionOnce = true; /* the history stays */ go(`/edit/${encodeURIComponent(n)}`); } };
 
   mount(view, editorEl);
   renderScenes(); renderRail(); renderPanel(); renderStatus(); updateHealth();
   await mountPreview();
   refreshWallpaperInfo();
-  if (app.pendingPreset) { const p = PRESETS.find(x => x.id === app.pendingPreset); app.pendingPreset = ''; if (p) doPreset(p); }
+  const chosen = app.pendingPreset; /* only for the theme it was picked for (openNewTheme) */
+  app.pendingPreset = null;
+  if (chosen && chosen.theme === session.name && !session.closed) { const p = PRESETS.find(x => x.id === chosen.id); if (p) doPreset(p); }
 
-  return async () => {
+  return () => { /* saving is app.js's part: it also happens when the editor is left before it is drawn */
     gone = true;
     session.removeEventListener('change', onChange);
     session.removeEventListener('save', renderStatus);
     session.removeEventListener('history', renderStatus);
-    offLang();
+    session.removeEventListener('conflict', onConflict);
     document.removeEventListener('keydown', onKey);
     document.removeEventListener('keyup', onKeyUp);
     window.removeEventListener('beforeunload', onUnload);
     if (pv) pv.destroy();
-    if (app.session === session) {
-      app.editor = null; app.session = null;
-      emit('session', null);
+    if (app.editor === handle) { /* a newer editor may show the same session already */
+      app.editor = null;
+      if (app.session === session) { app.session = null; emit('session', null); }
     }
-    /* the next view may load this theme again: let the save land first */
-    await session.flush().then(() => storeThumb(session.name, session.settings)).catch(() => {});
   };
 }
 

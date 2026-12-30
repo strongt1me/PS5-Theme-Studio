@@ -2,11 +2,10 @@
 """The console's start-up sounds through Home Screen Manager (/api/v1/ps5/bootsound). Experimental.
 
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
-import json
 import math
 import urllib.parse
 
-from .common import ApiError, Ps5Error
+from .common import ApiError, Ps5Error, json_answer
 from .home import clean_text
 from .net import BodyReader
 
@@ -80,10 +79,7 @@ def boot_state(obj):
 def boot_answer(status, data, known=BOOT_CODES):
     """Home Screen Manager's JSON answer {ok, ...} to a start-up sound request: the object. A refusal becomes a
     Ps5Error whose .code is its short word ('' when it has none; 'busy' while another long job runs there)."""
-    try:
-        obj = json.loads(data.decode('utf-8', 'replace'))
-    except (ValueError, RecursionError):
-        obj = None
+    obj = json_answer(data)
     if not isinstance(obj, dict) or not isinstance(obj.get('ok'), bool):
         if status == 404:
             e = Ps5Error('no-bootsound', 'the Home Screen Manager on the PS5 does not know the start-up sounds yet: '

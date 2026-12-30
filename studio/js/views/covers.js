@@ -5,7 +5,7 @@ import { h, cx, mount, downloadBlob } from '../util.js';
 import { icon } from '../icons.js';
 import { t, has } from '../i18n.js';
 import { api } from '../api.js';
-import { app, on } from '../state.js';
+import { app, on, ps5Address } from '../state.js';
 import { btn, toast, confirmDialog } from '../ui/kit.js';
 import { cropImage, logoImage } from '../ui/crop.js';
 import { openSettings, pickFiles } from './dialogs.js';
@@ -18,7 +18,7 @@ const FLAG_NOTE = { customTilesOn: 'tiles', customBgOn: 'bg', logoOn: 'logo' };
 
 // what the view remembers while you are somewhere else
 const memo = { space: 'game', query: '', sel: '', fmt: 'sq', pending: null, used: {} };
-const usedKey = (k, id) => `${k}|${String(id).toUpperCase()}`;
+const usedKey = (k, id) => `${ps5Address()}|${k}|${String(id).toUpperCase()}`;
 
 /** an empty picture of a format, with the safe area (5 % in from each edge) marked, for drawing a cover elsewhere */
 function downloadTemplate(k) {
@@ -78,6 +78,7 @@ const initial = g => String(g.name || g.id || '?').trim().charAt(0).toUpperCase(
 
 export function renderCovers(root) {
   let alive = true, loading = false;
+  const at = ps5Address();
   const S = {
     phase: 'loading',           // loading | unset | error | empty | ready
     error: '', games: [], lists: { tiles: [], bgs: [] }, base: null, staged: null,
@@ -139,7 +140,7 @@ export function renderCovers(root) {
       S.base = fresh;
       if (clean) S.staged = { ...fresh };
       // changes made before you left this view come back when the console still has the same settings
-      if (memo.pending && !Object.keys(M.changedSettings(memo.pending.base, fresh)).length) S.staged = { ...fresh, ...memo.pending.staged };
+      if (memo.pending && memo.pending.at === at && !Object.keys(M.changedSettings(memo.pending.base, fresh)).length) S.staged = { ...fresh, ...memo.pending.staged };
       memo.pending = null;
       S.phase = S.games.length ? 'ready' : 'empty';
       ensureSel();
@@ -170,7 +171,7 @@ export function renderCovers(root) {
 
   // ---------------------------------------------------------------- phases
   function stateCard(art, title, text, ...actions) {
-    return h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(art)), h('h3', null, title), text && h('p', null, text), actions.length > 0 && h('div', { class: 'row', style: { flexWrap: 'wrap', justifyContent: 'center' } }, actions));
+    return h('div', { class: 'empty' }, h('div', { class: 'art' }, icon(art)), h('h2', null, title), text && h('p', null, text), actions.length > 0 && h('div', { class: 'row', style: { flexWrap: 'wrap', justifyContent: 'center' } }, actions));
   }
 
   function drawPhase() {
@@ -390,22 +391,24 @@ export function renderCovers(root) {
     // a number that was used (and deleted) in this session is not handed out again: the home screen caches by name
     const n = Math.max(M.nextNumber(S.lists, k, id), (memo.used[usedKey(k, id)] || 0) + 1);
     const name = M.fileName(id, k, n, blob.type === 'image/jpeg' ? 'jpg' : 'png');
+    memo.used[usedKey(k, id)] = n;      // taken from now on: a second picture may come while this one is on its way
     memo.fmt = k;
-    S.upload = { id, k, name };
+    const mine = S.upload = { id, k, name };
     drawDetail();
     try {
       const r = await api.uploadCover(F.kind, name, blob, p => { if (upBar) upBar.style.width = `${Math.round(p * 100)}%`; });
       if (!alive) return false; /* left the view while the upload ran */
       if (r && r.ok === false) throw failFrom(r);
       S.lists[F.kind === 'bg' ? 'bgs' : 'tiles'].push(name);
-      S.upload = null;
+      if (S.upload === mine) S.upload = null;
       pick(k, id, n);
       toast(t('covers.added'), { kind: 'ok' });
       refreshLists();
       return true;
     } catch (e) {
       if (!alive) return false;
-      S.upload = null; drawDetail();
+      if (S.upload === mine) S.upload = null;
+      drawDetail();
       toast(t('covers.upload.fail', { message: describe(e) }), { kind: 'err' });
       return false;
     }
@@ -473,13 +476,16 @@ export function renderCovers(root) {
 
   // ---------------------------------------------------------------- start
   drawPhase();
-  const off = on('ps5', () => { if ((S.phase === 'unset' || S.phase === 'error') && app.ps5.cfg.host && app.ps5.status !== 'checking') load(); });
+  const off = on('ps5', () => {
+    if (ps5Address() !== at) { app.redraw(); return; } /* another console: its games and settings, never the old ones */
+    if ((S.phase === 'unset' || S.phase === 'error') && app.ps5.cfg.host && app.ps5.status !== 'checking') load();
+  });
   load();
 
   return () => {
     alive = false; off(); clearTimeout(typing);
     for (const [type, fn] of Object.entries(dnd)) window.removeEventListener(type, fn, true);
     memo.query = search.value;
-    if (S.base && S.staged && dirty()) memo.pending = { base: S.base, staged: S.staged };
+    if (S.base && S.staged && dirty() && ps5Address() === at) memo.pending = { base: S.base, staged: S.staged, at };
   };
 }

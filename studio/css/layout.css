@@ -55,6 +55,9 @@ button.st:hover { background: var(--bg-3); color: var(--text); }
 .tcard:hover .acts, .tcard:focus-within .acts { opacity: 1; transform: none; }
 .tcard .meta { display: flex; align-items: center; gap: 10px; padding: 12px 14px 13px; }
 .tcard .meta b { display: block; font-weight: 620; font-size: var(--fs-lg); }
+.tcard-open { display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tcard-open:focus-visible { box-shadow: none; }
+.tcard:has(.tcard-open:focus-visible) { box-shadow: var(--ring); }
 .tcard .meta small { display: block; color: var(--text-3); font-size: var(--fs-sm); margin-top: 2px; }
 .tcard .more { margin-left: auto; opacity: .75; }
 .tcard.new { align-items: center; justify-content: center; min-height: 100%; aspect-ratio: auto; border-style: dashed; border-color: var(--line-3); background: transparent; gap: 10px; color: var(--text-2); font-weight: 600; padding: var(--s-8) var(--s-4); }
@@ -106,8 +109,9 @@ button.st:hover { background: var(--bg-3); color: var(--text); }
 .ctl { display: flex; flex-direction: column; gap: 7px; }
 .ctl.off { opacity: .42; }
 .ctl-top { display: flex; align-items: center; gap: 8px; min-height: 22px; }
-.ctl-top label { flex: 1; font-size: var(--fs-md); color: var(--text); font-weight: 520; cursor: default; min-width: 0; }
-.ctl-top .info { width: 16px; height: 16px; color: var(--text-3); flex: none; }
+.ctl-top label, .ctl-top .cap { flex: 1; font-size: var(--fs-md); color: var(--text); font-weight: 520; cursor: default; min-width: 0; }
+/* 24 px to hit, 16 px to see */
+.ctl-top .info { display: grid; place-items: center; width: 24px; height: 24px; margin: -4px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); flex: none; cursor: help; }
 .ctl-top .info:hover { color: var(--accent); }
 .ctl-top .chg { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex: none; }
 .ctl-top .rst { width: 24px; height: 24px; border: 0; border-radius: 6px; background: transparent; color: var(--text-3); display: grid; place-items: center; opacity: 0; transition: opacity var(--t-1); }

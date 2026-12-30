@@ -130,7 +130,7 @@
 .cv-promo { display: flex; align-items: center; gap: var(--s-5); margin-top: var(--s-10); padding: var(--s-5) var(--s-6); border-radius: var(--r-lg); border: 1px solid var(--line-2); background: radial-gradient(640px 170px at 0% 0%, var(--accent-soft), transparent 72%), var(--bg-2); }
 .cv-promo .art { width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: 18px; background: var(--accent-soft); color: var(--accent); }
 .cv-promo .art svg { width: 28px; height: 28px; }
-.cv-promo h3 { font-size: var(--fs-xl); font-weight: 650; }
+.cv-promo h2 { font-size: var(--fs-xl); font-weight: 650; }
 .cv-promo p { margin-top: 3px; color: var(--text-2); max-width: 640px; }
 .cv-promo .btn { flex: none; }
 .crumb-title { min-width: 0; padding: 0 8px; font: 600 var(--fs-lg)/1 var(--font-display); color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

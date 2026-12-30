@@ -27,6 +27,7 @@ Storage (like /user/data/ZhiThemes on the PS5):
   DIR/active_theme.txt, DIR/steamgrid.key, DIR/Logs/, DIR/Thumbs/, DIR/prefs.json, DIR/ps5.json
 """
 import argparse
+import contextlib
 import http.client
 import http.server
 import json
@@ -204,36 +205,47 @@ class ApiMixin(Ps5Api, CoversApi, HomeApi, BootSoundApi, SgdbApi, GalleryApi, Li
     def _send_ranged(self, path, ctype, extra=None):
         """A file with HTTP Range support (206 / 416), so <video> and <audio> can seek."""
         try:
-            f = open(path, 'rb')
+            st = os.stat(path)
         except OSError:
             raise ApiError(404, 'not-found', 'no such file')
-        with f:
-            st = os.fstat(f.fileno())
-            size = st.st_size
-            hdr = {'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff',
-                   # a theme file opened in its own tab is shown, never run (an SVG with a script)
-                   'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
-                   'Last-Modified': time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(st.st_mtime))}
-            hdr.update(extra or {})
-            rng = parse_range(self.headers.get('Range'), size)
-            if rng == 'bad':
-                raise ApiError(416, 'range-not-satisfiable', 'that part of the file does not exist',
-                               {'Content-Range': 'bytes */%d' % size})
-            if rng is None:
-                first, last, code = 0, size - 1, 200
-            else:
-                first, last = rng
-                code = 206
-                hdr['Content-Range'] = 'bytes %d-%d/%d' % (first, last, size)
-            left = last - first + 1
-            self._begin(code, ctype, max(left, 0), hdr)
-            f.seek(first)
-            while left > 0:
-                chunk = f.read(min(CHUNK, left))
-                if not chunk:
-                    break
-                self.wfile.write(chunk)
-                left -= len(chunk)
+        size = st.st_size
+        hdr = {'Cache-Control': 'no-cache', 'Accept-Ranges': 'bytes', 'X-Content-Type-Options': 'nosniff',
+               # a theme file opened in its own tab is shown, never run (an SVG with a script)
+               'Content-Security-Policy': "default-src 'none'; img-src 'self'; media-src 'self'; style-src 'unsafe-inline'; sandbox",
+               'Last-Modified': time.strftime('%a, %d %b %Y %H:%M:%S GMT', time.gmtime(st.st_mtime))}
+        hdr.update(extra or {})
+        rng = parse_range(self.headers.get('Range'), size)
+        if rng == 'bad':
+            raise ApiError(416, 'range-not-satisfiable', 'that part of the file does not exist',
+                           {'Content-Range': 'bytes */%d' % size})
+        if rng is None:
+            first, last, code = 0, size - 1, 200
+        else:
+            first, last = rng
+            code = 206
+            hdr['Content-Range'] = 'bytes %d-%d/%d' % (first, last, size)
+        self._begin(code, ctype, max(last - first + 1, 0), hdr)
+        self._stream(path, st, first, last + 1)
+
+    def _stream(self, path, st, at, end, grows=False):
+        """The bytes from `at` to `end` of a file. The file is open only while a part is read, never while the browser
+        is waited for: a video being played (its connection can stand still for minutes) must not keep the theme from
+        being renamed or deleted. When the file changes or goes, the answer ends early and the connection closes. grows:
+        a log, which gets new lines at its end meanwhile."""
+        while at < end:
+            try:
+                with open(path, 'rb') as f:
+                    now = os.fstat(f.fileno())
+                    if now.st_size < st.st_size if grows else (now.st_size, now.st_mtime_ns) != (st.st_size, st.st_mtime_ns):
+                        break
+                    f.seek(at)
+                    chunk = f.read(min(CHUNK, end - at))
+            except OSError:
+                break
+            if not chunk:
+                break
+            self.wfile.write(chunk)
+            at += len(chunk)
 
     # -- routing
     def _api(self, method, path, q):
@@ -249,6 +261,11 @@ class ApiMixin(Ps5Api, CoversApi, HomeApi, BootSoundApi, SgdbApi, GalleryApi, Li
         except ValueError as e:
             if not self._started:
                 self._api_error(400, 'bad-request', str(e))
+        except OSError as e:    # a file another program holds, a full disk: say which file, never answer without it
+            self.be.log.add('api: %s %s failed: %s' % (method, path, e))
+            if not self._started:
+                self._api_error(500, 'file-error', 'a file could not be read or written: %s (%s)'
+                                % (os.path.basename(str(e.filename or '')) or '?', e.strerror or e.errno))
         except Exception as e:  # keep the server alive whatever a request does
             self.be.log.add('api: %s %s failed: %s: %s' % (method, path, type(e).__name__, e))
             if not self._started:
@@ -317,7 +334,7 @@ class ApiMixin(Ps5Api, CoversApi, HomeApi, BootSoundApi, SgdbApi, GalleryApi, Li
             return self._api_send(obj)
         if head == 'backup' and n == 1:
             only('GET')
-            return self._api_backup()
+            return self._api_backup(q)
         if head == 'restore' and n == 1:
             only('POST')
             return self._api_restore()
@@ -353,7 +370,7 @@ class ApiMixin(Ps5Api, CoversApi, HomeApi, BootSoundApi, SgdbApi, GalleryApi, Li
             try:
                 last = json.loads(read_text_file(path, 4096) or '{}')
                 last = last if isinstance(last, dict) else {}
-            except ValueError:
+            except (ValueError, OSError):
                 last = {}
             checked = last.get('checked') if isinstance(last.get('checked'), int) else 0
             latest = last.get('latest') if isinstance(last.get('latest'), str) else ''
@@ -455,15 +472,14 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
     def _json(self, body, code=200):
         self._send(code, body, 'application/json')
 
-    def _send_file(self, path, ctype='application/octet-stream', extra=None):
+    def _send_file(self, path, ctype='application/octet-stream', extra=None, grows=False):
         try:
-            f = open(path, 'rb')
+            with open(path, 'rb') as f:     # to be opened at all, not only to be there
+                st = os.fstat(f.fileno())
         except OSError:
             return self._send(404, 'no such file')
-        with f:
-            size = os.fstat(f.fileno()).st_size
-            self._begin(200, ctype, size, dict({'Cache-Control': 'no-store'}, **(extra or {})))
-            shutil.copyfileobj(f, self.wfile, CHUNK)
+        self._begin(200, ctype, st.st_size, dict({'Cache-Control': 'no-store'}, **(extra or {})))
+        self._stream(path, st, 0, st.st_size, grows)
 
     def _allowed_origins(self):
         port = self.server.server_address[1]
@@ -773,7 +789,8 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
             if not re.fullmatch(r'[A-Za-z0-9._-]{1,80}', name) or not name.endswith(('.log', '.txt')) \
                     or not os.path.isfile(fp):
                 return self._send(404, 'no such log')
-            return self._send_file(fp, 'text/plain; charset=utf-8', {'Content-Disposition': 'attachment; filename="%s"' % name})
+            return self._send_file(fp, 'text/plain; charset=utf-8', {'Content-Disposition': 'attachment; filename="%s"' % name},
+                                   grows=True)
         if path == '/injectdelay':
             return self._json('{"seconds":%d}' % be.inject_delay())
         # whatever is not a route of the classic editor is a file of the Studio (css/, js/, data/ ...)
@@ -1110,8 +1127,8 @@ class Handler(ApiMixin, http.server.BaseHTTPRequestHandler):
         if not allowed:
             self._drain(want)
             return self._send(400, 'file type not allowed')
-        why = self._recv_checked(os.path.join(folder, name), want, allowed,
-                                 theme=(theme or store.active) if sub in KINDS else None)
+        with store.follow(theme or store.active) if sub in KINDS else contextlib.nullcontext() as to:
+            why = self._recv_checked(os.path.join(folder, name), want, allowed, to)
         be.log.add('web: upload %s %s (%d bytes) %s' % (sub, name, want, why or 'saved'))
         if why == 'gone':
             return self._send(400, 'no such theme')
@@ -1175,22 +1192,45 @@ class Server(http.server.ThreadingHTTPServer):
 def make_server(data_dir, port=4444, app_dir=APP_DIR, lang_dir=None, studio_dir=None, allow_loopback_ps5=False,
                 scan_hosts=None, hh_port=HH_PORT, gallery_base=GALLERY_BASE, update_url=STUDIO_UPDATE_URL,
                 live_port=LIVE_PORT, live_ctl_port=0):
-    """A server on 127.0.0.1 (port 0 = any free one); .backend has the store and the log."""
-    backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base, update_url)
+    """A server on 127.0.0.1 (port 0 = any free one); .backend has the store and the log. OSError: the port is taken;
+    DataFolderError: the folder for the themes cannot be used."""
+    httpd = Server(('127.0.0.1', port), Handler)    # first: a Studio that runs already keeps its data folder to itself
+    try:
+        backend = Backend(data_dir, app_dir, lang_dir, studio_dir, allow_loopback_ps5, scan_hosts, gallery_base, update_url)
+    except OSError as e:
+        httpd.server_close()
+        raise DataFolderError(e.errno, e.strerror, e.filename)
+    except BaseException:
+        httpd.server_close()
+        raise
     backend.hh_port = hh_port
     backend.live_port = live_port
     backend.live_ctl_port = live_ctl_port
-    httpd = Server(('127.0.0.1', port), Handler)
     httpd.backend = backend
     return httpd
 
 
+class DataFolderError(Exception):
+    """(errno, text, file): the data folder cannot be read or written."""
+
+
 def studio_running(port):
-    """Whether PS5 Theme Studio answers on this port of 127.0.0.1 (a second start of Start-Studio.bat)."""
+    """What the PS5 Theme Studio on this port of 127.0.0.1 says about itself ({version, dataDir, ...}), None when
+    another program or nothing answers there."""
     try:
-        with urllib.request.urlopen('http://127.0.0.1:%d/api/v1/info' % port, timeout=3) as r:
-            return json.loads(r.read(4096).decode('utf-8')).get('app') == 'studio'
+        # without the proxy of the system: some of them get 127.0.0.1 too
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open('http://127.0.0.1:%d/api/v1/info' % port, timeout=3) as r:
+            info = json.loads(r.read(1 << 16).decode('utf-8'))
+        return info if info.get('app') == 'studio' else None
     except Exception:  # anything else on that port, or nothing that answers
+        return None
+
+
+def same_folder(a, b):
+    try:
+        return os.path.samefile(a, b)
+    except (OSError, TypeError, ValueError):
         return False
 
 
@@ -1231,27 +1271,47 @@ def main(argv=None):
     ports = [args.port] + ([p for p in range(args.port + 1, args.port + 11) if p < 65536] + [0]
                            if args.open is not None and args.port else [])
     httpd = None
-    for i, want in enumerate(ports):
+    for want in ports:
         try:
             httpd = make_server(args.data, want, studio_dir=args.studio, allow_loopback_ps5=args.allow_loopback_ps5,
                                 hh_port=args.hsm_port, live_port=args.live_port, live_ctl_port=args.live_ctl_port,
                                 update_url='' if args.no_update_check else STUDIO_UPDATE_URL)
             break
+        except DataFolderError as e:
+            folder = os.path.abspath(args.data)
+            print('The folder for your themes cannot be used: %s\n  %s\n'
+                  'Move PS5 Theme Studio to a folder you may write to (for example Documents) and start it again.\n\n'
+                  'Der Ordner fuer deine Themes ist nicht benutzbar. Verschiebe PS5 Theme Studio in einen Ordner, in den du\n'
+                  'schreiben darfst (zum Beispiel Dokumente), und starte es neu.'
+                  % (folder, '%s: %s' % (e.args[1], e.args[2]) if e.args[2] else e.args[1]), file=sys.stderr, flush=True)
+            return 1
         except OSError as e:
             print('cannot listen on 127.0.0.1:%d: %s' % (want, e), file=sys.stderr, flush=True)
             if args.open is None:
                 return 1
-            if i == 0 and studio_running(want):
-                print('PS5 Theme Studio is running already at http://127.0.0.1:%d/ (in another window): opening it'
-                      % want, flush=True)
-                open_studio('http://127.0.0.1:%d/' % want, args.open)
-                return 0
+            info = studio_running(want) if want else None
+            if not info:
+                continue
+            version = str(info.get('version', '?'))[:40]
+            if not same_folder(info.get('dataDir'), args.data):     # another copy with themes of its own
+                print('another PS5 Theme Studio (%s, folder %s) is running at http://127.0.0.1:%d/'
+                      % (version, str(info.get('dataDir', '?'))[:300], want), flush=True)
+                continue
+            if version != STUDIO_VERSION:       # updated in its place while the old one still runs
+                print('PS5 Theme Studio %s is still running with this folder. Close its window, then start again.\n'
+                      'PS5 Theme Studio %s laeuft noch mit diesem Ordner. Schliesse sein Fenster und starte dann neu.'
+                      % (version, version), file=sys.stderr, flush=True)
+                return 1
+            print('PS5 Theme Studio is running already at http://127.0.0.1:%d/ (in another window): opening it'
+                  % want, flush=True)
+            open_studio('http://127.0.0.1:%d/' % want, args.open)
+            return 0
     if httpd is None:
         print('no free port found: please restart the PC and try again', file=sys.stderr)
         return 1
     port = httpd.server_address[1]
     if args.port and port != args.port:
-        print('port %d is used by another program: the Studio uses port %d this time' % (args.port, port), flush=True)
+        print('port %d is in use: the Studio uses port %d this time' % (args.port, port), flush=True)
     print('PS5 Theme Studio (based on ZhiThemes by Zhi) running at http://127.0.0.1:%d/' % port, flush=True)
     if args.open is not None:
         print('close this window to stop it', flush=True)

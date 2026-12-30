@@ -4,16 +4,16 @@
 A part of app/server.py (PS5 Theme Studio, based on ZhiThemes by Zhi, GPL-3.0: see NOTICE and LICENSE)."""
 import http.client
 import ipaddress
-import json
 import re
 import socket
+import threading
 import time
 import urllib.parse
 
 from .base import CHUNK
 from .theme_text import find_block
 from .files import Refuse, theme_name_ok, theme_safe, upload_name
-from .common import ApiError, HOST_LABEL, PS5_NETS, PS5_TIMEOUT, Ps5Error
+from .common import ApiError, HOST_LABEL, PS5_NETS, PS5_TIMEOUT, Ps5Error, json_answer
 from .covers import COVER_FLAGS, cover_settings
 from .library import STORE_ERRORS
 
@@ -90,6 +90,21 @@ def ps5_resolve(host, port, allow_loopback=False):
     return ips
 
 
+def notice_dead_peer(sock):
+    """A console that is switched off or loses its network says nothing: the system asks it after 15 s of silence, so
+    a long wait (an install) ends about a minute later and not after its whole time limit."""
+    try:
+        sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+        if hasattr(socket, 'SIO_KEEPALIVE_VALS'):
+            sock.ioctl(socket.SIO_KEEPALIVE_VALS, (1, 15000, 5000))
+        else:
+            for name, value in (('TCP_KEEPIDLE', 15), ('TCP_KEEPINTVL', 5), ('TCP_KEEPCNT', 9)):
+                if hasattr(socket, name):
+                    sock.setsockopt(socket.IPPROTO_TCP, getattr(socket, name), value)
+    except OSError:
+        pass
+
+
 class Ps5Link:
     """One PS5 (the ZhiThemes editor's web server on it): plain HTTP, no redirects, no proxies."""
 
@@ -97,13 +112,15 @@ class Ps5Link:
         self.ips, self.port = ips, port
 
     def request(self, method, path, body=None, size=0, connect_timeout=None, timeout=None, read_timeout=None,
-                limit=4 << 20, ctype='application/octet-stream'):
-        """-> (status, body bytes); body = a file object that is sent as it is read."""
+                limit=4 << 20, ctype='application/octet-stream', total=None):
+        """-> (status, body bytes); body = a file object that is sent as it is read. timeout and read_timeout are for one
+        step (connect, send, hear something); total is for the whole answer, so one that drips in ends too."""
         connect_timeout = PS5_TIMEOUT if connect_timeout is None else connect_timeout
         timeout = PS5_TIMEOUT if timeout is None else timeout
         last = Ps5Error('unreachable')
         for ip in self.ips:
             conn = http.client.HTTPConnection(ip, self.port, timeout=connect_timeout)
+            late, timer = threading.Event(), None
             try:
                 try:
                     conn.connect()
@@ -114,6 +131,7 @@ class Ps5Link:
                     last = Ps5Error('unreachable', '%s: %s' % (ip, e.strerror or e))
                     continue
                 conn.sock.settimeout(timeout)
+                notice_dead_peer(conn.sock)
                 conn.putrequest(method, path, skip_accept_encoding=True)
                 conn.putheader('User-Agent', 'PS5-Theme-Studio')
                 conn.putheader('Connection', 'close')
@@ -127,23 +145,40 @@ class Ps5Link:
                         if not chunk:
                             break
                         conn.send(chunk)
-                conn.sock.settimeout(read_timeout or timeout)
+                sock = conn.sock
+                sock.settimeout(read_timeout or timeout)
+
+                def stop():
+                    late.set()
+                    try:
+                        sock.shutdown(socket.SHUT_RDWR)
+                    except OSError:
+                        pass
+                timer = threading.Timer(total or (read_timeout or timeout) + 30, stop)
+                timer.daemon = True
+                timer.start()
                 resp = conn.getresponse()
                 data = resp.read(limit + 1)
+                if late.is_set():
+                    raise TimeoutError
                 if len(data) > limit:
                     raise Ps5Error('bad-response', 'the answer is too big')
+                if resp.length:         # the connection ended before the length the answer had announced
+                    raise Ps5Error('connection-lost', 'the answer of the PS5 did not arrive whole')
                 return resp.status, data
             except Ps5Error:
                 raise
-            except TimeoutError:
-                raise Ps5Error('timeout', 'the PS5 did not answer in time')
-            except (ConnectionError, http.client.IncompleteRead):
-                raise Ps5Error('connection-lost', 'the connection to the PS5 broke')
-            except (http.client.HTTPException, ValueError):
+            except (OSError, http.client.HTTPException, ValueError) as e:
+                if late.is_set() or isinstance(e, TimeoutError):
+                    raise Ps5Error('timeout', 'the PS5 did not answer in time')
+                if isinstance(e, (ConnectionError, http.client.IncompleteRead)):
+                    raise Ps5Error('connection-lost', 'the connection to the PS5 broke')
+                if isinstance(e, OSError):
+                    raise Ps5Error('unreachable', str(e.strerror or e))
                 raise Ps5Error('bad-response', 'that is not a ZhiThemes answer')
-            except OSError as e:
-                raise Ps5Error('unreachable', str(e.strerror or e))
             finally:
+                if timer:
+                    timer.cancel()
                 conn.close()
         raise last
 
@@ -152,13 +187,10 @@ def ps5_sysinfo(link, connect_timeout=None, timeout=None):
     """-> {'ok': True, name, version, ...} or {'ok': False, 'reason': ...}; never raises for network problems."""
     try:
         status, body = link.request('GET', '/sysinfo', connect_timeout=connect_timeout, timeout=timeout,
-                                    limit=256 << 10)
+                                    limit=256 << 10, total=2 * (timeout or PS5_TIMEOUT))
     except Ps5Error as e:
         return {'ok': False, 'reason': e.reason, 'message': e.message}
-    try:
-        obj = json.loads(body.decode('utf-8', 'replace'))
-    except ValueError:
-        obj = None
+    obj = json_answer(body)
     if status != 200 or not isinstance(obj, dict) or 'zhithemes' not in str(obj.get('name', '')).lower():
         return {'ok': False, 'reason': 'not-zhithemes', 'message': 'this is not a ZhiThemes payload', 'status': status}
     return {'ok': True, 'name': str(obj.get('name', '')), 'version': obj.get('version', ''),
@@ -168,17 +200,15 @@ def ps5_sysinfo(link, connect_timeout=None, timeout=None):
 def ps5_themes_off(link):
     """True when "PS5 default" is chosen on the console (the themes are off there). GET /themes does not say it, but
     the payload's log does: with the themes off, each load of the Home logs OFF_MARK before LOAD_MARK. No more than
-    one load after the last OFF_MARK means that the newest load was one with the themes off. An answer that is
-    missing (an older payload, a cleared log) counts as on."""
+    one load after the last OFF_MARK means that the newest load was one with the themes off. No such line (an older
+    payload, a cleared log) counts as on."""
     def times(mark):
-        status, data = link.request('GET', '/log/find?q=' + urllib.parse.quote(mark, safe=''), limit=16 << 20)
+        status, data = link.request('GET', '/log/find?q=' + urllib.parse.quote(mark, safe=''), limit=16 << 20,
+                                    read_timeout=20)
         lines = data.decode('utf-8', 'replace').splitlines() if status == 200 else []
         return [ln[:23] for ln in lines if mark in ln]      # the time in front; the answer has other lines too
-    try:
-        off = times(OFF_MARK)
-        return bool(off) and sum(t >= off[-1] for t in times(LOAD_MARK)) <= 1
-    except Ps5Error:
-        return False
+    off = times(OFF_MARK)
+    return bool(off) and sum(t >= off[-1] for t in times(LOAD_MARK)) <= 1
 
 
 def local_ipv4():
@@ -283,10 +313,7 @@ class Ps5Api:
                                    'message': data.decode('utf-8', 'replace')[:300]})
         if sub == 'use':
             return self._api_send({'ok': True, 'name': name})
-        try:
-            obj = json.loads(data.decode('utf-8', 'replace'))
-        except ValueError:
-            obj = None
+        obj = json_answer(data)
         if not isinstance(obj, dict):
             return self._api_send({'ok': False, 'reason': 'bad-response', 'message': 'that is not a ZhiThemes answer'})
         out = {'ok': True}
@@ -297,10 +324,7 @@ class Ps5Api:
     def _ps5_cover_switches(link):
         """The cover switches that are on in the console's active theme ({key: 'true'}). The Covers view writes
         them there, not into the copy on this PC: sending that theme again keeps them unless it sets them itself."""
-        try:
-            status, data = link.request('GET', '/theme.js', limit=16 << 20)
-        except Ps5Error:
-            return {}
+        status, data = link.request('GET', '/theme.js', limit=16 << 20, read_timeout=20)
         text = data.decode('utf-8', 'surrogateescape') if status == 200 else ''
         if find_block(text, 'var THEME') is None:
             return {}
@@ -327,24 +351,28 @@ class Ps5Api:
         if not info['ok']:
             info.update(host=host, port=port)
             return self._api_send(info)
-        # an install always turns the themes on, and the payload has no request to turn them off again
-        was_off = not activate and ps5_themes_off(link)
+        # what the PS5 has now is read first: without it an install could overwrite the wrong theme, lose the cover
+        # switches or leave the wrong theme in use, so a question without an answer ends it here
+        target = theme_safe(store.info_of(theme).name) or theme_safe(theme) or theme
+        try:
+            # an install always turns the themes on, and the payload has no request to turn them off again
+            was_off = not activate and ps5_themes_off(link)
+            status, data = link.request('GET', '/themes', limit=16 << 20, read_timeout=20)
+            obj = json_answer(data) if status == 200 else {}
+            if not isinstance(obj, dict):
+                raise Ps5Error('bad-response', 'that is not a ZhiThemes answer')
+            there = obj.get('themes') if isinstance(obj.get('themes'), list) else []
+            names = {t.get('name') for t in there if isinstance(t, dict) and isinstance(t.get('name'), str)}
+            active_before = obj.get('active') if isinstance(obj.get('active'), str) else ''
+            replace = target in names
+            kept = self._ps5_cover_switches(link) if replace and target == active_before else {}
+        except Ps5Error as e:
+            be.log.add('api: %s not sent to %s:%d: %s' % (theme, host, port, e.message))
+            return self._ps5_fail(e, host=host, port=port)
         if was_off and not turn_on:
             return self._api_send({'ok': False, 'reason': 'themes-off', 'message': 'the themes are off on the PS5 '
                                    '(PS5 default) and an install turns them on: send turnOn to do it anyway',
                                    'host': host, 'port': port})
-        names, active_before = set(), ''
-        try:
-            status, data = link.request('GET', '/themes', limit=16 << 20)
-            obj = json.loads(data.decode('utf-8', 'replace')) if status == 200 else {}
-            if isinstance(obj, dict):
-                names = {t.get('name') for t in obj.get('themes', []) if isinstance(t, dict)}
-                active_before = obj.get('active') if isinstance(obj.get('active'), str) else ''
-        except (Ps5Error, ValueError):
-            pass
-        target = theme_safe(store.info_of(theme).name) or theme_safe(theme) or theme
-        replace = target in names
-        kept = self._ps5_cover_switches(link) if replace and target == active_before else {}
         if kept:
             err, plan = store.pack_plan(theme, fill=kept, clamp=True)
             if err:
@@ -367,9 +395,9 @@ class Ps5Api:
         if status != 200:
             be.log.add('api: send %s to %s:%d rejected (%d): %s' % (theme, host, port, status, text[:120]))
             return self._api_send({'ok': False, 'reason': 'rejected', 'status': status, 'message': text[:300]})
-        try:
-            installed = json.loads(text).get('theme') or target
-        except (ValueError, AttributeError):
+        obj = json_answer(text)
+        installed = obj.get('theme') if isinstance(obj, dict) else ''
+        if not isinstance(installed, str) or not installed:
             installed = target
         activated = True
         warning = ''

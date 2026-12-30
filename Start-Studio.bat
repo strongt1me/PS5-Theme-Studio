@@ -1,6 +1,7 @@
 @echo off
 setlocal
-cd /d "%~dp0"
+rem pushd: a folder on the network (\\nas\...) gets a drive letter while the Studio runs; cd cannot go there
+pushd "%~dp0"
 
 rem started from inside the ZIP (Windows only unpacks this one file) or from an incomplete copy
 if not exist "app\server.py" goto :nozip
@@ -22,8 +23,10 @@ for %%B in ("%ProgramFiles(x86)%\Microsoft\Edge\Application\msedge.exe" "%Progra
 
 rem the server opens the window itself once it listens (on 4444, or on another port when that one is taken)
 %PY% -I app\server.py --port 4444 --open "%APPWIN%"
+set "RC=%errorlevel%"
 pause
-exit /b
+popd
+exit /b %RC%
 
 :nozip
 echo PS5 Theme Studio: the folder "app" was not found.
@@ -32,6 +35,7 @@ echo.
 echo Der Ordner "app" fehlt. Bitte zuerst die ganze ZIP entpacken (Rechtsklick, "Alle extrahieren")
 echo und dann Start-Studio.bat im entpackten Ordner starten.
 pause
+popd
 exit /b 1
 
 :nopython
@@ -45,4 +49,5 @@ echo noch ein installiertes Python ab 3.8.
 echo Python von https://www.python.org/downloads/ installieren.
 echo Beim Installieren "Add python.exe to PATH" ankreuzen, danach Start-Studio.bat neu starten.
 pause
+popd
 exit /b 1

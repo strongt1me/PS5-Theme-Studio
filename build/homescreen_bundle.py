@@ -69,16 +69,17 @@ HOMEPAGE = "https://github.com/%s" % REPO
 ELF_NAME = "HomeScreenManager.elf"
 # as clang 18.1.8 and the PS5 payload SDK 0.52 with the firmware 14.42 (build/make_sdk.sh) give it: the
 # compiler and SDK of the releases, see .github/workflows/rebuild.yml; another compiler or SDK gives another file
-ELF_SHA256 = "8d30fefe00a5398e15df414702b3693f5934ec119fd579ec79c36c26f7533f21"
+ELF_SHA256 = "d2ac3c51bfd4c8a7b0c80aed12b21bfdc17550a296d3b93da7471617e4853dec"
 ELF_SIZE = 2755760
 SOURCE_NAME = "HomeScreenManager-%s-studio.source.zip" % VERSION
 # the SHA-256 of the list "<SHA-256 of the file>  <path>" of every file of the changed source tree, sorted
 # (tree_hash): it names the content of the source ZIP, whatever the ZIP program made of it
-SOURCE_TREE_SHA256 = "730a5365dd9b352e38dd0f850fabb1509663120c8f483022afe5b532865e215b"
+SOURCE_TREE_SHA256 = "3d8ec36b8799b717c2bc10ddb87a663a889a330946db97d8bda42bf8cbec0eb0"
 CHANGED = "2026-12-25"      # the day the fonts were left out of the source (STUDIO-CHANGES.md)
 PATCHED = "2026-12-28"      # the day the fixes were put in
 ADDED = "2026-12-28"        # the day the start-up sounds were added
 LOOKED_UP = "2026-12-30"    # the day the shell's helper library was no longer linked
+OWN_PAGE = "2026-12-30"     # the day other web sites were shut out of every change
 PORT = 9797                 # Home Screen Manager's menu and API on the PS5
 OLD_PORT = 8090             # Home Hider, and Home Screen Manager before 2.3
 
@@ -99,7 +100,7 @@ PAGES = {"web/index.html": ("src/webui_html.h", "WEBUI_HTML"), "web/folder.html"
 PATCH_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "homescreen_patches")
 PATCHES = ("24-big-thread-stack.patch", "29-leave-folder-page.patch")
 # what PS5 Theme Studio adds after them, written the same way: its own, not a pull request to Home Screen Manager
-ADDITIONS = ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch")
+ADDITIONS = ("studio-boot-sound.patch", "studio-quiet-start.patch", "studio-shell-library.patch", "studio-own-page-only.patch")
 
 LS_NAME = "LiveShell"
 LS_VERSION = "1.7.0"
@@ -211,6 +212,16 @@ loaded if needed, once at the start; without it Home Screen Manager works as usu
 %(v)s: through the browser itself, and after a game was started from it its window stays until circle is pressed. Home Screen Manager's author does the same in the version after %(v)s; the code here is PS5 Theme
 Studio's own. (`src/main.c`, `src/platform.h`, `src/platform_host.c`, `src/platform_ps5.c`, `web/folder.html`,
 `Makefile`, `tests/test_host.py`; `src/stubs/libSceShellUIUtil.c` is no longer needed and was taken out.)
+
+## Changes only from its own page (%(own)s)
+
+Twelve paths that change something (profile pictures, where the system tiles open, offline activation and
+fake sign-in) stood before the checks every other change goes through: a web page open in any browser in the
+same network could use them, with nothing but a picture that has such an address. They need a POST now, and a
+request from another web site is refused, also from one that points a name of its own at the console (Host has
+to be an address or a name only the network at home can have, such as localhost, ps5, ps5.local or
+ps5.fritz.box). The menu, and programs that are no browser, work as before. (`src/http.c`, `src/main.c`,
+`tests/test_host.py`.)
 
 Nothing else was changed in the program; the README and the tests still describe the ten fonts of the
 original. Two things of the original repository that are not part of the program are missing here:
@@ -470,7 +481,7 @@ def prepare(files, liveshell):
             sys.exit("ERROR: tools/embed_fonts.py does not list %s once" % font)
     files["tools/embed_fonts.py"] = script.encode("utf-8")
     files["src/fonts_data.h"] = fonts_header(files)
-    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "added": ADDED, "looked": LOOKED_UP, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
+    notes = {"v": VERSION, "day": CHANGED, "patched": PATCHED, "added": ADDED, "looked": LOOKED_UP, "own": OWN_PAGE, "home": HOMEPAGE, "commit": COMMIT, "ls": LS_VERSION,
              "lshome": LS_HOMEPAGE, "lscommit": LS_COMMIT}
     files["third_party/fonts/NOTICE.txt"] = (FONTS_NOTICE % notes).encode("utf-8")
     files["STUDIO-CHANGES.md"] = (STUDIO_CHANGES % notes).encode("utf-8")

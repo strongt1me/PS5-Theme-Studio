@@ -90,8 +90,22 @@ def sign(text, key_path):
     return base64.b64encode(sig).decode("ascii")
 
 
+# RFC 8032, 7.1, test 2: a signature every openssl that can check Ed25519 files accepts
+KNOWN = (b"\x72", "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c",
+         "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00")
+
+
 def verify(text, sig_b64, public_key):
-    sig = base64.b64decode(sig_b64)
+    """whether the signature fits; SystemExit when the openssl here cannot tell (older than 3.0): that is no forgery"""
+    if _verify(text, base64.b64decode(sig_b64), public_key):
+        return True
+    if not _verify(KNOWN[0], bytes.fromhex(KNOWN[2]), bytes.fromhex(KNOWN[1])):
+        sys.exit("ERROR: this openssl cannot check the signature; version 3.0 or newer is needed "
+                 "(Git for Windows: C:\\Program Files\\Git\\usr\\bin)")
+    return False
+
+
+def _verify(text, sig, public_key):
     with tempfile.TemporaryDirectory() as tmp:
         paths = {n: os.path.join(tmp, n) for n in ("msg", "sig", "pub.der", "pub.pem")}
         for name, data in (("msg", text), ("sig", sig), ("pub.der", ED25519_DER + public_key)):

@@ -6,7 +6,8 @@
 FOLDER holds SHA256SUMS.txt, SHA256SUMS.txt.sig and whichever files of the release you downloaded. The
 signature has to be one of the key whose public half is in this repository (build/update_public_key.txt,
 the same key the consoles check updates with), and every downloaded file has to have the checksum
-SHA256SUMS.txt names. Files of the list that are not in the folder are only mentioned.
+SHA256SUMS.txt names. Files of the list that are not in the folder are only mentioned; a file in the folder that
+looks like one of PS5 Theme Studio but is not in the list is an error (any other file there is left alone).
 
 Needs the openssl command (3.0 or newer; Git for Windows has it). The same check by hand:
 
@@ -55,7 +56,7 @@ def check(folder, public_key):
         text = data.decode("utf-8")
     except UnicodeDecodeError:
         return ["%s cannot be read" % SUMS], lines
-    seen = 0
+    seen, listed = 0, set()
     for line in text.splitlines():
         if not line.strip():
             continue
@@ -64,6 +65,7 @@ def check(folder, public_key):
         if not sep or len(digest) != 64 or not name or os.path.basename(name) != name:
             problems.append("%s: a line that is not a checksum: %r" % (SUMS, line[:80]))
             continue
+        listed.add(name)
         p = os.path.join(folder, name)
         if not os.path.isfile(p):
             lines.append("not here         %s" % name)
@@ -73,6 +75,9 @@ def check(folder, public_key):
             lines.append("checksum    OK   %s" % name)
         else:
             problems.append("%s: the checksum differs: the file is damaged or not the released one" % name)
+    for name in sorted(os.listdir(folder)):
+        if name not in listed and name not in (SUMS, SIG) and (name.lower().endswith(".elf") or "theme-studio" in name.lower()):
+            problems.append("%s: not in %s: this file is not part of the release" % (name, SUMS))
     if not seen and not problems:
         problems.append("none of the files of %s is in %s" % (SUMS, folder))
     return problems, lines

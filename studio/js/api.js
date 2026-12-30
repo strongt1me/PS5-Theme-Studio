@@ -1,12 +1,19 @@
 // REST client for the local Studio server (/api/v1). Same-origin only.
 
-import { t } from './i18n.js';
+import { t, has } from './i18n.js';
 
 const BASE = '/api/v1';
 const enc = encodeURIComponent;
 
 export class ApiError extends Error {
   constructor(message, status, code) { super(message); this.status = status; this.code = code || 'error'; }
+}
+
+/** what went wrong, in the user's language (the server answers in English) */
+export function errText(e) {
+  const code = e && e.code;
+  if (code && has(`error.code.${code}`)) return t(`error.code.${code}`, { msg: e.message });
+  return (e && e.message) || String(e);
 }
 
 async function parse(res) {
@@ -31,6 +38,7 @@ const get = (p, o) => req('GET', p, o);
 /** upload with progress (XHR) */
 function upload(path, file, onProgress, signal) {
   return new Promise((resolve, reject) => {
+    if (signal && signal.aborted) { reject(new ApiError(t('error.cancelled'), 0, 'aborted')); return; }
     const x = new XMLHttpRequest();
     x.open('POST', BASE + path);
     x.responseType = 'json';
@@ -76,6 +84,7 @@ export const api = {
   savePrefs: (p, o) => req('PUT', '/prefs', { json: p, ...(o || {}) }),
 
   backupUrl: () => `${BASE}/backup`,
+  backupCheck: () => get('/backup?check=1'),
   restore: blob => req('POST', '/restore', { body: blob, headers: { 'Content-Type': 'application/octet-stream' } }),
 
   ps5: () => get('/ps5'),

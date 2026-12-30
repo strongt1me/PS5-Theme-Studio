@@ -725,6 +725,8 @@ class CommandLine(unittest.TestCase):
                 body = r.read()
                 self.assertEqual(r.status, 200, path)
                 self.assertIn(needle, body, path)
+                if path == '/classic':          # no picture of a theme from someone else may come from outside, before any script runs
+                    self.assertLess(body.index(b"img-src 'self' data: blob:;"), body.index(b'<script'))
             conn.close()
             self.assertTrue(os.path.isfile(os.path.join(tmp, 'd', 'Themes', 'Default', 'theme.json')))
             self.assertTrue(os.path.isfile(os.path.join(tmp, 'd', 'active_theme.txt')))
@@ -790,20 +792,66 @@ class LauncherStart(unittest.TestCase):
         self.assertEqual(rc, 0)
         self.assertEqual(len(self.opened), 1)
         self.assertNotEqual(self.opened[0], 'http://127.0.0.1:%d/' % port)
-        self.assertIn('used by another program', out)
+        self.assertIn('port %d is in use' % port, out)
 
     def test_second_start_opens_the_running_studio(self):
-        running = server.make_server(os.path.join(self.tmp, 'first'), 0)
-        self.addCleanup(running.server_close)
-        t = threading.Thread(target=http.server.HTTPServer.serve_forever, args=(running,), daemon=True)
-        t.start()
-        self.addCleanup(running.shutdown)
-        port = running.server_address[1]
+        port = self.running('d')
         self.assertTrue(server.studio_running(port))
         rc, out = self.run_main(port)
         self.assertEqual(rc, 0)
         self.assertEqual(self.opened, ['http://127.0.0.1:%d/' % port])
         self.assertIn('running already', out)
+
+    def running(self, data):
+        httpd = server.make_server(os.path.join(self.tmp, data), 0)
+        self.addCleanup(httpd.server_close)
+        threading.Thread(target=http.server.HTTPServer.serve_forever, args=(httpd,), daemon=True).start()
+        self.addCleanup(httpd.shutdown)
+        return httpd.server_address[1]
+
+    def test_a_studio_that_had_to_take_the_next_port_is_found(self):
+        # the first port belongs to another program, the Studio of the first start sits on the second one
+        port = self.running('d')
+        s = socket.socket()
+        self.addCleanup(s.close)
+        try:
+            s.bind(('127.0.0.1', port - 1))
+        except OSError:
+            self.skipTest('the port before is taken')
+        s.listen(1)
+        rc, _out = self.run_main(port - 1)
+        self.assertEqual((rc, self.opened), (0, ['http://127.0.0.1:%d/' % port]))
+
+    def test_a_studio_with_other_themes_is_not_taken_for_this_one(self):
+        port = self.running('first')
+        rc, out = self.run_main(port)
+        self.assertEqual((rc, len(self.opened)), (0, 1))
+        self.assertNotEqual(self.opened[0], 'http://127.0.0.1:%d/' % port)
+        self.assertIn('another PS5 Theme Studio', out)
+
+    def test_an_older_studio_on_the_same_folder_has_to_be_closed(self):
+        port = self.running('d')
+        with mock.patch.object(server, 'STUDIO_VERSION', '99.0.0'), \
+                mock.patch.object(server, 'studio_running', return_value={'version': '1.0.0', 'dataDir': os.path.join(self.tmp, 'd')}), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            rc = server.main(['--port', str(port), '--data', os.path.join(self.tmp, 'd'), '--open', ''])
+        self.assertEqual((rc, self.opened), (1, []))
+        self.assertIn('1.0.0 is still running', err.getvalue())
+
+    def test_a_folder_that_cannot_be_written_is_named(self):
+        blocked = os.path.join(self.tmp, 'file')
+        with open(blocked, 'w') as f:
+            f.write('x')
+        with contextlib.redirect_stderr(io.StringIO()) as err, contextlib.redirect_stdout(io.StringIO()):
+            rc = server.main(['--port', '0', '--data', os.path.join(blocked, 'data'), '--open', ''])
+        self.assertEqual((rc, self.opened), (1, []))
+        self.assertIn('cannot be used', err.getvalue())
+        self.assertNotIn('cannot listen', err.getvalue())
+
+    def test_the_running_studio_is_found_past_a_proxy(self):
+        port = self.running('d')
+        with mock.patch.dict(os.environ, {'http_proxy': 'http://127.0.0.1:9', 'HTTP_PROXY': 'http://127.0.0.1:9'}):
+            self.assertTrue(server.studio_running(port))
 
 
 if __name__ == '__main__':

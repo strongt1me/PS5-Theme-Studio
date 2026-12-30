@@ -63,7 +63,7 @@
 .hm-hero .art { width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: 18px; background: var(--accent-soft); color: var(--accent); }
 .hm-hero .art svg { width: 28px; height: 28px; }
 .hm-hero.on .art { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
-.hm-hero h3 { font-size: var(--fs-xl); font-weight: 650; }
+.hm-hero h2 { font-size: var(--fs-xl); font-weight: 650; }
 .hm-hero p { max-width: 640px; margin-top: 3px; color: var(--text-2); }
 .hm-hero .cv-sw { flex: none; }
 .hm-vtitle { margin: var(--s-8) 0 var(--s-3); }
@@ -101,7 +101,7 @@
 .bs-top { display: flex; align-items: center; gap: var(--s-4); }
 .bs-top .art { width: 48px; height: 48px; flex: none; display: grid; place-items: center; border-radius: 15px; background: var(--accent-soft); color: var(--accent); }
 .bs-top .art svg { width: 24px; height: 24px; }
-.bs-top h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: var(--fs-lg); font-weight: 650; }
+.bs-top h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; font-size: var(--fs-lg); font-weight: 650; }
 .bs-top p { margin-top: 2px; color: var(--text-3); font-size: var(--fs-sm); overflow-wrap: anywhere; }
 .bs-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px var(--s-4); margin: 0; font-size: var(--fs-sm); }
 .bs-fact { display: contents; }

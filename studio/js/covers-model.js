@@ -98,12 +98,15 @@ export function shownPicture(k, lists, map, id, enabled = true) {
   return pics.find(p => p.n === n) || pics[0];
 }
 
+/** the other one of the two formats a legacy 'ID:n' stands for */
+const otherOf = (k, up) => `${up}/${FORMATS[k].fmt === '2x3' ? '1x1' : '2x3'}`;
+
 /** the new map after picking number n (0 = own icon / no logo). A legacy 'ID:n' stays as the other
  *  format's pick; the first picture is the default and is not written. */
 export function choose(k, id, n, pics, map) {
   const c = { ...map }, key = choiceKey(k, id), up = String(id).toUpperCase();
   if (isLegacy(k) && up in c) {
-    const other = `${up}/${FORMATS[k].fmt === '2x3' ? '1x1' : '2x3'}`;
+    const other = otherOf(k, up);
     if (!(other in c)) c[other] = c[up];
     delete c[up];
   }
@@ -112,11 +115,15 @@ export function choose(k, id, n, pics, map) {
   return c;
 }
 
-/** the map after picture number n of a game was deleted: a pick that pointed at it falls back to the first picture */
+/** the map after picture number n of a game was deleted: a pick that pointed at it falls back to the first picture.
+ *  A legacy 'ID:n' stays as the other format's pick, as in choose(). */
 export function afterDelete(k, id, n, map) {
   const c = { ...map }, key = choiceKey(k, id), up = String(id).toUpperCase();
   if (c[key] === n) delete c[key];
-  else if (!(key in c) && (isLegacy(k) || k === 'bg') && c[up] === n) delete c[up];
+  else if (!(key in c) && isLegacy(k) && c[up] === n) {
+    if (!(otherOf(k, up) in c)) c[otherOf(k, up)] = n;
+    delete c[up];
+  }
   return c;
 }
 

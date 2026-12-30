@@ -128,6 +128,8 @@ export function renderThumb(canvas, settings, opts = {}) {
   const W = canvas.width, H = canvas.height, k = W / 1920;
   const g = canvas.getContext('2d');
   const e = key => effective(settings, key);
+  /* 0 is a value: only an empty field or no number at all gives the fallback */
+  const num = (key, or) => { const v = e(key); return v === '' || v == null || !Number.isFinite(Number(v)) ? or : Number(v); };
   // background
   if (opts.wallpaper) {
     const iw = opts.wallpaper.width || opts.wallpaper.videoWidth || 1920, ih = opts.wallpaper.height || opts.wallpaper.videoHeight || 1080;
@@ -162,23 +164,23 @@ export function renderThumb(canvas, settings, opts = {}) {
   const tx = (84 + (Number(e('tabsX')) || 0)) * k + 4, ty = (62 + (Number(e('tabsY')) || 0)) * k;
   if (e('tabsPillOn')) {
     const pc = hexToRgb(e('tabsPillColor')) || { r: 255, g: 255, b: 255 };
-    g.fillStyle = `rgba(${pc.r},${pc.g},${pc.b},${Number(e('tabsPillOpacity')) || 0.18})`;
-    rr(g, tx - 8 * k * 2, ty - fs * 0.9, g.measureText('Games').width + 16 * k * 2, fs * 1.8, (Number(e('tabsPillCorners')) || 30) * k);
+    g.fillStyle = `rgba(${pc.r},${pc.g},${pc.b},${num('tabsPillOpacity', 0.18)})`;
+    rr(g, tx - 8 * k * 2, ty - fs * 0.9, g.measureText('Games').width + 16 * k * 2, fs * 1.8, num('tabsPillCorners', 30) * k);
     g.fill();
   }
   g.fillStyle = tabCol; g.fillText('Games', tx, ty);
-  g.globalAlpha = Number(e('tabsInactiveOpacity')) || 0.6; g.fillText('Media', tx + g.measureText('Games').width + 52 * k, ty); g.globalAlpha = 1;
+  g.globalAlpha = num('tabsInactiveOpacity', 0.6); g.fillText('Media', tx + g.measureText('Games').width + 52 * k, ty); g.globalAlpha = 1;
   // row
   const vertical = !!e('tileVertical');
   const ts = (Number(e('tileSize')) || 106) * k * 1.0, fz = (Number(e('focusSize')) || 168) * k;
-  const gap = (Number(e('rowTileGap')) || 8) * k;
+  const gap = num('rowTileGap', 8) * k;
   const rowY = H * 0.5 + (Number(e('rowOffsetY')) || 0) * k * 0.5;
   const tw = vertical ? ts : ts, th = vertical ? ts * 1.5 : ts;
   const shape = e('focusShape');
   const fw = shape === 'steam' ? fz * (92 / 43) * 0.62 : vertical && shape !== 'steam' ? fz : (shape === 'vertical' ? fz * (2 / 3) * 1.4 : fz);
   const fh = vertical ? fz * 1.5 : (shape === 'vertical' ? fz * 1.4 : shape === 'steam' ? fz * 0.62 : fz);
-  const corners = (Number(e('tileCorners')) || 16) * k;
-  const fcorners = (Number(e('focusCorners')) || Number(e('tileCorners')) || 16) * k;
+  const corners = num('tileCorners', 16) * k;
+  const fcorners = num('focusCorners', num('tileCorners', 16)) * k;
   let x = 60 * k + (Number(e('rowX')) || 0) * k;
   for (let i = 0; i < 9; i++) {
     const focus = i === 1;
@@ -196,7 +198,7 @@ export function renderThumb(canvas, settings, opts = {}) {
       const lc = e('focusLineColorOn') ? `rgb(${e('focusLineR')},${e('focusLineG')},${e('focusLineB')})` : '#ffffff';
       const th2 = Math.max(1.5, (Number(e('focusThickness')) || 6) * k);
       g.strokeStyle = lc; g.lineWidth = th2;
-      if (!e('hideGlow')) { g.shadowColor = e('focusGlowColorOn') ? `rgba(${e('focusGlowR')},${e('focusGlowG')},${e('focusGlowB')},${Number(e('focusGlowAlpha')) || 0.5})` : lc; g.shadowBlur = 14 * k * 2; }
+      if (!e('hideGlow')) { g.shadowColor = e('focusGlowColorOn') ? `rgba(${e('focusGlowR')},${e('focusGlowG')},${e('focusGlowB')},${num('focusGlowAlpha', 0.5)})` : lc; g.shadowBlur = 14 * k * 2; }
       rr(g, x - th2, y - th2, w + th2 * 2, hgt + th2 * 2, fcorners + th2); g.stroke();
       g.shadowBlur = 0;
     }
