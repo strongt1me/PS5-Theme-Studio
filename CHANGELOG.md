@@ -7,7 +7,7 @@
 
 ## Unreleased
 
-- **System icons in the Control Center:** Your own system icons now also show in the Control Center: in its bar, on its cards and in the windows behind the buttons. The PS5 may tint them there too, for example on the cards. The small messages at the edge of the screen keep the PS5's icons. Tried on firmware 12.00 only.
+- **System icons in the Control Center:** Your own system icons now also show in the Control Center: in its bar, on its cards and in the windows behind the buttons. The PS5 may tint them there too, for example on the cards. The small messages at the edge of the screen keep the PS5's icons. Tried on firmware 12.00 and 13.60.
 - **Control Center loads again by itself:** When a theme brings other system icons, the Control Center loads again a few seconds after the Home screen. A theme without system icons leaves it alone.
 - **Choosing icons:** *System icons* in the editor has a group *Control Center* with the icons of its bar.
 - **Rows in small windows:** Rows such as *Output Device* kept the PS5's icon even if the theme had its own; now they show yours.

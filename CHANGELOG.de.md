@@ -7,7 +7,7 @@
 
 ## Noch nicht veröffentlicht
 
-- **Systemsymbole im Kontrollzentrum:** Deine eigenen Systemsymbole erscheinen jetzt auch im Kontrollzentrum: in der Leiste, auf den Karten und in den Fenstern hinter den Knöpfen. Auch dort kann die PS5 sie einfärben, zum Beispiel auf den Karten. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Bisher nur auf Firmware 12.00 ausprobiert.
+- **Systemsymbole im Kontrollzentrum:** Deine eigenen Systemsymbole erscheinen jetzt auch im Kontrollzentrum: in der Leiste, auf den Karten und in den Fenstern hinter den Knöpfen. Auch dort kann die PS5 sie einfärben, zum Beispiel auf den Karten. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Ausprobiert auf Firmware 12.00 und 13.60.
 - **Das Kontrollzentrum lädt selbst neu:** Bringt ein Theme andere Systemsymbole mit, lädt das Kontrollzentrum ein paar Sekunden nach dem Startbildschirm neu. Ein Theme ohne eigene Systemsymbole lässt es in Ruhe.
 - **Symbole auswählen:** *Systemsymbole* im Editor hat eine Gruppe *Kontrollzentrum* mit den Symbolen der Leiste.
 - **Zeilen in kleinen Fenstern:** Zeilen wie *Ausgabegerät* behielten das Symbol der PS5, auch wenn das Theme ein eigenes hatte; jetzt zeigen sie deines.

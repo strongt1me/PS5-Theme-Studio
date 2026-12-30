@@ -133,7 +133,7 @@ source of the binary is.
 - New experimental field `sysIcons`: pictures of the theme in place of the PS5's own system icons (up to 40). In the
   Control Center (`rnps-control-center`, NPXS40003) and its cards (`rnps-action-cards`, NPXS40036) the engine does this
   and nothing else, and only for a theme that has such pictures; the payload loads both again when they change
-  (`homeui_js_inject.cpp`, `mono_runtime.cpp`). Tried on firmware 12.00.
+  (`homeui_js_inject.cpp`, `mono_runtime.cpp`). Tried on firmware 12.00 and 13.60.
 
 Everything else in the engine is unchanged.
 
