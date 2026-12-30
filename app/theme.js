@@ -708,6 +708,9 @@
   if (!globalThis.__ztDiag) THEME.measureScreen = DEBUG.on;
   /* Settings and Trophies: only the "system screens" fields */
   var SYS_APP = APP === 'settings' || APP === 'trophy';
+  /* Control Centre (rnps-control-center) and the cards in it
+     (rnps-action-cards): only the system icons, nothing else of the theme */
+  var ICON_APP = APP === 'control' || APP === 'cards';
 
   /* how many times this file ran in this JS context (health line): above 1
      = a reload kept the context (and its timers) */
@@ -11788,9 +11791,10 @@
     if (typeof fn !== 'function' || fn.__theme) return fn;
     var wrapped = function (type, props) {
       if (props && typeof props.testID === 'string') bbTestId(props.testID);
-      if (props && typeof props === 'object' && (props.iconId || (isNativePart(type) && (props.icon || props.source))) && (sysIconsUsed() || DEBUG.on)) {
+      if (props && typeof props === 'object' && (props.iconId || (isNativePart(type) && (props.icon || props.source || props.iconSource))) && (sysIconsUsed() || DEBUG.on)) {
         try { swapSysIcon(type, props); } catch (e) { T.errors++; logE('system icon: ' + e); }
       }
+      if (ICON_APP) return fn.apply(this, arguments);
       if (SYS_APP) {
         if (props && typeof props === 'object') {
           if (DEBUG.sys) {
@@ -12405,7 +12409,7 @@
   }
   function hookJsx(exp) {
     if (!T.Fragment && exp && exp.Fragment) T.Fragment = exp.Fragment;
-    var needed = (APP === 'home' && !PLAIN) || APP === 'library' || SYS_APP || (APP === 'media' && (THEME.hideMediaButtons || THEME.hideHints || THEME.titleX || THEME.titleY ||
+    var needed = (APP === 'home' && !PLAIN) || APP === 'library' || SYS_APP || ICON_APP || (APP === 'media' && (THEME.hideMediaButtons || THEME.hideHints || THEME.titleX || THEME.titleY ||
                                                                                              THEME.titleFontSize || THEME.titleColor || THEME.titleFontStyle)) || THEME.measureScreen || DEBUG.on || titleMode() !== 'game' || THEME.fontStyle ||
                  THEME.tileNameFontStyle || THEME.searchIcon || THEME.settingsIcon || sysIconsUsed() ||
                  THEME.searchDetached || THEME.settingsDetached || THEME.profileDetached || THEME.iconsNav ||
@@ -13068,8 +13072,13 @@
         return;
       }
       /* own system icons: the icon component, also in the apps that return below */
-      if (!T.IconPS && sysIconsUsed()) {
+      if (!T.IconPS && (sysIconsUsed() || ICON_APP)) {
         try { if (exp.IconPS && typeof exp.IconPS !== 'string') T.IconPS = exp.IconPS; } catch (e) {}
+      }
+      /* Control Centre and its cards: the icons, nothing else */
+      if (ICON_APP) {
+        hookJsx(exp);
+        return;
       }
       /* settings (NPXS40008) and trophies (NPXS40025): only their own look */
       if (SYS_APP) {

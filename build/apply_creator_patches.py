@@ -887,6 +887,94 @@ def main():
           b'#define ZT_MODIFIED_NOTE "(modified: PS5 Theme Studio, based on ZhiThemes " ZT_BASE_VERSION ")"\n'
           b'#define ZT_EDITION (ZT_DIAG ? " diag " ZT_MODIFIED_NOTE : " " ZT_MODIFIED_NOTE)')
 
+    # own system icons in the Control Centre: its app and the cards in it get theme.js too (theme.js: ICON_APP,
+    # icons only), and only for a theme that has icons of its own. Both apps run since the sign-in, so a theme
+    # change loads them again, like the Settings, but only when their icons change.
+    inject_cpp = os.path.join(src, "shellui", "src", "homeui_js_inject.cpp")
+    patch(inject_cpp,
+          b'    {"NPXS40025", "trophy"},   /* rnps-trophy: Trophies (screen map only) */\n',
+          b'    {"NPXS40025", "trophy"},   /* rnps-trophy: Trophies (screen map only) */\n'
+          b'    {"NPXS40003", "control"},  /* rnps-control-center: system icons only */\n'
+          b'    {"NPXS40036", "cards"},    /* rnps-action-cards, in the Control Centre: system icons only */\n',
+          done=b'"NPXS40003", "control"')
+    patch(inject_cpp,
+          b'void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {\n',
+          b'/* PS5 Theme Creator edition: own system icons in the Control Centre.\n'
+          b'   The icons the running Control Centre was started with ("" = none, or\n'
+          b'   started before this module), as theme + sysIcons value. */\n'
+          b'std::mutex g_control_lock;\n'
+          b'std::string g_control_icons;\n'
+          b'std::string control_icons_wanted() {\n'
+          b'  if (zt_stock_on())\n'
+          b'    return "";\n'
+          b'  const std::string icons = theme_string(zt_theme_read(), "sysIcons");\n'
+          b'  return icons.empty() ? "" : zt_theme_name() + "|" + icons;\n'
+          b'}\n'
+          b'/* the Control Centre or its cards start: true = with theme.js */\n'
+          b'bool control_starts(const char *app) {\n'
+          b'  const std::string icons = control_icons_wanted();\n'
+          b'  if (strcmp(app, "control") == 0) {\n'
+          b'    std::lock_guard<std::mutex> lock(g_control_lock);\n'
+          b'    g_control_icons = icons;\n'
+          b'  }\n'
+          b'  if (icons.empty())\n'
+          b'    zt_log("js: no own system icons in the theme; %s left stock", app);\n'
+          b'  return !icons.empty();\n'
+          b'}\n\n'
+          b'void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {\n'
+          b'  if ((strcmp(app, "control") == 0 || strcmp(app, "cards") == 0) && !control_starts(app))\n'
+          b'    return;\n',
+          done=b'bool control_starts(const char *app) {')
+    patch(inject_cpp,
+          b'std::string theme_script() { return merged_script(); }\n',
+          b'std::string theme_script() { return merged_script(); }\n\n'
+          b'/* PS5 Theme Creator edition: does the running Control Centre show other\n'
+          b'   system icons than the theme in use wants? (mono_runtime.cpp) */\n'
+          b'bool zt_control_icons_stale() {\n'
+          b'  const std::string icons = control_icons_wanted();\n'
+          b'  std::lock_guard<std::mutex> lock(g_control_lock);\n'
+          b'  return icons != g_control_icons;\n'
+          b'}\n',
+          done=b'bool zt_control_icons_stale() {')
+    mono_cpp = os.path.join(src, "shellui", "src", "mono_runtime.cpp")
+    patch(mono_cpp,
+          b'long theme_idle_ms(); /* homeui_js_inject.cpp: ms the Home focus has been still, -1 = unknown */\n',
+          b'long theme_idle_ms(); /* homeui_js_inject.cpp: ms the Home focus has been still, -1 = unknown */\n'
+          b'bool zt_control_icons_stale(); /* homeui_js_inject.cpp: the Control Centre shows other icons than the theme */\n',
+          done=b'bool zt_control_icons_stale();')
+    patch(mono_cpp,
+          b'  static long long last_reload = 0;\n'
+          b'  if (!g_hub_reload_pending.load(std::memory_order_acquire) &&\n'
+          b'      !g_home_reload_pending.load(std::memory_order_acquire))\n'
+          b'    return;\n',
+          b'  static long long last_reload = 0;\n'
+          b'#if defined(ZHITHEMES) && ZHITHEMES\n'
+          b'  /* PS5 Theme Creator edition: the Control Centre and its cards load again\n'
+          b'     4 s after the Home, on their own, and only when their icons change */\n'
+          b'  static bool control_due = false;\n'
+          b'#endif\n'
+          b'  if (!g_hub_reload_pending.load(std::memory_order_acquire) &&\n'
+          b'      !g_home_reload_pending.load(std::memory_order_acquire)) {\n'
+          b'#if defined(ZHITHEMES) && ZHITHEMES\n'
+          b'    if (control_due && reload_now_ms() - last_reload >= 4000) {\n'
+          b'      control_due = false;\n'
+          b'      if (zt_control_icons_stale()) {\n'
+          b'        last_reload = reload_now_ms();\n'
+          b'        zt_logl(\'I\', "reload: Control Centre, for its system icons");\n'
+          b'        ReloadRNPSApp("NPXS40003");\n'
+          b'        ReloadRNPSApp("NPXS40036");\n'
+          b'      }\n'
+          b'    }\n'
+          b'#endif\n'
+          b'    return;\n'
+          b'  }\n',
+          done=b'static bool control_due = false;')
+    patch(mono_cpp,
+          b'  zt_log_reload_done();\n#endif\n',
+          b'  zt_log_reload_done();\n'
+          b'  control_due = true;\n#endif\n',
+          done=b'control_due = true;')
+
     main_cpp = os.path.join(src, "zhithemes", "source", "main.cpp")
     # 2. the start notification: PS5 Theme Studio, in the PS5's system language
     patch(main_cpp,

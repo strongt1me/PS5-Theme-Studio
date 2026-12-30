@@ -32,6 +32,7 @@ export function withIcon(value, name, file) {
 export const COMMON = [
   { id: 'home', icons: ['search', 'settings', 'power', 'trophies', 'game', 'music_and_video', 'history', 'favorite', 'new', 'folder', 'ps_store', 'ps_plus', 'download', 'notification', 'ps5_wireless_controller'] },
   { id: 'menus', icons: ['users_guide', 'accessibility', 'network', 'person', 'family', 'parental_controls', 'system', 'storage', 'sound', 'screen_and_video', 'saved_data', 'language', 'devices', 'games_and_apps', 'capture_still', 'broadcast'] },
+  { id: 'control', icons: ['home', 'switcher', 'game_base', 'music', 'sound_speaking', 'mic_mute', 'game_controller_1', 'battery_half', 'wifi', 'network_disconnected', 'voice_command', 'psvr'] },
   { id: 'trophies', icons: ['trophy_grade1_platinum', 'trophy_grade2_gold', 'trophy_grade3_silver', 'trophy_grade4_bronze'] },
   { id: 'buttons', icons: ['controller_key_face_cross', 'controller_key_face_circle', 'controller_key_face_square', 'controller_key_face_triangle',
     'controller_key_l1', 'controller_key_r1', 'controller_key_l2', 'controller_key_r2', 'controller_key_options', 'controller_key_create', 'controller_key_touchpad', 'controller_key_ps'] },

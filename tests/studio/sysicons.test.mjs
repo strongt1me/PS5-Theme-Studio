@@ -177,6 +177,8 @@ function run(app, value, extra = '') {
         exports.row = j.jsx(Row, { iconId: 'network' }).props.iconId;
         exports.list = j.jsx('RCTMenuListButton', { icon: 'network' }).props.icon;
         exports.uri = j.jsx('RCTImageView', { source: { uri: 'cxml://ui3/iconid_network' } }).props.source.uri;
+        // the panels behind the Control Centre's buttons: a row with an address only (seen on 12.00)
+        exports.panel = j.jsx('RCTMenuListDropdown', { iconSource: { uri: 'cxml://ui3/iconid_network' } }).props.iconSource.uri;
       } };
     const cache = {};
     function req(id) { if (cache[id]) return cache[id].exports; const m = cache[id] = { i: id, exports: {} }; mods[id].call(m.exports, m, m.exports, req); return m.exports; }
@@ -190,9 +192,22 @@ test('the whole engine swaps the icon in every app the theme runs in', () => {
   const own = '/user/data/ZhiThemes/Themes/T/icons/n.png';
   for (const app of ['home', 'hub', 'media', 'library', 'settings', 'trophy']) {
     const r = run(app, 'network=n.png');
-    assert.deepEqual(r.out, { icon: `file://${own}`, many: `file://${own}`, stock: 'cxml://ui3/iconid_sound', row: 'network', list: own, uri: `file://${own}` }, `${app}\n${r.logs.join('\n')}`);
+    assert.deepEqual(r.out, { icon: `file://${own}`, many: `file://${own}`, stock: 'cxml://ui3/iconid_sound', row: 'network', list: own, uri: `file://${own}`, panel: `file://${own}` }, `${app}\n${r.logs.join('\n')}`);
     assert.ok(!r.errors, app);
-    assert.deepEqual(run(app, '').out, { icon: 'cxml://ui3/iconid_network', many: 'cxml://ui3/iconid_network', stock: 'cxml://ui3/iconid_sound', row: 'network', list: 'network', uri: 'cxml://ui3/iconid_network' }, app);
+    assert.deepEqual(run(app, '').out, { icon: 'cxml://ui3/iconid_network', many: 'cxml://ui3/iconid_network', stock: 'cxml://ui3/iconid_sound', row: 'network', list: 'network', uri: 'cxml://ui3/iconid_network', panel: 'cxml://ui3/iconid_network' }, app);
+  }
+});
+
+test('Control Centre and its cards: the icons are swapped, nothing else of the theme gets in', () => {
+  const own = '/user/data/ZhiThemes/Themes/T/icons/n.png';
+  for (const app of ['control', 'cards']) {
+    for (const value of ['network=n.png', '']) {
+      const pic = value ? `file://${own}` : 'cxml://ui3/iconid_network';
+      const r = run(app, value);
+      assert.deepEqual(r.out, { icon: pic, many: pic, stock: 'cxml://ui3/iconid_sound', row: 'network', list: value ? own : 'network', uri: pic, panel: pic }, `${app}\n${r.logs.join('\n')}`);
+      assert.ok(!r.errors, app);
+      assert.ok(!r.logs.some(l => /applied: (StyleSheet|system rows|system menu parts|tabs)/.test(l)), r.logs.join('\n'));
+    }
   }
 });
 

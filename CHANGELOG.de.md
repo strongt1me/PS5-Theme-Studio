@@ -5,6 +5,13 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
+## Noch nicht veröffentlicht
+
+- **Systemsymbole im Kontrollzentrum:** Deine eigenen Systemsymbole erscheinen jetzt auch im Kontrollzentrum: in der Leiste, auf den Karten und in den Fenstern hinter den Knöpfen. Auch dort kann die PS5 sie einfärben, zum Beispiel auf den Karten. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Bisher nur auf Firmware 12.00 ausprobiert.
+- **Das Kontrollzentrum lädt selbst neu:** Bringt ein Theme andere Systemsymbole mit, lädt das Kontrollzentrum ein paar Sekunden nach dem Startbildschirm neu. Ein Theme ohne eigene Systemsymbole lässt es in Ruhe.
+- **Symbole auswählen:** *Systemsymbole* im Editor hat eine Gruppe *Kontrollzentrum* mit den Symbolen der Leiste.
+- **Zeilen in kleinen Fenstern:** Zeilen wie *Ausgabegerät* behielten das Symbol der PS5, auch wenn das Theme ein eigenes hatte; jetzt zeigen sie deines.
+
 ## 1.0.13 – 29.12.2026
 
 Eigener Startton, eigene Systemsymbole und 24 Schriften zur Auswahl. Beim Laden öffnet die Payload kein Fenster mehr und beendet keine anderen Programme.
