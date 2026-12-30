@@ -17,7 +17,8 @@ screenshots in img/<lang>/*.webp with img/marks.json (node tools/docs_shots.mjs 
 Every release: read the guides against CHANGELOG.md, change what changed in every language (and retake
 the screenshots when the Studio looks different), then set "reviewed_for" in docs/manual/manual.json to
 the new version. This tool and tools/make_release_zip.py refuse guides not reviewed for VERSION, and
-guides missing a language the Studio offers (studio/js/i18n.js).
+guides missing a language the Studio offers (studio/js/i18n.js). Before it prints a PDF it lays every guide
+out in the browser and stops when something is cut off or runs into the page margin.
 
 In the text, {{version}}, {{date}}, {{elf}}, {{zip}}, {{ip}}, {{base}} and {{logo}} are filled in, and
 <figure class="shot" data-shot="NAME" data-marks="a b c"> becomes the screenshot img/<lang>/NAME.webp
@@ -25,9 +26,11 @@ with the numbered marks a, b, c (their places are in img/marks.json).
 """
 import argparse
 import base64
+import concurrent.futures
 import datetime
 import hashlib
 import html
+import http.server
 import io
 import json
 import logging
@@ -38,6 +41,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unicodedata
 import zipfile
@@ -358,11 +362,11 @@ def figures(text, lang, marks):
             x, y, w, h = box
             layers.append('<span class="box-mark" style="left:%.2f%%;top:%.2f%%;width:%.2f%%;height:%.2f%%"></span>' % (x, y, w, h))
             if pos == "r":
-                layers.append('<span class="mark edge-r" style="left:%.2f%%;top:%.2f%%">%d</span>' % (x + w, y + h / 2, i))
+                layers.append('<span class="mark edge-r" style="--x:%.2f%%;--y:%.2f%%">%d</span>' % (x + w, y + h / 2, i))
             elif w < 14 and h < 9:  # a button or a field: the mark at its left edge, not on its text
-                layers.append('<span class="mark edge" style="left:%.2f%%;top:%.2f%%">%d</span>' % (x, y + h / 2, i))
+                layers.append('<span class="mark edge" style="--x:%.2f%%;--y:%.2f%%">%d</span>' % (x, y + h / 2, i))
             else:  # a region: the mark inside its top left corner
-                layers.append('<span class="mark" style="left:%.2f%%;top:%.2f%%">%d</span>' % (x, y, i))
+                layers.append('<span class="mark" style="--x:%.2f%%;--y:%.2f%%">%d</span>' % (x, y, i))
         size = ' width="%d" height="%d"' % (info["w"], info["h"]) if info and info.get("w") else ""
         cap = re.search(r"<figcaption>(.*?)</figcaption>", inner, re.S)
         alt = html.escape(strip_tags(cap.group(1)) if cap else shot, quote=True)
@@ -576,6 +580,109 @@ def find_browser(given=None):
     return None
 
 
+LAYOUT_PAGE = r"""<!DOCTYPE html><meta charset="utf-8"><title>layout</title><script>
+(async () => {
+  const jobs = await (await fetch('/jobs')).json(), out = [];
+  const name = e => e.tagName.toLowerCase() + (e.className && e.className.baseVal === undefined ? '.' + String(e.className).trim().replace(/\s+/g, '.') : '');
+  const text = e => (e.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+  for (const j of jobs) {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'border:0;width:' + j.width + ';height:1200px';
+    f.src = j.url;
+    document.body.append(f);
+    await new Promise(r => { f.onload = r; });
+    const d = f.contentDocument, w = f.contentWindow, seen = new Set();
+    await d.fonts.ready;
+    const say = (what, e) => { const k = what + ' ' + name(e); if (!seen.has(k)) { seen.add(k); out.push(j.name + ' (' + j.mode + '): ' + what + ': <' + name(e) + '> ' + text(e)); } };
+    if (d.documentElement.scrollWidth > w.innerWidth + 1) say('the page is wider than the window by ' + (d.documentElement.scrollWidth - w.innerWidth) + ' px', d.body);
+    for (const e of d.body.querySelectorAll('*')) {
+      if (e.closest('svg') && e.tagName.toLowerCase() !== 'svg') continue;
+      const r = e.getBoundingClientRect(), s = w.getComputedStyle(e);
+      if (!r.width || !r.height || s.visibility === 'hidden') continue;
+      /* cut off by what it is in */
+      for (let p = e.parentElement; p && p !== d.body; p = p.parentElement) {
+        if (w.getComputedStyle(p).overflowX === 'visible') continue;
+        const q = p.getBoundingClientRect();
+        if (r.right > q.right + 1.5 || r.left < q.left - 1.5 || r.bottom > q.bottom + 1.5 || r.top < q.top - 1.5) say('cut off by <' + name(p) + '>', e);
+        break;
+      }
+      /* in the page margin: the text blocks keep their padding free on both sides */
+      const b = e.parentElement.closest('main, .toc, .colophon');
+      if (b) {
+        const q = b.getBoundingClientRect(), c = w.getComputedStyle(b);
+        if (r.right > q.right - parseFloat(c.paddingRight) + 1.5) say('reaches ' + Math.round(r.right - q.right + parseFloat(c.paddingRight)) + ' px into the right margin', e);
+        if (r.left < q.left + parseFloat(c.paddingLeft) - 1.5) say('reaches ' + Math.round(q.left + parseFloat(c.paddingLeft) - r.left) + ' px into the left margin', e);
+      }
+      if (s.display !== 'inline' && e.clientWidth && e.scrollWidth > e.clientWidth + 1.5) say('too narrow for what is in it by ' + (e.scrollWidth - e.clientWidth) + ' px', e);
+    }
+    f.remove();
+  }
+  await fetch('/result', {method: 'POST', body: JSON.stringify(out)});
+})().catch(e => fetch('/result', {method: 'POST', body: JSON.stringify(['the measuring failed: ' + e])}));
+</script><body></body>"""
+
+
+def layout_problems(browser, pages, profile, seconds=150):
+    """What does not fit in the guides: [(name, html text)] is laid out by the browser as it is printed (A4) and
+    in a window, a tablet's and a phone's width; returns a text for everything cut off, in the page margins or
+    wider than its box. The browser reads the pages from a server on this PC only and sends the result back."""
+    docs, jobs, got, done = {}, [], [], threading.Event()
+    for i, (name, text) in enumerate(pages):
+        docs["/print/%d" % i] = text.replace("@media print", "@media all").replace("@media screen", "@media not all")
+        docs["/screen/%d" % i] = text
+        jobs.append({"name": name, "mode": "PDF", "width": "210mm", "url": "/print/%d" % i})
+        for mode, width in (("window", "1280px"), ("tablet", "800px"), ("phone", "390px")):
+            jobs.append({"name": name, "mode": mode, "width": width, "url": "/screen/%d" % i})
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def answer(self, kind, body):
+            self.send_response(200)
+            self.send_header("Content-Type", kind)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/":
+                self.answer("text/html; charset=utf-8", LAYOUT_PAGE.encode("utf-8"))
+            elif self.path == "/jobs":
+                self.answer("application/json", json.dumps(jobs).encode("utf-8"))
+            elif self.path in docs:
+                self.answer("text/html; charset=utf-8", docs[self.path].encode("utf-8"))
+            else:
+                self.send_error(404)
+
+        def do_POST(self):
+            got.extend(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
+            self.answer("text/plain", b"ok")
+            done.set()
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    proc = None
+    try:
+        # a debugging port keeps the headless browser open until it is ended here (it closes at once without a task)
+        proc = subprocess.Popen([browser, "--headless=new", "--disable-gpu", "--no-first-run", "--no-default-browser-check",
+                                 "--disable-extensions", "--user-data-dir=" + profile, "--remote-debugging-port=0",
+                                 "--window-size=1400,1300", "http://127.0.0.1:%d/" % server.server_address[1]],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if not done.wait(seconds):
+            raise Problem("the browser did not measure the guides within %d seconds" % seconds)
+    finally:
+        server.shutdown()
+        server.server_close()
+        if proc:
+            proc.terminate()
+            try:
+                proc.wait(15)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+    return got
+
+
 def print_pdf(browser, html_path, pdf_path, profile):
     if os.path.exists(pdf_path):
         os.remove(pdf_path)
@@ -670,7 +777,7 @@ def main(argv=None):
     os.makedirs(out, exist_ok=True)
     date = release_date(version)
     marks = load_marks()
-    made = []
+    made, built = [], []
     profile = tempfile.mkdtemp(prefix="ps5ts-docs-browser-")
     try:
         for doc in meta["docs"]:
@@ -680,14 +787,30 @@ def main(argv=None):
                 with open(html_path, "w", encoding="utf-8", newline="\n") as f:
                     f.write(build_html(doc, lang, meta, marks, version, date, draft))
                 made.append(html_path)
-                line = "  %s.html (%d KB)" % (name, os.path.getsize(html_path) // 1024)
-                if browser:
-                    pdf_path = os.path.join(out, name + ".pdf")
-                    print_pdf(browser, html_path, pdf_path, profile)
-                    pages = pdf_details(pdf_path, "%s \u2013 PS5 Theme Studio %s" % (doc[lang]["title"], version), lang)
-                    made.append(pdf_path)
-                    line += ", .pdf (%d KB%s)" % (os.path.getsize(pdf_path) // 1024, ", %d pages" % pages if pages else "")
-                print(line)
+                built.append((doc, lang, name, html_path))
+        if browser:
+            pages = [("%s/%s" % (lang, doc["id"]), read(html_path)) for doc, lang, name, html_path in built]
+            if not args.only:
+                pages.append(("index", index_html(meta, version, date)))
+            cut = layout_problems(browser, pages, profile)
+            if cut:
+                raise Problem("something is cut off or runs out of the page (docs/manual/style.css):\n  " + "\n  ".join(cut[:40]))
+            print("  layout: nothing is cut off in %d pages (PDF, window, tablet and phone)" % len(pages))
+
+        def pdf(i):  # each with a browser profile of its own: they print side by side
+            print_pdf(browser, built[i][3], os.path.join(out, built[i][2] + ".pdf"), os.path.join(profile, "pdf%d" % i))
+
+        if browser:
+            with concurrent.futures.ThreadPoolExecutor(4) as pool:
+                list(pool.map(pdf, range(len(built))))
+        for doc, lang, name, html_path in built:
+            line = "  %s.html (%d KB)" % (name, os.path.getsize(html_path) // 1024)
+            if browser:
+                pdf_path = os.path.join(out, name + ".pdf")
+                pages = pdf_details(pdf_path, "%s \u2013 PS5 Theme Studio %s" % (doc[lang]["title"], version), lang)
+                made.append(pdf_path)
+                line += ", .pdf (%d KB%s)" % (os.path.getsize(pdf_path) // 1024, ", %d pages" % pages if pages else "")
+            print(line)
     except Problem as e:
         print("ERROR: %s" % e)
         return 1

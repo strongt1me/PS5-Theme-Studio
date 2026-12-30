@@ -65,21 +65,41 @@ class Figures(unittest.TestCase):
 
     def test_marks_are_numbered_in_order(self):
         out = self.render("big btn")
-        self.assertIn('class="mark" style="left:10.00%;top:10.00%">1<', out)
+        self.assertIn('class="mark" style="--x:10.00%;--y:10.00%">1<', out)
         # a small target gets its number at its left edge, half way down
-        self.assertIn('class="mark edge" style="left:60.00%;top:82.00%">2<', out)
+        self.assertIn('class="mark edge" style="--x:60.00%;--y:82.00%">2<', out)
         self.assertEqual(out.count('class="box-mark"'), 2)
         self.assertIn('alt="Cap"', out)
 
     def test_right_edge_mark(self):
         out = self.render("btn:r")
-        self.assertIn('class="mark edge-r" style="left:68.00%;top:82.00%">1<', out)
+        self.assertIn('class="mark edge-r" style="--x:68.00%;--y:82.00%">1<', out)
 
     def test_unknown_mark_or_position_is_refused(self):
         with self.assertRaises(bd.Problem):
             self.render("nothing")
         with self.assertRaises(bd.Problem):
             self.render("btn:x")
+
+
+class Layout(unittest.TestCase):
+    """nothing in the guides is cut off or runs out of the page"""
+    PAGE = ('<!DOCTYPE html><style>*{box-sizing:border-box}body{margin:0}main{padding:0 16mm}.f{overflow:hidden;position:relative;height:40px}'
+            '.w{height:20px;%s}</style><main><div class="f"><div class="w"></div></div></main>')
+
+    def test_no_column_that_grows_with_its_content(self):
+        # a bare 1fr column gets as wide as what is in it: that pushed pictures out of the page up to 1.0.14
+        css = bd.read(os.path.join(bd.DOCS, "style.css"))
+        for columns in re.findall(r"grid-template-columns:([^;}]*)", css):
+            self.assertNotRegex(re.sub(r"minmax\(0, [\d.]+fr\)", "", columns), r"\dfr\b", columns)
+
+    @unittest.skipUnless(os.name == "nt" and bd.find_browser(), "needs Edge or Chrome on Windows")
+    def test_the_browser_finds_what_is_cut_off(self):
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profile:
+            found = bd.layout_problems(bd.find_browser(), [("good", self.PAGE % "width:100%"), ("bad", self.PAGE % "width:120%")], profile)
+        self.assertEqual([x for x in found if x.startswith("good")], [])
+        for mode in ("PDF", "window", "tablet", "phone"):
+            self.assertTrue(any(x.startswith("bad (%s): cut off by <div.f>: <div.w>" % mode) for x in found), (mode, found))
 
 
 class Text(unittest.TestCase):
