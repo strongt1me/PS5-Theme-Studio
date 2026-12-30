@@ -162,8 +162,8 @@ anche caricarne uno tuo. Il font scelto viene incluso nel tema.</li>
 <p>In <span class="ui">Icone di sistema</span> sostituisci le icone della PS5 con le tue immagini, fino a 40 per tema. Clicca su un'icona e scegli un
 PNG con sfondo trasparente o un SVG. <span class="ui">Torna all’icona della PS5</span> toglie di nuovo la tua immagine.</p>
 <p>Le immagini valgono nella barra superiore, nella Raccolta giochi, nella pagina del gioco, in Impostazioni e in Trofei;
-è stato verificato con il firmware 13.60 e, tranne che per la raccolta, con il 12.00. Valgono anche nel Centro di controllo (verificato
-con il 12.00 e il 13.60): si ricarica per un attimo quando cambi tema. I piccoli messaggi al bordo dello schermo mantengono le icone della PS5. Mentre un pulsante è
+valgono anche nel Centro di controllo. Tutto questo è stato verificato con il firmware 12.00 e il 13.60.
+Il Centro di controllo si ricarica per un attimo quando cambi tema. I piccoli messaggi al bordo dello schermo mantengono le icone della PS5. Mentre un pulsante è
 selezionato, la PS5 può colorare l'immagine.</p>
 
 <h3>Musica e audio</h3>
@@ -462,6 +462,7 @@ Studio e payload della stessa release funzionano meglio insieme.</p>
 <tr><td>La pagina Schermata Home dice «Home Screen Manager non è in esecuzione».</td><td>Carica il payload attuale; controlla in Strumenti che il suo avvio sia attivato, oppure usa <span class="ui">Home Screen Manager: avvia ora</span>.</td></tr>
 <tr><td>La pagina Sfondo animato dice «Il payload sulla tua PS5 è troppo vecchio».</td><td>Il payload avvia lo sfondo animato a partire dalla versione 1.0.10. Carica il payload attuale.</td></tr>
 <tr><td>Lo sfondo animato non si avvia.</td><td>Controlla che l'ELF loader sia in esecuzione, poi disattiva e riattiva lo sfondo animato. Se hai appena acceso la PS5, attendi un momento: LiveShell mostra il video solo quando la console è accesa da due minuti.</td></tr>
+<tr><td>Un tema appare solo dopo un riavvio della PS5.</td><td>Fino alla versione 1.0.13 succedeva se caricavi una nuova versione del payload mentre lo sfondo animato era attivo. Dalla 1.0.14 il tema appare subito. Carica il payload attuale.</td></tr>
 <tr><td>I riquadri nascosti sono ancora lì.</td><td>Apri e chiudi un gioco, oppure riavvia la PS5.</td></tr>
 <tr><td>Le copertine non compaiono.</td><td>Nella pagina Copertine, attiva <span class="ui">Riquadri personalizzati</span>, <span class="ui">Sfondi</span> o <span class="ui">Loghi</span> e premi <span class="ui">Applica alla PS5</span>.</td></tr>
 <tr><td>Non si riesce a convertire la musica.</td><td>Usa una versione recente di Edge o Chrome e tieni la finestra in primo piano durante la conversione.</td></tr>
@@ -503,7 +504,7 @@ classico può anche cercare wallpaper su motionbgs.com.</li>
 Accetta solo aggiornamenti firmati.</li>
 <li>Il payload accetta modifiche tramite il suo editor (porta 4444) solo dalla pagina dell'editor stessa e dallo Studio; altre pagine web aperte in un browser della tua rete non possono modificare nulla sulla PS5.</li>
 <li>I temi contengono solo valori e file, nessun codice. I temi della galleria vengono controllati prima di essere caricati.</li>
-<li>Il payload include Home Screen Manager 2.5, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera, con due correzioni che mancano ancora nella sua versione 2.5 e con l'aggiunta per il suono di avvio, e LiveShell 1.7.0, compilato dal suo codice sorgente senza modifiche. Manca "Discover", l'elenco online del LiveShell già compilato, perché quella parte non è pubblicata. Il codice sorgente di entrambi è incluso in ogni release.</li>
+<li>Il payload include Home Screen Manager 2.5, compilato da PS5 Theme Studio dal codice sorgente, solo con i tre font con licenza libera, con due correzioni che mancano ancora nella sua versione 2.5 e con aggiunte proprie (suono di avvio, avvio senza finestra, avvio anche senza una certa libreria della PS5), e LiveShell 1.7.0, compilato dal suo codice sorgente senza modifiche. Manca "Discover", l'elenco online del LiveShell già compilato, perché quella parte non è pubblicata. Il codice sorgente di entrambi è incluso in ogni release.</li>
 <li>Font, immagini e video nei temi appartengono ai loro autori. Condividi solo ciò che hai il diritto di condividere.</li>
 </ul>
 <div class="box warn"><span class="t">A tuo rischio</span>PS5 Theme Studio è un progetto amatoriale e non è affiliato a Sony

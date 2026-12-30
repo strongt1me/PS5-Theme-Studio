@@ -161,8 +161,8 @@ also upload your own. The font you choose goes into the theme.</li>
 <h3>System icons (experimental)</h3>
 <p>Under <span class="ui">System icons</span> you replace the PS5's icons by pictures of your own, up to 40 per theme. Click an icon and choose
 a PNG with a see-through background or an SVG. <span class="ui">Back to the PS5’s icon</span> takes your picture out again.</p>
-<p>The pictures work in the top bar, the Game Library, on the game page, in Settings and in Trophies; this was checked on
-firmware 13.60, and on 12.00 except for the library. They also work in the Control Center (checked on 12.00 and 13.60): it
+<p>The pictures work in the top bar, the Game Library, on the game page, in Settings and in Trophies; they also work in the
+Control Center. All of this was checked on firmware 12.00 and 13.60. The Control Center
 loads again for a moment when you change the theme. The small messages at the edge of the screen keep the PS5's icons. While a button is selected, the PS5 may
 tint the picture.</p>
 
@@ -462,6 +462,7 @@ Studio and payload from the same release fit together best.</p>
 <tr><td>The Home screen page says “Home Screen Manager is not running”.</td><td>Load the current payload; check under Tools that its start is on, or use <span class="ui">Home Screen Manager: start now</span>.</td></tr>
 <tr><td>The Live wallpaper page says “The payload on your PS5 is too old”.</td><td>The payload starts the live wallpaper from version 1.0.10 on. Load the current payload.</td></tr>
 <tr><td>The live wallpaper does not start.</td><td>Check that the ELF loader is running, then turn the live wallpaper off and on again. Shortly after you turned the PS5 on, wait a moment: LiveShell shows the video only when the PS5 has been on for two minutes.</td></tr>
+<tr><td>A theme only shows after a restart of the PS5.</td><td>Up to version 1.0.13 this happened when you loaded a new version of the payload while the live wallpaper was running. From 1.0.14 on the theme shows at once. Load the current payload.</td></tr>
 <tr><td>Hidden tiles are still there.</td><td>Open and close a game, or restart the PS5.</td></tr>
 <tr><td>Covers do not show.</td><td>On the Covers page, turn on <span class="ui">Custom tiles</span>, <span class="ui">Backgrounds</span> or <span class="ui">Logos</span> and press <span class="ui">Apply to PS5</span>.</td></tr>
 <tr><td>Music cannot be converted.</td><td>Use a current Edge or Chrome and keep the window in front while it converts.</td></tr>
@@ -503,7 +504,7 @@ classic editor can also search wallpapers on motionbgs.com.</li>
 It only accepts signed updates.</li>
 <li>Changes through the payload's editor (port 4444) are only taken from its own page and from the Studio; other web pages open in a browser on your network cannot change anything on the PS5.</li>
 <li>Themes only hold values and files, no code. Gallery themes are checked before they are loaded.</li>
-<li>The payload carries Home Screen Manager 2.5, built from source by PS5 Theme Studio with only the three freely licensed fonts, with two fixes its version 2.5 does not have yet, and with the addition for the start-up sound, and LiveShell 1.7.0, built from its unchanged source. "Discover", the online list of the ready-made LiveShell, is missing in it, because that part is not published. The source of both comes with every release.</li>
+<li>The payload carries Home Screen Manager 2.5, built from source by PS5 Theme Studio with only the three freely licensed fonts, with two fixes its version 2.5 does not have yet, and with additions of its own (start-up sound, start without a window, start even without a certain library of the PS5), and LiveShell 1.7.0, built from its unchanged source. "Discover", the online list of the ready-made LiveShell, is missing in it, because that part is not published. The source of both comes with every release.</li>
 <li>Fonts, pictures and videos in themes belong to their creators. Only share what you are allowed to share.</li>
 </ul>
 <div class="box warn"><span class="t">At your own risk</span>PS5 Theme Studio is a hobby project and not affiliated with Sony

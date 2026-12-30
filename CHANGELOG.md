@@ -5,7 +5,9 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## Unreleased
+## 1.0.14 – 2026-12-30
+
+Your own system icons now also show in the Control Center, and themes show at once even if you load a new version while the live wallpaper runs.
 
 - **System icons in the Control Center:** Your own system icons now also show in the Control Center: in its bar, on its cards and in the windows behind the buttons. The PS5 may tint them there too, for example on the cards. The small messages at the edge of the screen keep the PS5's icons. Tried on firmware 12.00 and 13.60.
 - **Control Center loads again by itself:** When a theme brings other system icons, the Control Center loads again a few seconds after the Home screen. A theme without system icons leaves it alone.
@@ -13,6 +15,12 @@
 - **Rows in small windows:** Rows such as *Output Device* kept the PS5's icon even if the theme had its own; now they show yours.
 - **New version while the live wallpaper runs:** If you loaded a new version of the payload while LiveShell was running, themes you sent were stored but only showed after a restart of the PS5. Now they show at once. The same goes for your own avatar when you choose a theme with one while the live wallpaper runs.
 - **Home Screen Manager starts without a certain library too:** Closing a folder needs a library of the PS5's home screen. If a console had not given it, Home Screen Manager would not have started at all. Now it looks for the library at its start; without it only the window of a folder closes as in the original: after you start a game from it, it stays until you press circle. No such console is known.
+- **Tested:** On two PS5s with firmware 12.00 and 13.60: own system icons in the Control Center and in the Game Library, starting a game from a folder and leaving a folder. On 13.60 also loading this version while a live wallpaper was playing, and a theme with your own avatar next to it.
+- **Guides:** The manual names the tested firmware for the system icons and has a new entry under troubleshooting, in all five languages.
+
+Consoles running 1.0.0 to 1.0.13 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.14](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.14)
 
 ## 1.0.13 – 2026-12-29
 

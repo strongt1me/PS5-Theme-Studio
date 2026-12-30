@@ -5,7 +5,9 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.14 – 30.12.2026
+
+Deine eigenen Systemsymbole erscheinen jetzt auch im Kontrollzentrum, und Themes erscheinen auch dann sofort, wenn du eine neue Version bei laufendem Live-Hintergrund lädst.
 
 - **Systemsymbole im Kontrollzentrum:** Deine eigenen Systemsymbole erscheinen jetzt auch im Kontrollzentrum: in der Leiste, auf den Karten und in den Fenstern hinter den Knöpfen. Auch dort kann die PS5 sie einfärben, zum Beispiel auf den Karten. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Ausprobiert auf Firmware 12.00 und 13.60.
 - **Das Kontrollzentrum lädt selbst neu:** Bringt ein Theme andere Systemsymbole mit, lädt das Kontrollzentrum ein paar Sekunden nach dem Startbildschirm neu. Ein Theme ohne eigene Systemsymbole lässt es in Ruhe.
@@ -13,6 +15,12 @@
 - **Zeilen in kleinen Fenstern:** Zeilen wie *Ausgabegerät* behielten das Symbol der PS5, auch wenn das Theme ein eigenes hatte; jetzt zeigen sie deines.
 - **Neue Version bei laufendem Live-Hintergrund:** Hast du eine neue Version der Payload geladen, während LiveShell lief, wurden gesendete Themes gespeichert, erschienen aber erst nach einem Neustart der PS5. Jetzt erscheinen sie sofort. Dasselbe gilt für dein eigenes Profilbild, wenn du bei laufendem Live-Hintergrund ein Theme mit Profilbild wählst.
 - **Der Home Screen Manager startet auch ohne eine bestimmte Bibliothek:** Das Schließen eines Ordners braucht eine Bibliothek des Startbildschirms der PS5. Hätte eine Konsole sie nicht bereitgestellt, wäre der Home Screen Manager gar nicht gestartet. Jetzt sucht er sie beim Start; fehlt sie, schließt nur das Fenster eines Ordners wie im Original: Startest du ein Spiel daraus, bleibt es offen, bis du Kreis drückst. Eine solche Konsole ist nicht bekannt.
+- **Getestet:** Auf zwei PS5 mit Firmware 12.00 und 13.60: eigene Systemsymbole im Kontrollzentrum und in der Spielebibliothek, ein Spiel aus einem Ordner starten und einen Ordner verlassen. Auf 13.60 auch das Laden dieser Version, während ein Live-Hintergrund lief, und dabei ein Theme mit eigenem Profilbild.
+- **Anleitungen:** Das Benutzerhandbuch nennt die geprüfte Firmware für die Systemsymbole und hat einen neuen Eintrag bei der Problemhilfe, in allen fünf Sprachen.
+
+Konsolen mit 1.0.0 bis 1.0.13 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.14](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.14)
 
 ## 1.0.13 – 29.12.2026
 

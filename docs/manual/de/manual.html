@@ -163,8 +163,8 @@ du kannst auch eine eigene hochladen. Die gewählte Schrift kommt mit ins Theme.
 <p>Unter <span class="ui">Systemsymbole</span> ersetzt du die Symbole der PS5 durch eigene Bilder, höchstens 40 je Theme. Klicke auf ein Symbol
 und wähle ein PNG mit durchsichtigem Hintergrund oder ein SVG. <span class="ui">Symbol der PS5 zurückholen</span> nimmt dein Bild wieder heraus.</p>
 <p>Die Bilder gelten in der oberen Leiste, in der Spielebibliothek, auf der Spielseite, in den Einstellungen und in den Trophäen;
-das ist auf Firmware 13.60 geprüft, auf 12.00 bis auf die Bibliothek. Sie gelten auch im Kontrollzentrum (auf 12.00 und 13.60 geprüft):
-Wechselst du das Theme, lädt es dafür kurz neu. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Ist eine Schaltfläche ausgewählt, kann die PS5 das Bild einfärben.</p>
+sie gelten auch im Kontrollzentrum. All das ist auf Firmware 12.00 und 13.60 geprüft.
+Wechselst du das Theme, lädt das Kontrollzentrum dafür kurz neu. Die kleinen Meldungen am Bildschirmrand behalten die Symbole der PS5. Ist eine Schaltfläche ausgewählt, kann die PS5 das Bild einfärben.</p>
 
 <h3>Musik und Ton</h3>
 <div class="side">
@@ -463,6 +463,7 @@ Studio und Payload aus demselben Release passen am besten zusammen.</p>
 <tr><td>Die Seite Startbildschirm meldet „Home Screen Manager läuft nicht“.</td><td>Aktuelle Payload laden; unter Werkzeuge prüfen, ob das Mitstarten an ist, oder <span class="ui">Home Screen Manager: jetzt starten</span>.</td></tr>
 <tr><td>Die Seite Live-Hintergrund meldet „Die Payload auf deiner PS5 ist zu alt“.</td><td>Den Live-Hintergrund startet die Payload ab Version 1.0.10. Aktuelle Payload laden.</td></tr>
 <tr><td>Der Live-Hintergrund startet nicht.</td><td>Prüfen, ob der ELF-Loader läuft, dann den Live-Hintergrund aus- und wieder einschalten. Kurz nach dem Einschalten der PS5 etwas warten: LiveShell zeigt das Video erst, wenn sie zwei Minuten läuft.</td></tr>
+<tr><td>Ein Theme erscheint erst nach einem Neustart der PS5.</td><td>Bis Version 1.0.13 kam das vor, wenn du eine neue Version der Payload geladen hast, während der Live-Hintergrund lief. Ab 1.0.14 erscheint das Theme sofort. Aktuelle Payload laden.</td></tr>
 <tr><td>Ausgeblendete Kacheln sind noch da.</td><td>Ein Spiel öffnen und schließen oder die PS5 neu starten.</td></tr>
 <tr><td>Cover erscheinen nicht.</td><td>Auf der Cover-Seite <span class="ui">Eigene Kacheln</span>, <span class="ui">Hintergründe</span> oder <span class="ui">Logos</span> einschalten und <span class="ui">An PS5 übernehmen</span>.</td></tr>
 <tr><td>Musik lässt sich nicht umwandeln.</td><td>Aktuellen Edge oder Chrome nutzen und das Fenster während der Umwandlung im Vordergrund lassen.</td></tr>
@@ -504,7 +505,7 @@ Einstellungen schaltet das ab). Der klassische Editor kann außerdem Hintergrün
 Sie nimmt nur signierte Updates an.</li>
 <li>Änderungen über den Editor der Payload (Port 4444) nimmt sie nur von dessen eigener Seite und vom Studio an; andere Webseiten, die in einem Browser in deinem Netzwerk offen sind, können auf der PS5 nichts ändern.</li>
 <li>Themes enthalten nur Werte und Dateien, keinen Code. Galerie-Themes werden vor dem Laden geprüft.</li>
-<li>Die Payload enthält Home Screen Manager 2.5, von PS5 Theme Studio aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften, mit zwei Korrekturen, die seiner Version 2.5 noch fehlen, und mit der Ergänzung für den Startton, und LiveShell 1.7.0, aus dem unveränderten Quelltext gebaut. „Discover“, die Online-Liste des fertigen LiveShell, fehlt darin, weil dieser Teil nicht veröffentlicht ist. Der Quelltext von beiden liegt jedem Release bei.</li>
+<li>Die Payload enthält Home Screen Manager 2.5, von PS5 Theme Studio aus dem Quelltext gebaut, nur mit den drei frei lizenzierten Schriften, mit zwei Korrekturen, die seiner Version 2.5 noch fehlen, und mit eigenen Ergänzungen (Startton, Start ohne Fenster, Start auch ohne eine bestimmte Bibliothek der PS5), und LiveShell 1.7.0, aus dem unveränderten Quelltext gebaut. „Discover“, die Online-Liste des fertigen LiveShell, fehlt darin, weil dieser Teil nicht veröffentlicht ist. Der Quelltext von beiden liegt jedem Release bei.</li>
 <li>Schriften, Bilder und Videos in Themes gehören ihren Urhebern. Teile nur, was du teilen darfst.</li>
 </ul>
 <div class="box warn"><span class="t">Auf eigene Gefahr</span>PS5 Theme Studio ist ein Hobbyprojekt und nicht mit Sony Interactive

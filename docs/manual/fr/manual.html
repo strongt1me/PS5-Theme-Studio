@@ -162,8 +162,8 @@ vous pouvez aussi importer la vôtre. La police choisie est intégrée au thème
 <p>Dans <span class="ui">Icônes système</span>, vous remplacez les icônes de la PS5 par vos propres images, 40 au maximum par thème. Cliquez sur une
 icône et choisissez un PNG à fond transparent ou un SVG. <span class="ui">Revenir à l’icône de la PS5</span> retire votre image.</p>
 <p>Les images s’affichent dans la barre supérieure, la Bibliothèque de jeux, la page du jeu, les Paramètres et les Trophées ;
-c’est vérifié avec le firmware 13.60 et, sauf pour la bibliothèque, avec le 12.00. Elles s’affichent aussi dans le Centre de contrôle (vérifié
-avec le 12.00 et le 13.60) : il se recharge un instant quand vous changez de thème. Les petits messages au bord de l’écran gardent les icônes de la PS5. Quand un
+elles s’affichent aussi dans le Centre de contrôle. Tout cela est vérifié avec les firmwares 12.00 et 13.60.
+Le Centre de contrôle se recharge un instant quand vous changez de thème. Les petits messages au bord de l’écran gardent les icônes de la PS5. Quand un
 bouton est sélectionné, la PS5 peut teinter l’image.</p>
 
 <h3>Musique et son</h3>
@@ -462,6 +462,7 @@ Le Studio et la payload d’une même release fonctionnent le mieux ensemble.</p
 <tr><td>La page Écran d’accueil indique « Home Screen Manager n’est pas lancé ».</td><td>Chargez la payload actuelle ; vérifiez dans Outils que son lancement est activé, ou utilisez <span class="ui">Home Screen Manager : lancer maintenant</span>.</td></tr>
 <tr><td>La page Fond animé indique « La payload de votre PS5 est trop ancienne ».</td><td>La payload lance le fond animé à partir de la version 1.0.10. Chargez la payload actuelle.</td></tr>
 <tr><td>Le fond animé ne démarre pas.</td><td>Vérifiez que le chargeur ELF est lancé, puis désactivez et réactivez le fond animé. Si vous venez d’allumer la PS5, patientez un peu : LiveShell n’affiche la vidéo que lorsque la console est allumée depuis deux minutes.</td></tr>
+<tr><td>Un thème n’apparaît qu’après un redémarrage de la PS5.</td><td>Jusqu’à la version 1.0.13, cela arrivait quand vous chargiez une nouvelle version de la payload pendant que le fond animé tournait. À partir de la 1.0.14, le thème apparaît aussitôt. Chargez la payload actuelle.</td></tr>
 <tr><td>Les vignettes masquées sont toujours là.</td><td>Ouvrez et fermez un jeu, ou redémarrez la PS5.</td></tr>
 <tr><td>Les jaquettes ne s’affichent pas.</td><td>Sur la page Jaquettes, activez <span class="ui">Vignettes personnalisées</span>, <span class="ui">Arrière-plans</span> ou <span class="ui">Logos</span> et cliquez sur <span class="ui">Appliquer à la PS5</span>.</td></tr>
 <tr><td>La musique ne peut pas être convertie.</td><td>Utilisez un Edge ou un Chrome récent et gardez la fenêtre au premier plan pendant la conversion.</td></tr>
@@ -503,7 +504,7 @@ L’éditeur classique peut aussi rechercher des fonds d’écran sur motionbgs.
 Elle n’accepte que les mises à jour signées.</li>
 <li>La payload n’accepte les modifications via son éditeur (port 4444) que depuis la page de l’éditeur et depuis le Studio ; les autres pages web ouvertes dans un navigateur de votre réseau ne peuvent rien modifier sur la PS5.</li>
 <li>Les thèmes ne contiennent que des valeurs et des fichiers, pas de code. Les thèmes de la galerie sont vérifiés avant d’être chargés.</li>
-<li>La payload contient Home Screen Manager 2.5, compilé par PS5 Theme Studio à partir du code source avec seulement les trois polices sous licence libre, avec deux corrections qui manquent encore à sa version 2.5 et avec l’ajout pour le son de démarrage, et LiveShell 1.7.0, compilé à partir de son code source inchangé. « Discover », la liste en ligne du LiveShell déjà compilé, n’y figure pas, car cette partie n’est pas publiée. Le code source des deux est fourni avec chaque release.</li>
+<li>La payload contient Home Screen Manager 2.5, compilé par PS5 Theme Studio à partir du code source avec seulement les trois polices sous licence libre, avec deux corrections qui manquent encore à sa version 2.5 et avec des ajouts propres (son de démarrage, démarrage sans fenêtre, démarrage même sans une certaine bibliothèque de la PS5), et LiveShell 1.7.0, compilé à partir de son code source inchangé. « Discover », la liste en ligne du LiveShell déjà compilé, n’y figure pas, car cette partie n’est pas publiée. Le code source des deux est fourni avec chaque release.</li>
 <li>Les polices, images et vidéos des thèmes appartiennent à leurs auteurs. Ne partagez que ce que vous avez le droit de partager.</li>
 </ul>
 <div class="box warn"><span class="t">À vos propres risques</span>PS5 Theme Studio est un projet amateur sans lien avec Sony

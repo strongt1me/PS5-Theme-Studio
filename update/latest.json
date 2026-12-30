@@ -1,9 +1,9 @@
 {
- "version": "1.0.13",
- "build": 1013,
+ "version": "1.0.14",
+ "build": 1014,
  "size": 15370912,
- "sha256": "5d25057b86a2b2fd7112b371faaa5c63e31607d02eeb94d4df2ff1ec35eb0394",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.13/PS5-Theme-Studio-1.0.13.elf",
- "notes": "New: your own start-up sound and your own system icons (both experimental, set up in the Studio on the PC), and 24 fonts. Home Screen Manager no longer opens its menu when the payload starts it, and the payload no longer ends other programs such as the ELF loader while loading. After the update, restart the PS5 once and load PS5 Theme Studio again, because a Home Screen Manager that already runs stays the old one.",
- "sig": "7+OK+eF1mvv35Hucw0SA/H3n1njHaYAltspft24JVeEfA+dO16poGncOWX30vgGjgBy0yHWL4MIqLvAO6Hb7AA=="
+ "sha256": "a405cd46a30234605024e68d057bb7055b06df9580143df29d98fb2439173a1c",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.14/PS5-Theme-Studio-1.0.14.elf",
+ "notes": "New: your own system icons now also show in the Control Center. Fixed: if you loaded a new version while the live wallpaper was running, themes only showed after a restart of the PS5; now they show at once. Home Screen Manager now also starts on a console that lacks one library of the home screen; restart the PS5 once if you want this new Home Screen Manager, because one that already runs stays the old one.",
+ "sig": "6UEhjntL6MLUlSsLYuARVc+Ik9hkQAwM1dsHooMSx/Fivl5z6+6R3Li0ghtVT2j0mr6qK5bTOE0hmu6mQKNZBA=="
 }
