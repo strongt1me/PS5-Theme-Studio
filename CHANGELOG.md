@@ -5,21 +5,26 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-lesen-30363d?style=for-the-badge"></a>
 </p>
 
-## Unreleased
+## 1.0.15 – 2026-12-31
 
 The whole app was checked for faults: the Studio, its server, the payload, Home Screen Manager and the release tools. Most of what was found needs an unlucky moment, such as a full disk, a second window or a lost connection. In those moments nothing is lost any more.
 
 - **Two windows, one theme:** If a theme was changed in another window, the Studio now asks which version stays. Before, the last save won without a word.
 - **Leaving while saving fails:** If your last changes cannot be saved, the Studio asks before it leaves the theme, and tries again if you like. The very last change is no longer lost when you leave quickly.
 - **Import, backup and restore:** A theme is replaced only when the new one is complete. If the PC is switched off at that very moment, the old theme is put back at the next start. The Studio names files it had to leave out, themes it could not back up and themes it could not restore.
-- **Full storage, damaged files:** A theme that does not fit on the PS5, or whose file is damaged or on a USB stick that was taken out, no longer harms the one you had. The PS5 says why it was not installed. Your chosen theme also stays chosen if the PS5 is switched off at the wrong moment.
+- **Full storage, damaged files:** A theme that does not fit on the PS5, or whose file is damaged (even by a few wrong bytes) or on a USB stick that was taken out, no longer harms the one you had. The PS5 says why it was not installed. Your chosen theme also stays chosen if the PS5 is switched off at the wrong moment.
 - **Loading the payload during an upload or an install:** The payload says that it is waiting, and goes on by itself when the running one is done. Before, it could start a second one next to it, which crashed the home screen.
 - **Large files on the PS5:** Animated tiles and game backgrounds over 24 MB are shown whole in the editor.
-- **Protection against other web sites:** Twelve functions of Home Screen Manager (profile pictures, system tiles, offline activation) could be used by any web page open in your network. Now they take changes only from its own page and from programs such as the Studio. A theme from someone else can no longer load pictures from the internet in the editor.
+- **Protection against other web sites:** Twelve functions of Home Screen Manager (profile pictures, system tiles, offline activation) could be used by any web page open in your network. Now they take changes only from its own page and from programs such as the Studio. If Home Screen Manager is already running when you load this version, restart the PS5 once: until then the old one stays. A theme from someone else can no longer load pictures from the internet in the editor.
 - **Easier to use without a mouse:** Better labels for screen readers, better keyboard use and stronger contrast in several places.
 - **Clearer messages:** Errors are now explained in your language, with what you can do.
 - **Start-Studio.bat:** Also works from a network folder, and says when a Studio from another folder or an older version is still running.
+- **Tested:** On a PS5 with firmware 12.00: installing and replacing a theme, refusing a damaged one, loading the payload in the middle of an upload, and the protection of Home Screen Manager. On firmware 13.60: the start of this version with Home Screen Manager and the live wallpaper.
 - **Guides:** Four new entries under troubleshooting, in all five languages.
+
+Consoles running 1.0.0 to 1.0.14 find this update under Options > PS5 Theme Studio > Updates.
+
+Download: [version 1.0.15](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.15)
 
 ## 1.0.14 – 2026-12-30
 

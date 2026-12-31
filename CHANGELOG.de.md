@@ -5,21 +5,26 @@
   <a href="CHANGELOG.de.md"><img alt="Deutsch" src="https://img.shields.io/badge/Deutsch-0070D1?style=for-the-badge"></a>
 </p>
 
-## Noch nicht veröffentlicht
+## 1.0.15 – 31.12.2026
 
 Die ganze App wurde auf Fehler geprüft: das Studio, sein Server, die Payload, Home Screen Manager und die Werkzeuge für Releases. Das meiste, was dabei auffiel, braucht einen unglücklichen Moment, etwa eine volle Festplatte, ein zweites Fenster oder eine abgerissene Verbindung. Auch dann geht jetzt nichts mehr verloren.
 
 - **Zwei Fenster, ein Theme:** Wurde ein Theme in einem anderen Fenster geändert, fragt das Studio jetzt, welche Fassung bleiben soll. Bisher gewann ohne Hinweis die zuletzt gespeicherte.
 - **Verlassen, während das Speichern scheitert:** Lassen sich deine letzten Änderungen nicht speichern, fragt das Studio, bevor es das Theme verlässt, und versucht es auf Wunsch noch einmal. Auch die allerletzte Änderung geht beim schnellen Verlassen nicht mehr verloren.
 - **Import, Sicherung und Wiederherstellung:** Ein Theme wird erst ersetzt, wenn das neue vollständig ist. Geht der PC genau in diesem Moment aus, kommt beim nächsten Start das alte zurück. Das Studio nennt Dateien, die es weglassen musste, und Themes, die sich nicht sichern oder wiederherstellen ließen.
-- **Voller Speicher, beschädigte Dateien:** Passt ein Theme nicht mehr auf die PS5, ist seine Datei beschädigt oder wird der USB-Stick zu früh abgezogen, bleibt dein bisheriges Theme heil. Die PS5 sagt, warum das neue nicht installiert wurde. Auch dein gewähltes Theme bleibt gewählt, wenn die PS5 im falschen Moment ausgeht.
+- **Voller Speicher, beschädigte Dateien:** Passt ein Theme nicht mehr auf die PS5, ist seine Datei beschädigt (auch nur an einzelnen Stellen) oder wird der USB-Stick zu früh abgezogen, bleibt dein bisheriges Theme heil. Die PS5 sagt, warum das neue nicht installiert wurde. Auch dein gewähltes Theme bleibt gewählt, wenn die PS5 im falschen Moment ausgeht.
 - **Payload senden während einer Übertragung oder Installation:** Die Payload sagt, dass sie wartet, und macht von selbst weiter, sobald die laufende fertig ist. Bisher konnte sie eine zweite daneben starten, und der Startbildschirm stürzte ab.
 - **Große Dateien auf der PS5:** Animierte Kacheln und Spiel-Hintergründe über 24 MB erscheinen im Editor vollständig.
-- **Schutz vor fremden Webseiten:** Zwölf Funktionen von Home Screen Manager (Profilbilder, System-Kacheln, Offline-Aktivierung) konnte jede Webseite nutzen, die in deinem Netzwerk offen war. Jetzt nehmen sie Änderungen nur noch von der eigenen Seite und von Programmen wie dem Studio an. Ein fremdes Theme kann im Editor keine Bilder aus dem Internet mehr laden.
+- **Schutz vor fremden Webseiten:** Zwölf Funktionen von Home Screen Manager (Profilbilder, System-Kacheln, Offline-Aktivierung) konnte jede Webseite nutzen, die in deinem Netzwerk offen war. Jetzt nehmen sie Änderungen nur noch von der eigenen Seite und von Programmen wie dem Studio an. Läuft der Home Screen Manager schon, wenn du diese Version lädst, starte die PS5 einmal neu: Bis dahin bleibt der alte. Ein fremdes Theme kann im Editor keine Bilder aus dem Internet mehr laden.
 - **Besser ohne Maus bedienbar:** Bessere Beschriftungen für Vorleseprogramme, bessere Bedienung mit der Tastatur und an mehreren Stellen mehr Kontrast.
 - **Klarere Meldungen:** Fehler werden jetzt in deiner Sprache erklärt, mit dem, was du tun kannst.
 - **Start-Studio.bat:** Startet auch aus einem Netzwerkordner und sagt Bescheid, wenn noch ein Studio aus einem anderen Ordner oder eine ältere Version läuft.
+- **Getestet:** Auf einer PS5 mit Firmware 12.00: ein Theme installieren und ersetzen, ein beschädigtes ablehnen, die Payload mitten in einer Übertragung laden und der Schutz des Home Screen Managers. Auf Firmware 13.60: der Start dieser Version mit Home Screen Manager und Live-Hintergrund.
 - **Anleitungen:** Vier neue Einträge unter Fehlerbehebung, in allen fünf Sprachen.
+
+Konsolen mit 1.0.0 bis 1.0.14 finden dieses Update unter Optionen > PS5 Theme Studio > Updates.
+
+Download: [Version 1.0.15](https://github.com/strongt1me/PS5-Theme-Studio/releases/tag/v1.0.15)
 
 ## 1.0.14 – 30.12.2026
 

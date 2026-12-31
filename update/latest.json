@@ -1,9 +1,9 @@
 {
- "version": "1.0.14",
- "build": 1014,
- "size": 15370912,
- "sha256": "a405cd46a30234605024e68d057bb7055b06df9580143df29d98fb2439173a1c",
- "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.14/PS5-Theme-Studio-1.0.14.elf",
- "notes": "New: your own system icons now also show in the Control Center. Fixed: if you loaded a new version while the live wallpaper was running, themes only showed after a restart of the PS5; now they show at once. Home Screen Manager now also starts on a console that lacks one library of the home screen; restart the PS5 once if you want this new Home Screen Manager, because one that already runs stays the old one.",
- "sig": "6UEhjntL6MLUlSsLYuARVc+Ik9hkQAwM1dsHooMSx/Fivl5z6+6R3Li0ghtVT2j0mr6qK5bTOE0hmu6mQKNZBA=="
+ "version": "1.0.15",
+ "build": 1015,
+ "size": 15387296,
+ "sha256": "ae47575243a82f972430b4e910443c82efaa12fb90c9cab7b4e79aea26d875d0",
+ "url": "https://github.com/strongt1me/PS5-Theme-Studio/releases/download/v1.0.15/PS5-Theme-Studio-1.0.15.elf",
+ "notes": "Checked from end to end: a theme that does not fit, is damaged or was cut off no longer harms the one you had. Loading the payload during an upload or an install now waits and goes on by itself; before, the home screen could crash. Home Screen Manager takes changes only from its own page; restart the PS5 once if you want this new one, because one that already runs stays the old one. The Studio on the PC asks before changes get lost, for example when a theme is open in two windows.",
+ "sig": "cbkO9HSUQAwtBY2KDRdFtrf3JYCnj0/NIEgYFruFMf8r25qxmXKYuCZGs+eqQCW8AcRMokYRYE6CjuLmIbykCg=="
 }
