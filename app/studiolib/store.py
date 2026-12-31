@@ -808,6 +808,17 @@ class Store:
                 zf.close()
 
     @staticmethod
+    def _whole(zf, e):
+        """Do the bytes of this file fit its checksum?"""
+        try:
+            with zf.open(e) as src:
+                while src.read(CHUNK):
+                    pass
+            return True
+        except ZIP_ERRORS:
+            return False
+
+    @staticmethod
     def _unpack(zf, e, dest, allowed, budget):
         """One file of a pack -> '' or why it is left out. A disk that cannot be written raises OSError."""
         if e.compress_type not in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
@@ -852,6 +863,8 @@ class Store:
             tmp = ''
             return ''
         except Refuse as why:
+            if checked and str(why).startswith('not the kind') and not Store._whole(zf, e):
+                return 'cannot unpack'      # its first bytes are damaged: no other kind of file
             return str(why)
         finally:
             if tmp:

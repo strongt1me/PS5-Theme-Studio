@@ -236,7 +236,8 @@ Everything else in the engine is unchanged.
 - A theme is installed beside the others and takes its place when all of its files are written (patch 20). The original
   emptied the old theme first: with no space left on the PS5 its pictures were gone, the new ones cut, and it still said
   that all was well. Now the old theme stays as it was, and the reason is given, also when the pack cannot be read to its
-  end (damaged, or the USB stick was taken out); files of the user in the theme's folder
+  end (damaged, or the USB stick was taken out). The checksums in the pack are compared for that; the original took wrong
+  bytes as long as it could unpack them. Files of the user in the theme's folder
   move to the new one. What an interrupted install left behind is put back or cleaned up at the next start (only folders
   called `.zt-new-<theme>` and `.zt-old-<theme>`). A setting saved in the same moment waits for it. `active_theme.txt` is written only when it changes, and into a second
   file first (patch 21): with the PS5 switched off in that moment it was empty, and the next start showed *Default*. A

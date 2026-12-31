@@ -4,6 +4,7 @@ paths are stand-ins. Needs the ZhiThemes source (README, "Building the payload")
 without them the tests are skipped."""
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -307,21 +308,13 @@ class ModuleCode(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
         return r.stdout
 
-    def pack(self, name, files, title="Neon", settings=None, broken=()):
+    def pack(self, name, files, title="Neon", settings=None):
         path = os.path.join(self.dir, name)
         with zipfile.ZipFile(path, "w", zipfile.ZIP_STORED) as z:
             z.writestr("theme.json", json.dumps({"format": 2, "name": title, "author": "x", "description": "",
                                                  "settings": settings or {"a": "1"}}))
             for n, data in files.items():
                 z.writestr(n, data)
-        if broken:                  # its first bytes are no picture any more
-            with open(path, "rb") as f:
-                data = f.read()
-            for n in broken:
-                at = data.index(n.encode()) + len(n)
-                data = data[:at] + b"no picture at all" + data[at + 17:]
-            with open(path, "wb") as f:
-                f.write(data)
         return name
 
     def tree(self, folder=None):
@@ -394,8 +387,7 @@ class ModuleCode(unittest.TestCase):
 
     def test_a_file_that_is_no_picture_is_left_out(self):
         out = self.run_module("start", "install=" + self.pack(
-            "a.ztheme", {"wallpapers/one.png": self.PNG + b"1" * 500, "wallpapers/bad.png": self.PNG + b"2" * 500},
-            broken=("wallpapers/bad.png",)))
+            "a.ztheme", {"wallpapers/one.png": self.PNG + b"1" * 500, "wallpapers/bad.png": b"no picture at all" * 30}))
         self.assertIn("installed '' theme 'Neon'", out)
         self.assertEqual(sorted(self.tree()), ["Neon/theme.json", "Neon/wallpapers/one.png"])
         self.assertIn("1 file(s) of Neon left out", out)
@@ -454,6 +446,34 @@ class ModuleCode(unittest.TestCase):
             self.assertIn("installed 'the file cannot be read to its end (damaged, or the USB stick was taken out?)'", out, how)
             self.assertEqual(self.tree(), before)
             self.assertEqual(self.left_over(), [])
+        # wrong bytes the ZIP can still be unpacked with: only the checksum tells (a pack was taken like that on a PS5)
+        noise = random.Random(1).randbytes(300000)
+        pictures["wallpapers/two.png"] = self.PNG + noise
+        for method in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED):
+            for where in ("wallpapers/two.png", "theme.json"):
+                for offset in (0, 9, 150000):
+                    if where == "theme.json" and offset != 9:
+                        continue
+                    path = os.path.join(self.dir, name)
+                    with zipfile.ZipFile(path, "w", method) as z:
+                        z.writestr("theme.json", json.dumps({"format": 2, "name": "Neon", "settings": {"a": "2"}}),
+                                   zipfile.ZIP_STORED)
+                        for n, data in pictures.items():
+                            z.writestr(n, data)
+                        at = z.getinfo(where).header_offset + 30 + len(where) + offset
+                    with open(path, "r+b") as f:
+                        # deflated noise is a row of stored blocks: 5 bytes before the first
+                        f.seek(at + (5 if method == zipfile.ZIP_DEFLATED and where != "theme.json" else 0))
+                        byte = f.read(1)
+                        f.seek(-1, 1)
+                        f.write(bytes([byte[0] ^ 1]))
+                    with zipfile.ZipFile(path) as z:
+                        self.assertEqual(z.testzip(), where)
+                    out = self.run_module("start", "replace=Neon", "install=" + name)
+                    self.assertIn("installed 'cannot read theme.json'" if where == "theme.json" else
+                                  "installed 'the file cannot be read to its end", out, (method, where, offset))
+                    self.assertEqual(self.tree(), before)
+                    self.assertEqual(self.left_over(), [])
         # a way of packing the PS5 does not know is no damage: that one file is left out, as before
         with zipfile.ZipFile(os.path.join(self.dir, name), "w") as z:
             z.writestr("theme.json", json.dumps({"format": 2, "name": "Neon", "settings": {"a": "2"}}))

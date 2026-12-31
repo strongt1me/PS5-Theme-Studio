@@ -165,8 +165,9 @@ What it changes (ZhiThemes is GPL-3.0 + NOTICE section 7(b): the author attribut
                    written. The original emptied the old theme first; with no space left on the PS5 (or the
                    PS5 switched off) its pictures were gone, the new ones cut, and it still said that all was
                    well. Now the old theme stays as it was, and the reason is given; so too when the pack cannot
-                   be read to its end (damaged, or the USB stick was taken out). Files of the user in the
-                   theme's folder move to the new one. What an interrupted install left behind is put back or
+                   be read to its end (damaged, or the USB stick was taken out). The checksums in the pack
+                   are compared for that: the original took wrong bytes as long as it could unpack them.
+                   Files of the user in the theme's folder move to the new one. What an interrupted install left behind is put back or
                    cleaned up at the next start; only folders called .zt-new-<theme> and .zt-old-<theme> are
                    touched.
 21. zt_storage.cpp, zt_mosaic.cpp
@@ -2519,6 +2520,39 @@ def main():
           b'#include <algorithm>\n#include <atomic>\n#include <functional>\n#include <initializer_list>\n#include <string>\n',
           b'#include <algorithm>\n#include <atomic>\n#include <functional>\n#include <initializer_list>\n'
           b'#include <mutex>\n#include <string>\n')
+    patch(install,
+          b'  if (!ok && why->empty())\n    *why = "cannot unpack";\n',
+          b'  if (!ok && (why->empty() || (why->rfind("not the kind", 0) == 0 && !zip_whole(fd, e))))\n'
+          b'    *why = "cannot unpack"; /* PS5 Theme Studio: also when its first bytes are the damaged ones */\n')
+    # the ZIP's own checksum: wrong bytes that can still be unpacked are damage too
+    patch(install,
+          b'  uint32_t csize = 0, usize = 0, local = 0;\n};\n',
+          b'  uint32_t csize = 0, usize = 0, local = 0;\n  uint32_t crc = 0; /* PS5 Theme Studio */\n};\n')
+    patch(install,
+          b'    e.csize = le32(&c[p + 20]);\n',
+          b'    e.crc = le32(&c[p + 16]); /* PS5 Theme Studio */\n    e.csize = le32(&c[p + 20]);\n',
+          done=b'    e.crc = le32(&c[p + 16]);')
+    patch(install,
+          b'template <typename Sink> bool zip_read(int fd, const Entry &e, Sink sink) {\n  unsigned char h[30];\n',
+          b'template <typename Sink> bool zip_unpack(int fd, const Entry &e, Sink sink) {\n  unsigned char h[30];\n')
+    patch(install,
+          b'bool zip_text(int fd, const Entry &e, std::string &out) {\n',
+          b'/* PS5 Theme Studio: true only when they are the bytes that were packed (size and checksum) */\n'
+          b'template <typename Sink> bool zip_read(int fd, const Entry &e, Sink sink) {\n'
+          b'  uLong crc = crc32(0L, Z_NULL, 0);\n'
+          b'  uint64_t size = 0;\n'
+          b'  return zip_unpack(fd, e, [&](const char *d, size_t n) {\n'
+          b'           crc = crc32(crc, (const Bytef *)d, (uInt)n);\n'
+          b'           size += n;\n'
+          b'           return sink(d, n);\n'
+          b'         }) && size == e.usize && (uint32_t)crc == e.crc;\n'
+          b'}\n\n'
+          b'bool zip_whole(int fd, const Entry &e) {\n'
+          b'  uint64_t size = 0;\n'
+          b'  return zip_read(fd, e, [&](const char *, size_t n) { return (size += n) <= e.usize; });\n'
+          b'}\n\n'
+          b'bool zip_text(int fd, const Entry &e, std::string &out) {\n',
+          done=b'bool zip_whole(int fd, const Entry &e) {\n')
     patch(install,
           b'bool zip_file(int fd, const Entry &e, const std::string &dest, const char *allowed, uint64_t *total,\n'
           b'              std::string *why) {\n',

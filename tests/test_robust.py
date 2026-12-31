@@ -180,6 +180,12 @@ class KeepsThemes(ApiCase):
         self.assertEqual(st, 400, body)
         self.assertIn(b'broken ZIP file', body)
         self.assertEqual(self.ok('GET', '/api/v1/themes/Neon'), before)
+        # the first bytes wrong: damaged too, not "another kind of file"
+        first = bytearray(pack({'tileSize': 1}, [('wallpapers/two.png', PNG + b'2' * 3 * store.CHUNK)]))
+        first[first.index(b'wallpapers/two.png') + 18] ^= 1
+        st, _, body = self.call('POST', '/api/v1/import?name=x.ztheme&replace=Neon', bytes(first))
+        self.assertEqual((st, b'broken ZIP file' in body), (400, True), body)
+        self.assertEqual(self.ok('GET', '/api/v1/themes/Neon'), before)
         # as a theme of its own it comes in, and the file that is missing is named
         st, _, body = self.call('POST', '/api/v1/import?name=x.ztheme', bytes(data))
         self.assertEqual((st, json.loads(body)['left']), (201, ['wallpapers/two.png']))
